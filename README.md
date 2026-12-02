@@ -101,12 +101,15 @@ export ASTA_API_KEY=...          # optional: Asta / Semantic Scholar, a further 
 
 ### No API key: use an agent CLI you are logged in to
 
-If [Claude Code](https://claude.com/claude-code), pi or Antigravity (`agy`) is installed and logged
-in, texclaim can use it as the model, with no API key:
+If [Claude Code](https://claude.com/claude-code), [Codex](https://github.com/openai/codex), pi or
+Antigravity (`agy`) is installed and logged in, texclaim can use it as the model, with no API key.
+This is how a Claude (Pro/Max) or ChatGPT (Plus/Pro/Business) subscription pays for the checks:
 
 ```bash
 texclaim check paper --model cli:claude          # Claude Code (your subscription)
 texclaim check paper --model cli:claude/haiku    # with its --model option
+texclaim check paper --model cli:codex           # Codex CLI (your ChatGPT subscription; `codex login`)
+texclaim check paper --model cli:codex/gpt-5-mini  # with its --model option
 texclaim check paper --model cli:pi              # pi, with its own configured provider
 texclaim check paper --model cli:agy             # Antigravity (Gemini)
 ```
@@ -114,11 +117,14 @@ texclaim check paper --model cli:agy             # Antigravity (Gemini)
 The web app lists the installed CLIs in Settings → Model, and `texclaim doctor` reports them.
 Each check runs the CLI once in print mode, in an empty temporary folder:
 - Claude Code and pi run with all tools disabled.
+- Codex cannot disable its tools, so it runs with `--sandbox read-only`, no approvals, no web
+  search, `--ignore-user-config` (no MCP servers) and `--ephemeral`.
 - Antigravity cannot disable its tools, so it runs with `--sandbox --mode plan`. Prompts include
   text from third-party papers, so prefer `cli:claude` or `cli:pi`.
 
 Costs show as $0 because these CLIs bill your subscription, not per call. For `cli:claude`,
-texclaim removes `ANTHROPIC_API_KEY` from the CLI's environment so that it uses your login; set
+texclaim removes `ANTHROPIC_API_KEY` from the CLI's environment (and `OPENAI_API_KEY` for
+`cli:codex`) so that it uses your subscription login; set
 `TEXCLAIM_CLI_KEEP_KEYS=1` to keep the key instead. Expect about 30 s per paper with Claude Code
 and a few minutes with Antigravity.
 

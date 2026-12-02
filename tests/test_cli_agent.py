@@ -16,6 +16,7 @@ from texclaim.verifier.llm_client import ProviderError
 def test_parse_model():
     assert parse_model("cli:claude") == ("claude", None)
     assert parse_model("cli:claude/haiku") == ("claude", "haiku")
+    assert parse_model("cli:codex/gpt-5-mini") == ("codex", "gpt-5-mini")
     assert parse_model("cli:pi/anthropic/claude-haiku-5-5") == ("pi", "anthropic/claude-haiku-5-5")
     with pytest.raises(ValueError):
         parse_model("cli:nope")
@@ -49,6 +50,26 @@ def test_parse_pi_output():
         parse_agent_output("pi", json.dumps(err))
 
 
+def test_parse_codex_output():
+    events = [
+        {"type": "thread.started", "thread_id": "t"},
+        {"type": "turn.started"},
+        {"type": "item.completed", "item": {"id": "i0", "type": "reasoning", "text": "hm"}},
+        {"type": "item.completed", "item": {"id": "i1", "type": "agent_message",
+                                            "text": '{"ok": true}'}},
+        {"type": "turn.completed", "usage": {"input_tokens": 13742, "cached_input_tokens": 11392,
+                                             "output_tokens": 13, "reasoning_output_tokens": 4}},
+    ]  # fmt: skip
+    r = parse_agent_output("codex", "\n".join(json.dumps(e) for e in events))
+    assert r.text == '{"ok": true}' and r.input_tokens == 13742 and r.output_tokens == 17
+    fail = [{"type": "turn.started"},
+            {"type": "turn.failed", "error": {"message": "usage limit reached"}}]  # fmt: skip
+    with pytest.raises(ProviderError, match="usage limit"):
+        parse_agent_output("codex", "\n".join(json.dumps(e) for e in fail))
+    with pytest.raises(ValueError):
+        parse_agent_output("codex", "not json")
+
+
 def test_parse_agy_output():
     ok = json.dumps({"status": "SUCCESS", "response": "{}\n", "usage": {"input_tokens": 9}})
     assert parse_agent_output("agy", ok).text == "{}\n"
@@ -74,6 +95,15 @@ def test_commands_and_env(monkeypatch, tmp_path):
     assert cmd[:2] == ["/usr/bin/claude", "-p"] and "--tools" in cmd and stdin == b"PROMPT"
     assert cmd[cmd.index("--model") + 1] == "m1"
     assert "ANTHROPIC_API_KEY" not in v._env()  # uses the CLI's own login
+
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    c = _fake(monkeypatch, "codex")
+    cmd, stdin = c._command("SYS", "PROMPT", tmp_path)
+    assert cmd[:2] == ["/usr/bin/codex", "exec"] and cmd[-1] == "-"
+    assert cmd[cmd.index("--sandbox") + 1] == "read-only" and "--ignore-user-config" in cmd
+    assert cmd[cmd.index("--model") + 1] == "m1"
+    assert stdin is not None and stdin.endswith(b"SYS\n\nPROMPT")
+    assert "OPENAI_API_KEY" not in c._env()  # ChatGPT login, not the API key
 
     p = _fake(monkeypatch, "pi")
     cmd, stdin = p._command("SYS", "PROMPT", tmp_path)

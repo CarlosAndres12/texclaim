@@ -305,7 +305,9 @@ def _dry_run_output(outcome, settings, verifier) -> None:
         elif u.strategy == "passages":
             tokens += settings.evidence.passage_budget_tokens
     cost = ""
-    if settings.model:
+    if settings.model and settings.model.startswith("cli:"):
+        cost = ", billed to your agent CLI's subscription (no per-call cost)"
+    elif settings.model:
         try:
             import litellm
 
@@ -595,13 +597,17 @@ def doctor(
         v for v in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY") if os.environ.get(v)
     ]
     line(bool(present) or None, "provider key in environment: " + (", ".join(present) or "none"))
-    from texclaim.verifier.cli_agent import available_agents
+    from texclaim.verifier.cli_agent import AGENTS, available_agents
 
     agents = available_agents()
     line(
         bool(agents) or None,
         "agent CLIs (no API key needed): "
-        + (", ".join(f"cli:{a}" for a in agents) if agents else "none found (claude, pi, agy)"),
+        + (
+            ", ".join(f"cli:{a}" for a in agents)
+            if agents
+            else "none found (" + ", ".join(AGENTS) + ")"
+        ),
     )
     line(
         None,

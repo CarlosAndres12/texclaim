@@ -17,9 +17,9 @@ Everything in this guide can be done from the web app. Nothing requires editing 
 
 Open **Settings** in the top bar. You have three options:
 
-1. **An agent CLI you are logged in to: no API key.** If Claude Code, pi or Antigravity is
-   installed on this computer, it appears under *Agent CLIs* with a **Test** button. Click
-   **Use as default**. Model strings: `cli:claude`, `cli:pi`, `cli:agy`; add `/model` to pick one,
+1. **An agent CLI you are logged in to: no API key.** If Claude Code, Codex (ChatGPT subscription), pi or
+   Antigravity is installed on this computer, it appears under *Agent CLIs* with a **Test** button. Click
+   **Use as default**. Model strings: `cli:claude`, `cli:codex`, `cli:pi`, `cli:agy`; add `/model` to pick one,
    for example `cli:claude/haiku`. These bill your subscription, so costs show as $0. Claude Code
    and pi run with all tools disabled, which makes them the safest choice.
 2. **An API key.** Paste the key under *Model provider API keys* (Anthropic, OpenAI, Gemini,

@@ -18,7 +18,12 @@ import { Select } from "@/components/ui/select";
 import { Alert, Skeleton } from "@/components/ui/misc";
 import { ErrorState, PageHeader } from "@/components/common";
 
-const AGENT_NAMES: Record<string, string> = { claude: "Claude Code", pi: "pi", agy: "Antigravity" };
+const AGENT_NAMES: Record<string, string> = {
+  claude: "Claude Code",
+  codex: "Codex (ChatGPT)",
+  pi: "pi",
+  agy: "Antigravity",
+};
 const PROVIDER_FOR_KEY: Record<string, string> = {
   ANTHROPIC_API_KEY: "anthropic/claude-haiku-5-5",
   OPENAI_API_KEY: "openai/gpt-5-mini",

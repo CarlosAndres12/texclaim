@@ -101,14 +101,13 @@ def create_app(store: ProjectStore | None = None) -> FastAPI:
     def get_config() -> dict:
         from texclaim import envconfig
         from texclaim.config import Settings
+        from texclaim.verifier.cli_agent import AGENTS
 
         d = envconfig.describe()
         defaults = Settings()
         return {
             **d,
-            "cli_agents": [
-                {"name": a, "installed": bool(shutil.which(a))} for a in ("claude", "pi", "agy")
-            ],
+            "cli_agents": [{"name": a, "installed": bool(shutil.which(a))} for a in AGENTS],
             "suggested_models": _suggested_models(),
             "defaults": {
                 "source_order": defaults.sources.order,

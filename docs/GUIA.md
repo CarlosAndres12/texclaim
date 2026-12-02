@@ -17,9 +17,9 @@ Todo lo de esta guía se hace desde la aplicación web. No hace falta editar arc
 
 Abra **Configuración** en la barra superior. Hay tres opciones:
 
-1. **Un agente de línea de comandos con sesión iniciada: sin clave de API.** Si Claude Code, pi o
-   Antigravity está instalado en este computador, aparece en *Agentes de línea de comandos* con un
-   botón **Probar**. Pulse **Usar por defecto**. Modelos: `cli:claude`, `cli:pi`, `cli:agy`;
+1. **Un agente de línea de comandos con sesión iniciada: sin clave de API.** Si Claude Code, Codex (suscripción de
+   ChatGPT), pi o Antigravity está instalado en este computador, aparece en *Agentes de línea de comandos* con un
+   botón **Probar**. Pulse **Usar por defecto**. Modelos: `cli:claude`, `cli:codex`, `cli:pi`, `cli:agy`;
    agregue `/modelo` para elegir uno, p. ej. `cli:claude/haiku`. Se cobran a su suscripción, por
    eso el costo aparece como 0 USD. Claude Code y pi se ejecutan sin ninguna herramienta, así que
    son la opción más segura.

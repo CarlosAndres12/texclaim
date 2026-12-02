@@ -28,12 +28,14 @@ Markdown and Word manuscripts need `pandoc`.
 
 | Way | Model string | Needs |
 | --- | --- | --- |
-| Agent CLI already logged in | `cli:claude`, `cli:claude/haiku`, `cli:pi`, `cli:pi/<provider/model>`, `cli:agy`, `cli:agy/<model>` | The CLI installed and logged in; **no API key** |
+| Agent CLI already logged in | `cli:claude`, `cli:claude/haiku`, `cli:codex`, `cli:codex/<model>`, `cli:pi`, `cli:pi/<provider/model>`, `cli:agy`, `cli:agy/<model>` | The CLI installed and logged in; **no API key** |
 | Provider API key | `anthropic/claude-haiku-5-5`, `openai/gpt-5-mini`, `gemini/gemini-2.5-flash`, `ollama/qwen3`, … (any LiteLLM string) | The provider's key (not needed for Ollama) |
 | Demo | `demo` | Nothing; fake verdicts for trying the UI |
 
 `texclaim config show` lists which agent CLIs are installed. Prefer `cli:claude` or `cli:pi`:
-they run with all tools disabled. `cli:agy` cannot disable its tools and runs sandboxed in plan
+they run with all tools disabled. `cli:codex` (Codex CLI logged in with a ChatGPT subscription)
+cannot disable its tools and runs with a read-only sandbox, no approvals, no web search and without
+the user's Codex config. `cli:agy` cannot disable its tools and runs sandboxed in plan
 mode. The prompts contain text from third-party papers, so tools are a prompt-injection risk.
 
 ## 3. Configure (CLI)
@@ -106,7 +108,7 @@ results: `findings[]` (flagged), `units[]` (every check: `verdict`, `claim_text`
 | --- | --- |
 | `No model configured` | `texclaim config set TEXCLAIM_MODEL=...` |
 | `cli:<agent>` "not installed" | install the CLI or choose another model |
-| Agent CLI says not logged in / no credit | log in to that CLI (`claude`, `pi auth login`, `agy`) or switch model |
+| Agent CLI says not logged in / no credit | log in to that CLI (`claude`, `codex login`, `pi auth login`, `agy`) or switch model |
 | Provider rejects the key | `texclaim config set <NAME>` again, then `texclaim config test` |
 | Many works "Not found" | add `OPENALEX_API_KEY`, put PDFs at `papers/<bibkey>.pdf`, or upload them in Sources |
 | Markdown/Word not read | install pandoc |

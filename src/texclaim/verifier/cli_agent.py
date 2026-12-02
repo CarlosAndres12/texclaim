@@ -1,12 +1,16 @@
-"""Use a logged-in coding-agent CLI (Claude Code, pi, Antigravity) as the model: no API key.
+"""Use a logged-in coding-agent CLI (Claude Code, Codex, pi, Antigravity) as the model: no API key.
 
-Model strings: ``cli:claude``, ``cli:claude/haiku``, ``cli:pi``,
-``cli:pi/anthropic/claude-haiku-5-5``, ``cli:agy``, ``cli:agy/gemini-4-carbon-low``.
+This is how a subscription (Claude Pro/Max, ChatGPT Plus/Pro/Business) pays for the checks.
+
+Model strings: ``cli:claude``, ``cli:claude/haiku``, ``cli:codex``, ``cli:codex/gpt-5-mini``,
+``cli:pi``, ``cli:pi/anthropic/claude-haiku-5-5``, ``cli:agy``, ``cli:agy/gemini-4-carbon-low``.
 The part after the first ``/`` is passed to the CLI's ``--model`` flag.
 
 Each call runs the CLI once in print mode, in an empty temporary directory, with tools disabled
-where the CLI allows it (Claude Code, pi). Antigravity cannot disable tools, so it runs sandboxed
-in plan mode; prompts contain third-party source text, so prefer claude or pi.
+where the CLI allows it (Claude Code, pi). Codex and Antigravity cannot disable tools: Codex runs
+with a read-only sandbox, no approvals, no web search and without the user's config (no MCP
+servers); Antigravity runs sandboxed in plan mode. Prompts contain third-party source text, so
+prefer claude or pi when either is available.
 
 Costs are recorded as 0: these CLIs bill the user's subscription, not per call.
 """
@@ -23,9 +27,16 @@ from pathlib import Path
 
 from texclaim.verifier.llm_client import ProviderError, VerifierCall, VerifyRequest, parse_output
 
-AGENTS = ("claude", "pi", "agy")
+AGENTS = ("claude", "codex", "pi", "agy")
+NO_TOOLS_NOTE = (
+    "Answer from the text in this message only. Do not run commands, read or modify files, "
+    "or use any tool."
+)
 ARG_LIMIT = 100_000  # Linux caps a single argument at 128 KiB
-KEY_VARS = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")
+KEY_VARS = {
+    "claude": ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"),
+    "codex": ("OPENAI_API_KEY", "CODEX_API_KEY"),
+}
 
 
 def parse_model(model: str) -> tuple[str, str | None]:
@@ -83,6 +94,16 @@ class CliAgentVerifier:
             if self.sub_model:
                 cmd += ["--model", self.sub_model]
             return cmd, prompt.encode()
+        if self.agent == "codex":
+            # no system-prompt flag that keeps Codex's harness intact: both parts go via stdin
+            cmd = [exe, "exec", "--json", "--ephemeral", "--skip-git-repo-check",
+                   "--ignore-user-config", "--ignore-rules", "--sandbox", "read-only",
+                   "-c", 'approval_policy="never"', "-c", 'web_search="disabled"',
+                   "--color", "never"]  # fmt: skip
+            if self.sub_model:
+                cmd += ["--model", self.sub_model]
+            cmd.append("-")
+            return cmd, f"{NO_TOOLS_NOTE}\n\n{system}\n\n{prompt}".encode()
         if self.agent == "pi":
             cmd = [exe, "-p", "--mode", "json", "--no-tools", "--no-session", "--no-context-files",
                    "--no-skills", "--no-extensions", "--no-prompt-templates", "--offline",
@@ -108,8 +129,8 @@ class CliAgentVerifier:
 
     def _env(self) -> dict[str, str]:
         env = dict(os.environ)
-        if self.agent == "claude" and not self.keep_keys:
-            for k in KEY_VARS:  # use the CLI's own login, not texclaim's API key
+        if not self.keep_keys:
+            for k in KEY_VARS.get(self.agent, ()):  # use the CLI's own login, not an API key
                 env.pop(k, None)
         return env
 
@@ -195,6 +216,29 @@ def parse_agent_output(agent: str, stdout: str) -> AgentRun:
         tokens_in = sum(u.get(k) or 0 for k in ("input_tokens", "cache_creation_input_tokens",
                                                 "cache_read_input_tokens"))  # fmt: skip
         return AgentRun(d.get("result") or "", stdout, tokens_in, u.get("output_tokens"))
+    if agent == "codex":
+        text, usage, error = None, {}, None
+        for line in stdout.splitlines():
+            try:
+                ev = json.loads(line)
+            except ValueError:
+                continue
+            item = ev.get("item") or {}
+            if ev.get("type") == "item.completed" and item.get("type") == "agent_message":
+                text = item.get("text") or ""
+            elif ev.get("type") == "turn.completed":
+                usage = ev.get("usage") or {}
+            elif ev.get("type") in ("turn.failed", "error"):
+                e = ev.get("error") or ev.get("message") or ev
+                error = e.get("message") if isinstance(e, dict) else str(e)
+        if error and text is None:
+            raise ProviderError(f"codex: {str(error)[:300]}")
+        if text is None:
+            raise ValueError("no agent message in codex output")
+        out = usage.get("output_tokens")
+        if out is not None:
+            out += usage.get("reasoning_output_tokens") or 0
+        return AgentRun(text, stdout, usage.get("input_tokens"), out)
     if agent == "pi":
         final = None
         for line in stdout.splitlines():

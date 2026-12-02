@@ -20,7 +20,12 @@ import { Dropzone } from "@/components/common";
 import { useOutline } from "./hooks";
 
 const SCOPES = ["auto", "sentence", "two", "paragraph"] as const;
-const AGENT_NAMES: Record<string, string> = { claude: "Claude Code", pi: "pi", agy: "Antigravity" };
+const AGENT_NAMES: Record<string, string> = {
+  claude: "Claude Code",
+  codex: "Codex (ChatGPT)",
+  pi: "pi",
+  agy: "Antigravity",
+};
 
 function Row({ label, hint, htmlFor, children }: { label: string; hint?: string; htmlFor?: string; children: React.ReactNode }) {
   return (
