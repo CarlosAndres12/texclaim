@@ -23,6 +23,7 @@ PROVIDER_KEYS = {
     "GROQ_API_KEY": "Groq",
     "OPENROUTER_API_KEY": "OpenRouter",
     "AZURE_API_KEY": "Azure OpenAI",
+    "LLAMACPP_API_KEY": "llama.cpp server (--api-key)",
 }
 SOURCE_KEYS = {"OPENALEX_API_KEY": "OpenAlex", "ASTA_API_KEY": "Asta / Semantic Scholar"}
 SECRETS = {**PROVIDER_KEYS, **SOURCE_KEYS}
@@ -35,6 +36,8 @@ PLAIN = {
     "AZURE_API_BASE": "Azure OpenAI endpoint",
     "AZURE_API_VERSION": "Azure OpenAI API version",
     "OLLAMA_API_BASE": "Ollama server URL",
+    "LLAMACPP_API_BASE": "llama.cpp llama-server URL (default http://127.0.0.1:8080/v1)",
+    "LLAMACPP_PARALLEL": "Requests sent to llama-server at once (default 1)",
 }
 KNOWN = {**SECRETS, **PLAIN}
 _LINE = re.compile(r"^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=")
@@ -82,6 +85,10 @@ def validate(name: str, value: str) -> str:
             raise ConfigValueError("TEXCLAIM_MAX_USD must be a number") from e
         if not 0 <= v <= 1000:
             raise ConfigValueError("TEXCLAIM_MAX_USD must be between 0 and 1000")
+    if name == "LLAMACPP_PARALLEL" and value and not (value.isdigit() and 1 <= int(value) <= 64):
+        raise ConfigValueError("LLAMACPP_PARALLEL must be a whole number from 1 to 64")
+    if name.endswith("_API_BASE") and value and not re.match(r"^https?://[^\s/]+", value):
+        raise ConfigValueError(f"{name} must be a URL starting with http:// or https://")
     if name == "TEXCLAIM_CONTACT_EMAIL" and value and "@" not in value:
         raise ConfigValueError("TEXCLAIM_CONTACT_EMAIL must be an email address")
     return value

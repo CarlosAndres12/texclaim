@@ -44,6 +44,14 @@ export interface TestResult {
   error?: string;
 }
 
+export interface LocalProbe {
+  ok: boolean;
+  base: string;
+  models: string[];
+  context_window?: number | null;
+  error?: string;
+}
+
 export interface WebSettings {
   model: string | null;
   claim_scope: "auto" | "sentence" | "two" | "paragraph";
@@ -309,6 +317,8 @@ export const api = {
     req<GlobalConfig>("/api/config", json("PUT", { values })),
   testConfig: (body: { target: "model" | "openalex" | "asta"; model?: string }) =>
     req<TestResult>("/api/config/test", json("POST", body)),
+  probeLocal: (target: "llamacpp" | "ollama") =>
+    req<LocalProbe>("/api/config/test", json("POST", { target })),
   projects: () => req<Project[]>("/api/projects"),
   project: (id: string) => req<Project>(`/api/projects/${id}`),
   createProject: (files: File[], name: string) => {

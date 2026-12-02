@@ -307,6 +307,8 @@ def _dry_run_output(outcome, settings, verifier) -> None:
     cost = ""
     if settings.model and settings.model.startswith("cli:"):
         cost = ", billed to your agent CLI's subscription (no per-call cost)"
+    elif settings.model and settings.model.startswith(("llamacpp", "ollama/")):
+        cost = ", local model (no per-call cost)"
     elif settings.model:
         try:
             import litellm

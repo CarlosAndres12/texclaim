@@ -45,7 +45,7 @@ PROVIDER_KEYS = {
 SUGGESTED_MODELS = [
     "demo", "anthropic/claude-haiku-5-5", "anthropic/claude-sonnet-5-5",
     "anthropic/claude-opus-5-5", "openai/gpt-5", "openai/gpt-5-mini", "gemini/gemini-2.5-pro",
-    "ollama/qwen3",
+    "ollama/qwen3", "llamacpp/local",
 ]  # fmt: skip
 
 
@@ -139,11 +139,16 @@ def create_app(store: ProjectStore | None = None) -> FastAPI:
 
     @app.post("/api/config/test")
     async def test_config(body: Annotated[dict, Body()]) -> dict:
-        """Body: {"target": "model", "model": "cli:claude"}, {"target": "openalex"} or "asta"."""
+        """Body: {"target": "model", "model": "cli:claude"}, {"target": "openalex"}, "asta", or
+        "llamacpp" / "ollama" (lists the models the local server serves)."""
         from texclaim import model_test
         from texclaim.config import load_settings, resolve_secret
 
         target = body.get("target", "model")
+        if target in ("llamacpp", "ollama"):
+            from texclaim.verifier.local_server import probe
+
+            return await probe(target)
         if target == "openalex":
             return await model_test.test_openalex(resolve_secret("openalex_api_key"))
         if target == "asta":

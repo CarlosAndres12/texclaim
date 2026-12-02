@@ -306,3 +306,29 @@ def test_config_test_demo_and_advanced_settings(client):
     assert bad.status_code == 400
     cfg = client.get("/api/config").json()
     assert "local" in cfg["defaults"]["source_order"]
+
+
+def test_config_local_servers(client, tmp_path, monkeypatch):
+    """Every model setting can be done from the GUI: local server URLs, parallel, Azure."""
+    from texclaim.verifier import local_server
+
+    monkeypatch.setenv("TEXCLAIM_ENV_FILE", str(tmp_path / "local.env"))
+    for k in ("LLAMACPP_API_BASE", "LLAMACPP_PARALLEL", "OLLAMA_API_BASE", "AZURE_API_BASE"):
+        monkeypatch.delenv(k, raising=False)
+    vals = {"LLAMACPP_API_BASE": "http://gpu-box:9000/v1", "LLAMACPP_PARALLEL": "2",
+            "OLLAMA_API_BASE": "http://gpu-box:11434",
+            "AZURE_API_BASE": "https://r.openai.azure.com",
+            "AZURE_API_VERSION": "2024-10-21"}  # fmt: skip
+    cfg = client.put("/api/config", json={"values": vals}).json()
+    assert {k: cfg["settings"][k]["value"] for k in vals} == vals
+    for bad in ({"LLAMACPP_PARALLEL": "0"}, {"LLAMACPP_PARALLEL": "two"},
+                {"OLLAMA_API_BASE": "gpu-box:11434"}):  # fmt: skip
+        assert client.put("/api/config", json={"values": bad}).status_code == 400
+
+    async def fake_probe(kind):
+        return {"ok": True, "base": "x", "models": [f"{kind}/m"]}
+
+    monkeypatch.setattr(local_server, "probe", fake_probe)
+    r = client.post("/api/config/test", json={"target": "llamacpp"}).json()
+    assert r["models"] == ["llamacpp/m"]
+    client.put("/api/config", json={"values": {k: None for k in vals}})

@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 from dataclasses import dataclass, field
 from typing import Protocol
 
 from texclaim.models import Unit, VerifierOutput
+from texclaim.verifier import local_server
 from texclaim.verifier.evidence import Evidence
+from texclaim.verifier.local_server import is_llamacpp
 
 
 class ProviderError(RuntimeError):
@@ -70,9 +73,22 @@ class LiteLLMVerifier:
         litellm.drop_params = True
         litellm.suppress_debug_info = True  # verbose logging could echo request headers
         self._litellm = litellm
+        # llama-server: bound requests in flight (its slots share one context, see local_server)
+        self._gate = asyncio.Semaphore(local_server.parallel()) if is_llamacpp(self.model) else None
+        if local_server.is_local(self.model) and self.timeout == 120:
+            # a CPU reads ~300 tokens/s: a 30k-token prompt outlasts 120 s, and a retry restarts it
+            self.timeout, self.num_retries = local_server.LOCAL_TIMEOUT, 1
+
+    async def _complete(self, **kw):
+        if self._gate is None:
+            return await self._litellm.acompletion(**kw)
+        async with self._gate:
+            return await self._litellm.acompletion(**kw)
 
     @property
     def supports_schema(self) -> bool:
+        if is_llamacpp(self.model):
+            return True  # llama-server turns the JSON schema into a grammar
         try:
             return bool(self._litellm.supports_response_schema(model=self.model))
         except Exception:  # noqa: BLE001 - unknown model
@@ -83,6 +99,8 @@ class LiteLLMVerifier:
         return self.model.startswith("anthropic/") or "claude" in self.model
 
     def context_window(self) -> int | None:
+        if is_llamacpp(self.model):
+            return local_server.context_window()
         try:
             info = self._litellm.get_model_info(self.model)
             return info.get("max_input_tokens") or None
@@ -91,14 +109,14 @@ class LiteLLMVerifier:
 
     def _kwargs(self) -> dict:
         kw = {
-            "model": self.model,
+            **local_server.litellm_kwargs(self.model),
             "temperature": 0,
             "seed": 0,
             "num_retries": self.num_retries,
             "timeout": self.timeout,
             **self.extra,
         }
-        if self.api_key:
+        if self.api_key and not is_llamacpp(self.model):
             kw["api_key"] = self.api_key
         return kw
 
@@ -107,7 +125,7 @@ class LiteLLMVerifier:
         kw["messages"] = request.messages
         kw["response_format"] = VerifierOutput if self.supports_schema else {"type": "json_object"}
         try:
-            resp = await self._litellm.acompletion(**kw)
+            resp = await self._complete(**kw)
         except Exception as e:  # noqa: BLE001 - provider errors are many; never log the key
             raise ProviderError(f"{type(e).__name__}: {str(e)[:200]}") from e
         raw = resp.choices[0].message.content or ""
@@ -133,7 +151,7 @@ class LiteLLMVerifier:
         try:
             kw = self._kwargs()
             kw.update(messages=screen_messages(texts), max_tokens=400)
-            resp = await self._litellm.acompletion(**kw)
+            resp = await self._complete(**kw)
         except Exception:  # noqa: BLE001 - screening falls back to heuristics
             return None, None
         raw = resp.choices[0].message.content or ""
@@ -150,7 +168,7 @@ class LiteLLMVerifier:
         try:
             kw = self._kwargs()
             kw.update(messages=entity_messages(items), max_tokens=2000)
-            resp = await self._litellm.acompletion(**kw)
+            resp = await self._complete(**kw)
         except Exception:  # noqa: BLE001 - the graph falls back to heuristics
             return None, None
         try:
@@ -168,7 +186,7 @@ class LiteLLMVerifier:
             {"role": "user", "content": text},
         ]
         try:
-            resp = await self._litellm.acompletion(**kw)
+            resp = await self._complete(**kw)
         except Exception as e:  # noqa: BLE001
             raise ProviderError(f"{type(e).__name__}: {str(e)[:200]}") from e
         return resp.choices[0].message.content or ""

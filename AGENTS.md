@@ -29,7 +29,7 @@ Markdown and Word manuscripts need `pandoc`.
 | Way | Model string | Needs |
 | --- | --- | --- |
 | Agent CLI already logged in | `cli:claude`, `cli:claude/haiku`, `cli:codex`, `cli:codex/<model>`, `cli:pi`, `cli:pi/<provider/model>`, `cli:agy`, `cli:agy/<model>` | The CLI installed and logged in; **no API key** |
-| Provider API key | `anthropic/claude-haiku-5-5`, `openai/gpt-5-mini`, `gemini/gemini-2.5-flash`, `ollama/qwen3`, … (any LiteLLM string) | The provider's key (not needed for Ollama) |
+| Provider API key | `anthropic/claude-haiku-5-5`, `openai/gpt-5-mini`, `gemini/gemini-2.5-flash`, `ollama/qwen3`, `llamacpp/<name>`, … (any LiteLLM string) | The provider's key (not needed for Ollama or a llama.cpp `llama-server`) |
 | Demo | `demo` | Nothing; fake verdicts for trying the UI |
 
 `texclaim config show` lists which agent CLIs are installed. Prefer `cli:claude` or `cli:pi`:
@@ -54,9 +54,10 @@ texclaim config path                                     # which .env file is us
 
 Settable names: `TEXCLAIM_MODEL`, `TEXCLAIM_CONTACT_EMAIL`, `TEXCLAIM_REPORT_LANGUAGE`
 (auto|en|es), `TEXCLAIM_CLAIM_SCOPE` (auto|sentence|two|paragraph), `TEXCLAIM_MAX_USD` (0-1000),
-`AZURE_API_BASE`, `AZURE_API_VERSION`, `OLLAMA_API_BASE`, and the secrets `ANTHROPIC_API_KEY`,
+`AZURE_API_BASE`, `AZURE_API_VERSION`, `OLLAMA_API_BASE`, `LLAMACPP_API_BASE`, `LLAMACPP_PARALLEL`,
+and the secrets `ANTHROPIC_API_KEY`,
 `OPENAI_API_KEY`, `GEMINI_API_KEY`, `MISTRAL_API_KEY`, `DEEPSEEK_API_KEY`, `GROQ_API_KEY`,
-`OPENROUTER_API_KEY`, `AZURE_API_KEY`, `OPENALEX_API_KEY`, `ASTA_API_KEY`.
+`OPENROUTER_API_KEY`, `AZURE_API_KEY`, `LLAMACPP_API_KEY`, `OPENALEX_API_KEY`, `ASTA_API_KEY`.
 
 Precedence: command-line flag > environment variable > paper config (`<paper>/.texclaim/config.toml`)
 > global config > default. Real environment variables beat the `.env` file.
@@ -71,6 +72,8 @@ curl -s -X PUT localhost:8765/api/config -H 'Content-Type: application/json' \
      -d '{"values": {"TEXCLAIM_MODEL": "cli:claude", "OPENAI_API_KEY": null}}'   # null removes
 curl -s -X POST localhost:8765/api/config/test -H 'Content-Type: application/json' \
      -d '{"target": "model", "model": "cli:claude"}'                # or {"target": "openalex"|"asta"}
+curl -s -X POST localhost:8765/api/config/test -H 'Content-Type: application/json' \
+     -d '{"target": "llamacpp"}'          # or "ollama": lists the models the local server serves
 ```
 
 Per-project settings (`GET/PUT /api/projects/{id}/settings`) accept: `model`, `claim_scope`,

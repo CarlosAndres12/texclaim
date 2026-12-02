@@ -297,7 +297,7 @@ def test_global_settings_page(server, page: Page, tmp_path):
     expect(page.get_by_test_id("test-result").first).to_contain_text("Works")
     # a key is write-only: after saving it shows "Set" and never the value
     row = page.get_by_test_id("secret-OPENAI_API_KEY")
-    row.get_by_role("textbox").fill("sk-e2e-secret-value")
+    row.get_by_label("OpenAI OPENAI_API_KEY").fill("sk-e2e-secret-value")
     row.get_by_role("button", name="Save").click()
     expect(row).to_contain_text("Set")
     expect(page.locator("body")).not_to_contain_text("sk-e2e-secret-value")
@@ -306,6 +306,27 @@ def test_global_settings_page(server, page: Page, tmp_path):
     expect(row).to_contain_text("Not set")
     # agent CLI cards are listed
     expect(page.get_by_test_id("agent-claude")).to_be_visible()
+    # every kind of model can be chosen here: a provider's model ...
+    row.get_by_label("Model name for openai").fill("gpt-5")
+    row.get_by_role("button", name="Use as default").click()
+    expect(page.get_by_test_id("health")).to_contain_text("openai/gpt-5")
+    # ... a local server's URL and settings ...
+    local = page.get_by_test_id("local-llamacpp")
+    local.get_by_label("LLAMACPP_PARALLEL", exact=True).fill("2")
+    local.get_by_role("button", name="Save").last.click()
+    expect(page.get_by_label("LLAMACPP_PARALLEL", exact=True)).to_have_value("2")
+    local.get_by_label("LLAMACPP_API_BASE", exact=True).fill("http://127.0.0.1:9")
+    local.get_by_role("button", name="Save").first.click()
+    page.get_by_test_id("find-llamacpp").click()
+    expect(local).to_contain_text("Could not reach http://127.0.0.1:9/v1")
+    local.get_by_role("button", name="Remove LLAMACPP_API_BASE").click()
+    local.get_by_role("button", name="Remove LLAMACPP_PARALLEL").click()
+    expect(page.get_by_label("LLAMACPP_PARALLEL", exact=True)).to_have_value("")
+    # ... and Azure's endpoint
+    page.get_by_label("AZURE_API_VERSION", exact=True).fill("2024-10-21")
+    page.get_by_label("AZURE_API_VERSION", exact=True).press("Enter")
+    expect(page.get_by_role("button", name="Remove AZURE_API_VERSION")).to_be_visible()
+    page.get_by_role("button", name="Remove AZURE_API_VERSION").click()
     # Spanish
     page.get_by_test_id("lang-es").click()
     expect(page.get_by_role("heading", name="Configuración", exact=True)).to_be_visible()

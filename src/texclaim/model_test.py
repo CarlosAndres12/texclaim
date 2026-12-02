@@ -23,8 +23,10 @@ async def test_model(model: str) -> dict:
             import litellm
 
             litellm.suppress_debug_info = True
+            from texclaim.verifier.local_server import litellm_kwargs
+
             r = await litellm.acompletion(
-                model=model,
+                **litellm_kwargs(model),
                 messages=[{"role": "system", "content": PING_SYSTEM},
                           {"role": "user", "content": "Health check: reply OK."}],
                 max_tokens=10, timeout=60, num_retries=0,

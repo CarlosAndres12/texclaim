@@ -15,19 +15,27 @@ Everything in this guide can be done from the web app. Nothing requires editing 
 
 ## 2. Connect a model (Settings page)
 
-Open **Settings** in the top bar. You have three options:
+Open **Settings** in the top bar. Everything about the model is set there; you never need to edit
+a file. There are four options:
 
-1. **An agent CLI you are logged in to: no API key.** If Claude Code, Codex (ChatGPT subscription), pi or
-   Antigravity is installed on this computer, it appears under *Agent CLIs* with a **Test** button. Click
-   **Use as default**. Model strings: `cli:claude`, `cli:codex`, `cli:pi`, `cli:agy`; add `/model` to pick one,
-   for example `cli:claude/haiku`. These bill your subscription, so costs show as $0. Claude Code
-   and pi run with all tools disabled, which makes them the safest choice.
-2. **An API key.** Paste the key under *Model provider API keys* (Anthropic, OpenAI, Gemini,
-   Mistral, DeepSeek, Groq, OpenRouter, Azure) and press **Save**, then **Test**. Choose a model
-   such as `anthropic/claude-haiku-5-5` under *Default model*. Any
-   [LiteLLM](https://docs.litellm.ai/docs/providers) model string works; local Ollama models
-   (`ollama/qwen3`) need no key.
-3. **Demo.** `demo` gives fake verdicts so you can explore the interface for free.
+1. **An agent CLI you are logged in to: no API key.** If Claude Code, Codex (ChatGPT
+   subscription), pi or Antigravity is installed on this computer, it appears under *Agent CLIs*.
+   Optionally type a model in its box (for example `haiku` for Claude Code, a provider/model for
+   pi; empty = the CLI's default), press **Test**, then **Use as default**. Model strings:
+   `cli:claude`, `cli:codex`, `cli:pi`, `cli:agy`, plus `/model`, e.g. `cli:claude/haiku`. These
+   bill your subscription, so costs show as $0. Claude Code and pi run with all tools disabled,
+   which makes them the safest choice.
+2. **A local model: no API key, nothing leaves your network.** Under *Local models*, for a
+   llama.cpp `llama-server` or Ollama: set the server URL if it is not the default (and, for
+   llama.cpp, its `--api-key` and how many requests to send at once), press **Find models**, then
+   **Test** and **Use as default** next to a model (`llamacpp/<name>`, `ollama/<name>`).
+3. **An API key.** Under *Model provider API keys* (Anthropic, OpenAI, Gemini, Mistral, DeepSeek,
+   Groq, OpenRouter, Azure) paste the key and press **Save**. Each key has a model box below it:
+   pick or type that provider's model (for example `claude-haiku-5-5`), press **Test**, then
+   **Use as default**. For Azure, also fill the endpoint (and optionally the API version) and use
+   your deployment name as the model. Any [LiteLLM](https://docs.litellm.ai/docs/providers) model
+   string also works in *Default model* → *Custom*.
+4. **Demo.** `demo` gives fake verdicts so you can explore the interface for free.
 
 Keys are stored on this computer in a `.env` file that only you can read. The browser never
 receives them; the page only shows *Set* or *Not set*.
@@ -95,4 +103,4 @@ texclaim doctor
 ## 8. Privacy
 
 Manuscript sentences and source passages are sent to the model you choose: an agent CLI, a
-provider API, or a local Ollama model. For confidential work, use a local model.
+provider API, or a local model (Ollama, llama.cpp). For confidential work, use a local model.

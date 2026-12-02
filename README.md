@@ -114,7 +114,7 @@ texclaim check paper --model cli:pi              # pi, with its own configured p
 texclaim check paper --model cli:agy             # Antigravity (Gemini)
 ```
 
-The web app lists the installed CLIs in Settings → Model, and `texclaim doctor` reports them.
+The web app (Settings → Agent CLIs) lists the installed CLIs, lets you type each one's model, test it and make it the default; `texclaim doctor` reports them too.
 Each check runs the CLI once in print mode, in an empty temporary folder:
 - Claude Code and pi run with all tools disabled.
 - Codex cannot disable its tools, so it runs with `--sandbox read-only`, no approvals, no web
@@ -196,7 +196,31 @@ claude mcp add texclaim -- texclaim mcp /path/to/paper
 ## Confidentiality
 
 texclaim sends manuscript sentences and source passages to the model provider you configure. For
-unpublished or confidential work, point `model` at a local backend such as Ollama.
+unpublished or confidential work, point `model` at a local backend such as Ollama
+(`ollama/qwen3`) or llama.cpp.
+
+### Local models with llama.cpp
+
+Start [llama.cpp](https://github.com/ggml-org/llama.cpp)'s server with a context of at least 16k
+tokens, then use the model string `llamacpp/<name>` (the name is only a label for a server that
+serves one model):
+
+```bash
+llama-server -m Qwen3.5-4B-Q4_K_M.gguf -c 32768 --port 8080
+texclaim check paper --model llamacpp/qwen3.5-4b
+```
+
+- `LLAMACPP_API_BASE` sets another address (default `http://127.0.0.1:8080/v1`), and
+  `LLAMACPP_API_KEY` the key if the server was started with `--api-key`. texclaim never sends
+  your `OPENAI_API_KEY` to it.
+- texclaim reads the server's context size from `/props` and fits the evidence to it, and sends the
+  answer schema so llama-server constrains the JSON with a grammar.
+- Requests go one at a time, because llama-server's slots share one context and parallel
+  long prompts overflow it. With a GPU and a large context, `LLAMACPP_PARALLEL=N` sends N at
+  once; each then gets context / N tokens.
+- For thinking models, start the server with `--reasoning-budget 0` for faster answers.
+- In the web app, Settings → Local models sets all of this (also for Ollama), lists the models
+  the server serves (**Find models**), tests one and makes it the default.
 
 `<paper>/.texclaim/` holds copyrighted source text in `state.db`. It git-ignores itself, but check
 before zipping the folder for arXiv or a journal, or syncing it to Overleaf; run `texclaim clean`

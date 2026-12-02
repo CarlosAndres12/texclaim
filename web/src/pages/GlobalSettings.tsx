@@ -4,9 +4,9 @@ import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
-  BookOpen, Bot, CheckCircle2, CircleSlash, FlaskConical, KeyRound, Loader2, Lock, Save, Server, SlidersHorizontal, Trash2, XCircle,
+  BookOpen, Bot, CheckCircle2, Cpu, Search, CircleSlash, FlaskConical, KeyRound, Loader2, Lock, Save, Server, SlidersHorizontal, Trash2, XCircle,
 } from "lucide-react";
-import { api, type GlobalConfig, type TestResult } from "@/lib/api";
+import { api, type GlobalConfig, type LocalProbe, type TestResult } from "@/lib/api";
 import { friendlyError } from "@/lib/errors";
 import { cn } from "@/lib/utils";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -34,6 +34,59 @@ const PROVIDER_FOR_KEY: Record<string, string> = {
   OPENROUTER_API_KEY: "openrouter/anthropic/claude-haiku-5-5",
 };
 
+const AGENT_MODELS: Record<string, string[]> = {
+  claude: ["haiku", "sonnet", "opus"],
+  pi: ["anthropic/claude-haiku-5-5", "openai/gpt-5-mini", "google/gemini-2.5-flash"],
+};
+const PROVIDER_MODELS: Record<string, string[]> = {
+  anthropic: ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"],
+  openai: ["gpt-5-mini", "gpt-5"],
+  gemini: ["gemini-2.5-flash", "gemini-2.5-pro"],
+  mistral: ["mistral-small-latest", "mistral-large-latest"],
+  deepseek: ["deepseek-chat", "deepseek-reasoner"],
+  groq: ["llama-3.3-70b-versatile"],
+  openrouter: ["anthropic/claude-haiku-5-5", "openai/gpt-5-mini"],
+  azure: [],
+};
+
+/** Pick the model part after a fixed prefix (cli:claude/… or anthropic/…), test it, make it the default. */
+function ModelPicker({ prefix, sep, initial, suggestions, placeholder, saved, onUse, emptyOk }: {
+  prefix: string; sep: string; initial: string; suggestions: string[]; placeholder: string;
+  saved: string; onUse: (m: string) => void; emptyOk?: boolean;
+}) {
+  const { t } = useTranslation();
+  const [name, setName] = React.useState(initial);
+  React.useEffect(() => setName(initial), [initial]);
+  const [result, setResult] = React.useState<TestResult | null>(null);
+  const full = name.trim() ? `${prefix}${sep}${name.trim()}` : emptyOk ? prefix : "";
+  const test = useMutation({ mutationFn: (m: string) => api.testConfig({ target: "model", model: m }), onSuccess: setResult });
+  const listId = `models-${prefix.replace(/[^a-z0-9]/gi, "-")}`;
+  return (
+    <div className="space-y-1.5">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-mono text-xs text-muted-foreground">{prefix}{sep}</span>
+        <Input list={listId} value={name} onChange={(e) => { setName(e.target.value); setResult(null); }} placeholder={placeholder}
+          aria-label={`${t("config.modelName")} ${prefix}`} className="h-8 min-w-0 flex-1 font-mono text-xs" />
+        <datalist id={listId}>{suggestions.map((m) => <option key={m} value={m} />)}</datalist>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" variant="outline" onClick={() => full && test.mutate(full)} disabled={!full || test.isPending}>
+          {test.isPending ? <Loader2 className="animate-spin" /> : <FlaskConical />}{t("config.test")}
+        </Button>
+        <Button size="sm" variant="secondary" onClick={() => full && onUse(full)} disabled={!full || saved === full}>
+          {saved === full && full ? t("config.isDefault") : t("config.useDefault")}
+        </Button>
+      </div>
+      <TestBadge r={result} />
+    </div>
+  );
+}
+
+/** The part of the saved default model after prefix+sep, or "" when it belongs elsewhere. */
+function savedPart(saved: string, prefix: string, sep: string) {
+  return saved.startsWith(prefix + sep) ? saved.slice(prefix.length + sep.length) : "";
+}
+
 function TestBadge({ r }: { r?: TestResult | null }) {
   const { t } = useTranslation();
   if (!r) return null;
@@ -59,8 +112,9 @@ function useSave() {
   });
 }
 
-function SecretRow({ name, info, testTarget, testModel }: {
+function SecretRow({ name, info, testTarget, testModel, provider, saved, onUse }: {
   name: string; info: GlobalConfig["secrets"][string]; testTarget?: "model" | "openalex" | "asta"; testModel?: string;
+  provider?: string; saved?: string; onUse?: (m: string) => void;
 }) {
   const { t } = useTranslation();
   const save = useSave();
@@ -91,13 +145,21 @@ function SecretRow({ name, info, testTarget, testModel }: {
           {info.set && !info.from_environment && (
             <Button variant="ghost" size="sm" onClick={() => save.mutate({ [name]: null })} aria-label={`${t("config.remove")} ${name}`}><Trash2 />{t("config.remove")}</Button>
           )}
-          {info.set && (testTarget || testModel) && (
+          {info.set && !provider && (testTarget || testModel) && (
             <Button variant="outline" size="sm" onClick={() => test.mutate()} disabled={test.isPending}>
               {test.isPending ? <Loader2 className="animate-spin" /> : <FlaskConical />}{t("config.test")}
             </Button>
           )}
         </div>
         <TestBadge r={result} />
+        {provider && onUse && (
+          <div className="rounded-md border border-dashed p-2">
+            <p className="mb-1.5 text-xs text-muted-foreground">{info.set ? t("config.providerModel") : t("config.providerModelNoKey")}</p>
+            <ModelPicker prefix={provider} sep="/" saved={saved ?? ""} onUse={onUse}
+              initial={savedPart(saved ?? "", provider, "/") || (testModel ? testModel.slice(provider.length + 1) : "")}
+              suggestions={PROVIDER_MODELS[provider] ?? []} placeholder={provider === "azure" ? "<deployment>" : "model"} />
+          </div>
+        )}
       </div>
     </div>
   );
@@ -112,6 +174,82 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
   );
 }
 
+function PlainInput({ name, value, placeholder, type = "text", className, onSave }: {
+  name: string; value: string; placeholder?: string; type?: string; className?: string; onSave: (v: string) => void;
+}) {
+  const { t } = useTranslation();
+  const [v, setV] = React.useState(value);
+  React.useEffect(() => setV(value), [value]);
+  return (
+    <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); onSave(v.trim()); }}>
+      <Input type={type} value={v} placeholder={placeholder} onChange={(e) => setV(e.target.value)} aria-label={name} className={cn("min-w-0 font-mono", className)} />
+      <Button type="submit" size="sm" disabled={v.trim() === value}><Save />{t("app.save")}</Button>
+      {value && <Button type="button" variant="ghost" size="sm" onClick={() => onSave("")} aria-label={`${t("config.remove")} ${name}`}><Trash2 /></Button>}
+    </form>
+  );
+}
+
+function LocalServer({ kind, cfg, saved, onUse }: {
+  kind: "llamacpp" | "ollama"; cfg: GlobalConfig; saved: string; onUse: (m: string) => void;
+}) {
+  const { t } = useTranslation();
+  const save = useSave();
+  const [probe, setProbe] = React.useState<LocalProbe | null>(null);
+  const [results, setResults] = React.useState<Record<string, TestResult>>({});
+  const find = useMutation({ mutationFn: () => api.probeLocal(kind), onSuccess: setProbe });
+  const test = useMutation({
+    mutationFn: (m: string) => api.testConfig({ target: "model", model: m }),
+    onSuccess: (r, m) => setResults((p) => ({ ...p, [m]: r })),
+  });
+  const plain = (k: string) => cfg.settings[k]?.value ?? "";
+  const baseKey = kind === "llamacpp" ? "LLAMACPP_API_BASE" : "OLLAMA_API_BASE";
+  return (
+    <div className="space-y-1 rounded-lg border p-3" data-testid={`local-${kind}`}>
+      <p className="font-medium">{t(`config.local.${kind}`)}</p>
+      <p className="text-xs text-muted-foreground">{t(`config.local.${kind}Body`)}</p>
+      <Field label={t("config.local.url")} hint={t("config.local.urlHint", { url: kind === "llamacpp" ? "http://127.0.0.1:8080/v1" : "http://localhost:11434" })}>
+        <PlainInput name={baseKey} value={plain(baseKey)} placeholder={kind === "llamacpp" ? "http://127.0.0.1:8080/v1" : "http://localhost:11434"}
+          onSave={(v) => save.mutate({ [baseKey]: v || null }, { onSuccess: () => setProbe(null) })} />
+      </Field>
+      {kind === "llamacpp" && (
+        <>
+          <SecretRow name="LLAMACPP_API_KEY" info={cfg.secrets.LLAMACPP_API_KEY} />
+          <Field label={t("config.local.parallel")} hint={t("config.local.parallelHint")}>
+            <PlainInput name="LLAMACPP_PARALLEL" type="number" className="w-28" value={plain("LLAMACPP_PARALLEL")} placeholder="1"
+              onSave={(v) => save.mutate({ LLAMACPP_PARALLEL: v || null })} />
+          </Field>
+        </>
+      )}
+      <div className="space-y-2 pt-2">
+        <Button size="sm" variant="outline" onClick={() => find.mutate()} disabled={find.isPending} data-testid={`find-${kind}`}>
+          {find.isPending ? <Loader2 className="animate-spin" /> : <Search />}{t("config.local.find")}
+        </Button>
+        {probe && !probe.ok && (
+          <p className="flex items-start gap-1.5 text-xs text-destructive" role="status">
+            <XCircle className="mt-0.5 size-3.5 shrink-0" /><span className="break-words">{t("config.local.unreachable", { base: probe.base })} {probe.error}</span>
+          </p>
+        )}
+        {probe?.ok && probe.models.length === 0 && <p className="text-xs text-muted-foreground">{t("config.local.noModels")}</p>}
+        {probe?.ok && probe.context_window ? <p className="text-xs text-muted-foreground">{t("config.local.context", { n: probe.context_window })}</p> : null}
+        {probe?.models.map((m) => (
+          <div key={m} className="space-y-1 rounded-md border px-2 py-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="min-w-0 flex-1 break-all font-mono text-xs">{m}</span>
+              <Button size="sm" variant="outline" onClick={() => test.mutate(m)} disabled={test.isPending && test.variables === m}>
+                {test.isPending && test.variables === m ? <Loader2 className="animate-spin" /> : <FlaskConical />}{t("config.test")}
+              </Button>
+              <Button size="sm" variant="secondary" onClick={() => onUse(m)} disabled={saved === m}>
+                {saved === m ? t("config.isDefault") : t("config.useDefault")}
+              </Button>
+            </div>
+            <TestBadge r={results[m]} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function GlobalSettingsPage() {
   const { t } = useTranslation();
   const { data: cfg, isLoading, error, refetch } = useQuery({ queryKey: ["config"], queryFn: api.config });
@@ -120,24 +258,20 @@ export default function GlobalSettingsPage() {
   const [custom, setCustom] = React.useState(false);
   const [email, setEmail] = React.useState("");
   const [result, setResult] = React.useState<TestResult | null>(null);
-  const [agentResults, setAgentResults] = React.useState<Record<string, TestResult>>({});
   React.useEffect(() => {
     if (!cfg) return;
     setModel(cfg.settings.TEXCLAIM_MODEL?.value ?? "");
     setEmail(cfg.settings.TEXCLAIM_CONTACT_EMAIL?.value ?? "");
   }, [cfg]);
   const test = useMutation({ mutationFn: (m: string) => api.testConfig({ target: "model", model: m }), onSuccess: setResult });
-  const testAgent = useMutation({
-    mutationFn: (a: string) => api.testConfig({ target: "model", model: `cli:${a}` }),
-    onSuccess: (r, a) => setAgentResults((p) => ({ ...p, [a]: r })),
-  });
 
   if (isLoading) return <div className="space-y-4"><Skeleton className="h-10 w-72" /><Skeleton className="h-64" /><Skeleton className="h-96" /></div>;
   if (error || !cfg) return <ErrorState error={error} onRetry={() => refetch()} />;
 
   const saved = cfg.settings.TEXCLAIM_MODEL?.value ?? "";
   const isCustom = custom || (!!model && !cfg.suggested_models.includes(model));
-  const providers = Object.entries(cfg.secrets).filter(([k]) => !["OPENALEX_API_KEY", "ASTA_API_KEY"].includes(k));
+  const providers = Object.entries(cfg.secrets).filter(([k]) => !["OPENALEX_API_KEY", "ASTA_API_KEY", "LLAMACPP_API_KEY"].includes(k));
+  const useModel = (m: string) => { setModel(m); setCustom(false); save.mutate({ TEXCLAIM_MODEL: m }); };
   const plain = (k: string) => cfg.settings[k]?.value ?? "";
 
   return (
@@ -194,19 +328,24 @@ export default function GlobalSettingsPage() {
               </div>
               <p className="font-mono text-xs text-muted-foreground">cli:{a.name}</p>
               {a.installed && (
-                <div className="flex flex-wrap gap-2">
-                  <Button size="sm" variant="outline" onClick={() => testAgent.mutate(a.name)} disabled={testAgent.isPending && testAgent.variables === a.name}>
-                    {testAgent.isPending && testAgent.variables === a.name ? <Loader2 className="animate-spin" /> : <FlaskConical />}{t("config.test")}
-                  </Button>
-                  <Button size="sm" variant="secondary" onClick={() => { setModel(`cli:${a.name}`); save.mutate({ TEXCLAIM_MODEL: `cli:${a.name}` }); }} disabled={saved === `cli:${a.name}`}>
-                    {saved === `cli:${a.name}` ? t("config.isDefault") : t("config.useDefault")}
-                  </Button>
-                </div>
+                <ModelPicker prefix={`cli:${a.name}`} sep="/" emptyOk saved={saved} onUse={useModel}
+                  initial={savedPart(saved, `cli:${a.name}`, "/")} suggestions={AGENT_MODELS[a.name] ?? []}
+                  placeholder={t("config.agentModelPlaceholder")} />
               )}
-              <TestBadge r={agentResults[a.name]} />
             </div>
           ))}
           <p className="text-xs text-muted-foreground md:col-span-3">{t("config.agentsSafety")}</p>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2"><Cpu className="size-4" />{t("config.local.title")}</CardTitle>
+          <CardDescription>{t("config.local.body")}</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-3">
+          <LocalServer kind="llamacpp" cfg={cfg} saved={saved} onUse={useModel} />
+          <LocalServer kind="ollama" cfg={cfg} saved={saved} onUse={useModel} />
         </CardContent>
       </Card>
 
@@ -216,7 +355,18 @@ export default function GlobalSettingsPage() {
           <CardDescription>{t("config.keysBody")}</CardDescription>
         </CardHeader>
         <CardContent>
-          {providers.map(([k, info]) => <SecretRow key={k} name={k} info={info} testModel={PROVIDER_FOR_KEY[k]} />)}
+          {providers.map(([k, info]) => (
+            <SecretRow key={k} name={k} info={info} testModel={PROVIDER_FOR_KEY[k]}
+              provider={k.replace(/_API_KEY$/, "").toLowerCase()} saved={saved} onUse={useModel} />
+          ))}
+          <Field label={t("config.azureBase")} hint={t("config.azureBaseHint")}>
+            <PlainInput name="AZURE_API_BASE" value={plain("AZURE_API_BASE")} placeholder="https://<resource>.openai.azure.com"
+              onSave={(v) => save.mutate({ AZURE_API_BASE: v || null })} />
+          </Field>
+          <Field label={t("config.azureVersion")} hint={t("config.azureVersionHint")}>
+            <PlainInput name="AZURE_API_VERSION" value={plain("AZURE_API_VERSION")} placeholder="2024-10-21" className="md:w-48"
+              onSave={(v) => save.mutate({ AZURE_API_VERSION: v || null })} />
+          </Field>
         </CardContent>
       </Card>
 

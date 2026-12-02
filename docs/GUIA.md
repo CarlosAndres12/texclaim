@@ -15,20 +15,30 @@ Todo lo de esta guía se hace desde la aplicación web. No hace falta editar arc
 
 ## 2. Conectar un modelo (página Configuración)
 
-Abra **Configuración** en la barra superior. Hay tres opciones:
+Abra **Configuración** en la barra superior. Todo lo relativo al modelo se configura allí; nunca
+necesita editar un archivo. Hay cuatro opciones:
 
-1. **Un agente de línea de comandos con sesión iniciada: sin clave de API.** Si Claude Code, Codex (suscripción de
-   ChatGPT), pi o Antigravity está instalado en este computador, aparece en *Agentes de línea de comandos* con un
-   botón **Probar**. Pulse **Usar por defecto**. Modelos: `cli:claude`, `cli:codex`, `cli:pi`, `cli:agy`;
-   agregue `/modelo` para elegir uno, p. ej. `cli:claude/haiku`. Se cobran a su suscripción, por
-   eso el costo aparece como 0 USD. Claude Code y pi se ejecutan sin ninguna herramienta, así que
-   son la opción más segura.
-2. **Una clave de API.** Pegue la clave en *Claves de API de proveedores de modelos*
-   (Anthropic, OpenAI, Gemini, Mistral, DeepSeek, Groq, OpenRouter, Azure) y pulse **Guardar**, y
-   luego **Probar**. Elija un modelo como `anthropic/claude-haiku-5-5` en *Modelo por defecto*.
-   Funciona cualquier modelo de [LiteLLM](https://docs.litellm.ai/docs/providers); los modelos
-   locales de Ollama (`ollama/qwen3`) no necesitan clave.
-3. **Demo.** `demo` da veredictos ficticios para explorar la interfaz gratis.
+1. **Un agente de línea de comandos con sesión iniciada: sin clave de API.** Si Claude Code, Codex
+   (suscripción de ChatGPT), pi o Antigravity está instalado en este computador, aparece en
+   *Agentes de línea de comandos*. Opcionalmente escriba un modelo en su casilla (p. ej. `haiku`
+   para Claude Code, un proveedor/modelo para pi; vacío = el modelo por defecto del agente), pulse
+   **Probar** y luego **Usar por defecto**. Modelos: `cli:claude`, `cli:codex`, `cli:pi`,
+   `cli:agy`, más `/modelo`, p. ej. `cli:claude/haiku`. Se cobran a su suscripción, por eso el
+   costo aparece como 0 USD. Claude Code y pi se ejecutan sin ninguna herramienta, así que son la
+   opción más segura.
+2. **Un modelo local: sin clave de API, nada sale de su red.** En *Modelos locales*, para un
+   `llama-server` de llama.cpp u Ollama: indique la URL del servidor si no es la predeterminada
+   (y, para llama.cpp, su `--api-key` y cuántas solicitudes enviar a la vez), pulse **Buscar
+   modelos** y luego **Probar** y **Usar por defecto** junto a un modelo (`llamacpp/<nombre>`,
+   `ollama/<nombre>`).
+3. **Una clave de API.** En *Claves de API de proveedores de modelos* (Anthropic, OpenAI, Gemini,
+   Mistral, DeepSeek, Groq, OpenRouter, Azure) pegue la clave y pulse **Guardar**. Cada clave
+   tiene debajo una casilla de modelo: elija o escriba el modelo de ese proveedor (p. ej.
+   `claude-haiku-5-5`), pulse **Probar** y luego **Usar por defecto**. Para Azure, complete
+   también el endpoint (y, si quiere, la versión de la API) y use el nombre de su despliegue como
+   modelo. En *Modelo por defecto* → *Personalizado* funciona además cualquier modelo de
+   [LiteLLM](https://docs.litellm.ai/docs/providers).
+4. **Demo.** `demo` da veredictos ficticios para explorar la interfaz gratis.
 
 Las claves se guardan en este computador en un archivo `.env` que solo usted puede leer. El
 navegador nunca las recibe; la página solo muestra *Configurada* o *Sin configurar*.
@@ -100,5 +110,5 @@ texclaim doctor
 ## 8. Privacidad
 
 Las oraciones del manuscrito y los pasajes de las fuentes se envían al modelo que elija: un agente
-de línea de comandos, la API de un proveedor o un modelo local de Ollama. Para trabajos
+de línea de comandos, la API de un proveedor o un modelo local (Ollama, llama.cpp). Para trabajos
 confidenciales use un modelo local.
