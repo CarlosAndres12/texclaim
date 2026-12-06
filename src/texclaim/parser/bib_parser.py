@@ -90,6 +90,7 @@ class BibEntry:
     missing_fields: list[str]
     raw_fields: dict[str, str] = field(default_factory=dict, repr=False)
     line: int | None = None  # 1-based line of the entry in its .bib file
+    raw_text: str = field(default="", repr=False)  # the entry as written, braces and all
 
     @property
     def lookup_doi(self) -> str | None:
@@ -155,6 +156,7 @@ def _entry_from(e, bib_file: str) -> BibEntry:
         line=(getattr(e, "start_line", None) or 0) + 1
         if getattr(e, "start_line", None) is not None
         else None,
+        raw_text=getattr(e, "raw", "") or "",
     )
 
 

@@ -237,6 +237,38 @@ class OpenAlexClient:
                 return cand
         return None
 
+    async def published_version(
+        self, entry: BibEntry, work: OpenAlexWork | None
+    ) -> OpenAlexWork | None:
+        """The journal or conference version of a cited preprint: same title, a shared author,
+        a non-arXiv DOI and a venue that is not a repository."""
+        title = (work.title if work else None) or entry.title
+        if not title:
+            return None
+        params = {
+            "search.title": title,
+            "per_page": 5,
+            "select": SELECT,
+            "filter": "type:!preprint",
+        }
+        r = await self._get(f"{API}/works", params)
+        if r.status != 200:
+            return None
+        mine = {norm(a["last"]).split()[-1] for a in entry.authors if norm(a["last"])}
+        if work:
+            mine |= {norm(s) for s in work.surnames}
+        for raw in r.json().get("results", []):
+            cand = parse_work(raw)
+            if not cand.doi or cand.doi.startswith("10.48550/") or not cand.venues:
+                continue
+            if fuzz.token_set_ratio(norm(title), norm(cand.title or "")) < 95:
+                continue
+            if mine and not mine & {norm(s) for s in cand.surnames}:
+                continue
+            self.cache.put_work(raw)
+            return cand
+        return None
+
     async def resolve_all(self, entries: list[BibEntry]) -> dict[str, OpenAlexWork | None]:
         out: dict[str, OpenAlexWork | None] = {}
         by_doi = await self.works_by_dois([e.lookup_doi for e in entries if e.lookup_doi])

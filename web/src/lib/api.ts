@@ -99,6 +99,15 @@ export interface JobSnapshot {
   events: number;
 }
 
+export interface BibCorrection {
+  bib_key: string;
+  bib_file: string | null;
+  line: number | null;
+  source: string;
+  fields: Record<string, [string | null, string]>;
+  bibtex: string;
+}
+
 export interface Project {
   id: string;
   name: string;
@@ -196,6 +205,7 @@ export interface Report {
   findings: Finding[];
   units: Unit[];
   integrity: IntegrityIssue[];
+  bib_corrections?: BibCorrection[];
   sources: { bib_key: string; status: string; provider: string | null; link: string | null }[];
 }
 
@@ -366,6 +376,7 @@ export const urls = {
   sourceFile: (id: string, key: string, download = false) =>
     `/api/projects/${id}/sources/${encodeURIComponent(key)}/file${download ? "?download=true" : ""}`,
   sourcesZip: (id: string) => `/api/projects/${id}/sources.zip`,
+  corrections: (id: string) => `/api/projects/${id}/corrections.bib`,
   rawFile: (id: string, path: string) => `/api/projects/${id}/files/raw?path=${encodeURIComponent(path)}`,
   events: (id: string, after = -1) => `/api/projects/${id}/events?after=${after}`,
 };

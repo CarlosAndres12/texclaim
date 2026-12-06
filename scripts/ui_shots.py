@@ -28,6 +28,7 @@ def main() -> None:
     ap.add_argument("--lang", default="en")
     ap.add_argument("--width", type=int, default=1440)
     ap.add_argument("--only", default="", help="comma-separated screen names")
+    ap.add_argument("--folder", type=Path, help="open this checked paper folder instead")
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
 
@@ -59,15 +60,21 @@ def main() -> None:
         time.sleep(0.05)
     base = f"http://127.0.0.1:{port}"
 
-    pid = _create_latex_project(base)
-    httpx.put(
-        f"{base}/api/projects/{pid}/settings", json={"model": "demo", "offline": True}
-    ).raise_for_status()
-    httpx.post(f"{base}/api/projects/{pid}/runs", json={}).raise_for_status()
-    for _ in range(600):
-        if httpx.get(f"{base}/api/projects/{pid}/runs/current").json().get("state") != "running":
-            break
-        time.sleep(0.2)
+    if a.folder:  # an existing paper folder with its texclaim_report.json
+        r = httpx.post(f"{base}/api/projects/local", json={"path": str(a.folder.resolve())})
+        r.raise_for_status()
+        pid = r.json()["id"]
+    else:
+        pid = _create_latex_project(base)
+        httpx.put(
+            f"{base}/api/projects/{pid}/settings", json={"model": "demo", "offline": True}
+        ).raise_for_status()
+        httpx.post(f"{base}/api/projects/{pid}/runs", json={}).raise_for_status()
+        for _ in range(600):
+            state = httpx.get(f"{base}/api/projects/{pid}/runs/current").json().get("state")
+            if state != "running":
+                break
+            time.sleep(0.2)
 
     screens = {
         "home": "/",

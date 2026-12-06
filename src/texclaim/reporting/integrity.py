@@ -12,7 +12,13 @@ from texclaim.db.state_store import transaction
 from texclaim.parser.bib_parser import arxiv_doi
 from texclaim.parser.claim_extractor import SELF_KEY
 from texclaim.pipeline import Prepared
-from texclaim.reporting.bibcheck import compare
+from texclaim.reporting.bibcheck import (
+    compare,
+    corrections,
+    raw_fields,
+    render_corrected,
+    unprotected_caps,
+)
 from texclaim.sources.identity import norm
 
 SEVERITY = {
@@ -22,7 +28,8 @@ SEVERITY = {
     "SUSPICIOUS_SOURCE_TEXT": "warning", "SOURCE_IDENTITY_MISMATCH": "warning",
     "UNCITED_ENTRIES": "info", "TITLE_MISMATCH": "warning", "AUTHORS_MISMATCH": "warning",
     "VENUE_MISMATCH": "warning", "BIBLIO_MISMATCH": "warning", "YEAR_OFF_BY_ONE": "info",
-    "METADATA_UNVERIFIED": "info",
+    "METADATA_UNVERIFIED": "info", "PUBLISHED_VERSION": "info", "DUPLICATE_ENTRY": "warning",
+    "UNPROTECTED_CAPS": "info",
 }  # fmt: skip
 
 
@@ -73,7 +80,9 @@ def compute_integrity(
             )
             continue
         assert e is not None
-        w = r.work
+        # OpenAlex first; Crossref when OpenAlex has no record
+        w = r.work or r.metadata
+        src = "OpenAlex" if r.work else (r.metadata_source or "Crossref")
         if e.missing_fields:
             issues.append(
                 Issue("MISSING_FIELDS", "warning", f"`{key}` lacks {', '.join(e.missing_fields)}",
@@ -86,20 +95,22 @@ def compute_integrity(
                 doi_mismatch = True
                 issues.append(
                     Issue("DOI_MISMATCH", "error",
-                          f"DOI {e.doi} resolves to “{w.title}”, not “{e.title}” "
+                          f"DOI {e.doi} resolves to “{w.title}” in {src}, not “{e.title}” "
                           f"(match {score:.0f})",
                           key, e.bib_file, e.line)
                 )  # fmt: skip
         if not w:
             issues.append(
                 Issue("METADATA_UNVERIFIED", "info",
-                      "not found in OpenAlex (or offline): title, authors, year, journal and "
-                      "pages were not checked", key, e.bib_file, e.line)
+                      "not found in OpenAlex or Crossref (or offline): title, authors, year, "
+                      "journal and pages were not checked", key, e.bib_file, e.line)
             )  # fmt: skip
         if w:
             by_code: dict[str, list[str]] = {}
             # a DOI pointing at another work: comparing with that work says nothing more
-            for code, detail in [] if doi_mismatch else compare(e, w, doi_mismatch=False):
+            for code, detail in (
+                [] if doi_mismatch else compare(e, w, doi_mismatch=False, source=src)
+            ):
                 by_code.setdefault(code, []).append(detail)
             for code, details in by_code.items():
                 issues.append(
@@ -122,8 +133,25 @@ def compute_integrity(
                 )
             if w.is_retracted:
                 issues.append(
-                    Issue("RETRACTED", "error", "OpenAlex marks this work as retracted", key, f, ln)
+                    Issue("RETRACTED", "error", f"{src} marks this work as retracted", key, f, ln)
                 )
+        p = r.published
+        if p and p.doi and p.doi != e.doi and not doi_mismatch:
+            venue = p.venues[0] if p.venues else "a journal"
+            issues.append(
+                Issue("PUBLISHED_VERSION", "info",
+                      f"the entry cites a preprint; it was published in {venue} ({p.year}), "
+                      f"doi = {{{p.doi}}}", key, e.bib_file, e.line)
+            )  # fmt: skip
+        raw_title = dict(raw_fields(e.raw_text)).get("title") if e.raw_text else None
+        caps = unprotected_caps(raw_title) if raw_title else []
+        if caps:
+            shown = ", ".join("{" + c + "}" for c in caps[:5]) + (" …" if len(caps) > 5 else "")
+            issues.append(
+                Issue("UNPROTECTED_CAPS", "info",
+                      f"most BibTeX styles lower-case these title words; protect them with "
+                      f"braces: {shown}", key, e.bib_file, e.line)
+            )  # fmt: skip
         if r.status == "FULL_TEXT" and r.version == "submittedVersion":
             issues.append(
                 Issue(
@@ -153,6 +181,26 @@ def compute_integrity(
                       "the source contains instructions aimed at AI readers", key, f, ln)
             )  # fmt: skip
 
+    # The same work under two keys (same DOI, or same title and year)
+    seen: dict[tuple[str, str], str] = {}
+    for key in first_use:
+        e = bibdb.entries.get(key)
+        if not e:
+            continue
+        ids = [("doi", e.doi)] if e.doi else []
+        if e.title and len(norm(e.title)) > 20:
+            ids.append(("title", f"{norm(e.title)}|{e.year}"))
+        for kind, value in ids:
+            other = seen.setdefault((kind, value), key)
+            if other != key:
+                what = f"DOI {e.doi}" if kind == "doi" else "title and year"
+                issues.append(
+                    Issue("DUPLICATE_ENTRY", "warning",
+                          f"`{key}` and `{other}` are the same work ({what}); cite one key",
+                          key, e.bib_file, e.line)
+                )  # fmt: skip
+                break
+
     for key, files in bibdb.duplicates.items():
         if key in first_use or key in nocite:
             issues.append(
@@ -173,6 +221,41 @@ def compute_integrity(
         key=lambda i: (order[i.severity], i.code, i.file or "", i.line or 0, i.bib_key or "")
     )
     return issues
+
+
+def compute_corrections(prep: Prepared) -> list[dict]:
+    """Suggested values for cited entries that disagree with OpenAlex or Crossref. Entries whose
+    DOI points at another work are left out: the record found is not the cited work."""
+    out = []
+    for key, r in prep.results.items():
+        e = prep.bibdb.entries.get(key)
+        w = r.work or r.metadata
+        if key == SELF_KEY or not e or not w:
+            continue
+        if e.doi and w.doi == e.doi and e.title and w.title:
+            if fuzz.token_set_ratio(norm(e.title), norm(w.title)) < 80:
+                continue
+        src = "OpenAlex" if r.work else (r.metadata_source or "Crossref")
+        codes = {c for c, _ in compare(e, w, doi_mismatch=False, source=src)}
+        if {"TITLE_MISMATCH", "METADATA_MISMATCH"} <= codes:
+            continue  # title and year or first author differ: likely another work, not a typo
+        fix = corrections(e, w, codes)
+        if not fix:
+            continue
+        out.append({
+            "bib_key": key, "bib_file": e.bib_file, "line": e.line, "source": src,
+            "fields": {k: [old, new] for k, (old, new) in fix.items()},
+            "bibtex": render_corrected(e, fix, src),
+        })  # fmt: skip
+    return sorted(out, key=lambda c: (c["bib_file"] or "", c["line"] or 0))
+
+
+def corrections_bib(items: list[dict]) -> str:
+    head = (
+        "% texclaim: suggested corrections. Nothing here was written to your .bib file.\n"
+        "% Each entry lists the old values above it; copy what you agree with.\n\n"
+    )
+    return head + "\n\n".join(c["bibtex"] for c in items) + "\n"
 
 
 def write_integrity(conn: sqlite3.Connection, issues: list[Issue]) -> None:

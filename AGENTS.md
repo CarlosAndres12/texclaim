@@ -104,6 +104,8 @@ Exit codes: 0 no failing findings, 1 findings match `--fail-on`, 2 configuration
 3 incomplete (provider errors, budget, interruption). Read `texclaim_report.json` for structured
 results: `findings[]` (flagged), `units[]` (every check: `verdict`, `claim_text`, `quotes`,
 `what_is_wrong`, `suggested_fix`, `claim_origin` cited|internal, `role` abstract|conclusion).
+`integrity[]` holds the bibliography checks and `bib_corrections[]` the suggested `.bib` values, also
+written to `texclaim_corrections.bib`. Show them to the user; never apply them to their `.bib`.
 
 ## 6. Troubleshooting
 

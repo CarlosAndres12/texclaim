@@ -80,3 +80,84 @@ def test_helpers():
 def test_short_page_range():
     e = entry(pages="1234-56")
     assert codes(e, work(biblio={"first_page": "1234", "last_page": "1256"})) == {}
+
+
+# ---- v3: raw fields, capitals, corrections, Crossref, preprints, duplicates ------------------
+from texclaim.reporting.bibcheck import (  # noqa: E402
+    corrections,
+    raw_fields,
+    render_corrected,
+    unprotected_caps,
+)
+
+RAW = """@article{k,
+  title   = {{BERT} for SQuAD and ImageNet},
+  author  = "Smith, Ann and Jones, {Bo}",
+  journal = jmlr # " extra",
+  volume  = 12,
+  pages   = {101--110},
+  note    = {keep me}
+}"""
+
+
+def test_raw_fields_keep_values_as_written():
+    f = dict(raw_fields(RAW))
+    assert f["title"] == "{{BERT} for SQuAD and ImageNet}"
+    assert f["author"] == '"Smith, Ann and Jones, {Bo}"'
+    assert f["journal"] == 'jmlr # " extra"'
+    assert f["volume"] == "12" and f["note"] == "{keep me}"
+
+
+def test_unprotected_caps():
+    assert unprotected_caps("{{BERT} for SQuAD and ImageNet}") == ["SQuAD", "ImageNet"]
+    assert unprotected_caps("{{Whole Title in BRACES}}") == []
+    assert unprotected_caps("{An $O(N^2)$ method for GPUs on iOS}") == ["GPUs", "iOS"]
+    assert unprotected_caps("{Deep Residual Learning}") == []
+
+
+def test_corrections_and_rendered_entry():
+    e = entry(("Smith", "Jones"), journal="Nature", volume="12", pages="101--110")
+    e.raw_text = RAW
+    w = work(("Ann Smith", "Bo Jones"), venue="Science",
+             biblio={"volume": "13", "first_page": "201", "last_page": "210"},
+             doi="10.1000/x")  # fmt: skip
+    fix = corrections(e, w, {c for c, _ in compare(e, w, doi_mismatch=False)})
+    assert fix["journal"] == ('jmlr # " extra"', "Science")  # old value as written
+    assert fix["volume"] == ("12", "13") and fix["pages"] == ("101--110", "201--210")
+    assert fix["doi"] == (None, "10.1000/x")
+    assert "author" not in fix and "title" not in fix
+    text = render_corrected(e, fix, "OpenAlex")
+    assert "%   volume: 12" in text and "%   doi: (missing)" in text
+    assert "volume  = {13}," in text and "note    = {keep me}," in text
+    assert "title   = {{BERT} for SQuAD and ImageNet}," in text  # untouched fields as written
+    assert text.rstrip().endswith("}")
+
+
+def test_crossref_record_is_compared_like_openalex():
+    from texclaim.sources.crossref_client import parse_crossref
+
+    w = parse_crossref({
+        "DOI": "10.1000/ABC", "title": ["A <i>Study</i> of Things"],
+        "author": [{"given": "Ann", "family": "Smith"}, {"family": "Doe", "given": "Jo"}],
+        "container-title": ["Journal of Things"], "volume": "4", "issue": "2",
+        "page": "10-20", "issued": {"date-parts": [[2020, 5]]},
+        "updated-by": [{"type": "retraction", "DOI": "10.1/r"}],
+    })  # fmt: skip
+    assert w.title == "A Study of Things" and w.doi == "10.1000/abc" and w.year == 2020
+    assert w.authors == ["Ann Smith", "Jo Doe"] and w.first_page == "10" and w.last_page == "20"
+    assert w.is_retracted
+    e = entry(("Smith", "Doe"), title="A Study of Things", journal="J. Things", volume="5")
+    c = {k: v for k, v in compare(e, w, doi_mismatch=False, source="Crossref")}
+    assert c == {"BIBLIO_MISMATCH": "volume 5 vs Crossref 4"}
+
+
+def test_preprint_detection():
+    from texclaim.sources.metadata import is_preprint_entry, is_preprint_work
+
+    assert is_preprint_entry(entry(journal="arXiv preprint arXiv:1810.04805"))
+    e = entry()
+    e.arxiv_id = "1810.04805"
+    assert is_preprint_entry(e)
+    assert not is_preprint_entry(entry(journal="Nature"))
+    assert is_preprint_work(work(venue="arXiv (Cornell University)"))
+    assert not is_preprint_work(work(venue="NAACL"))

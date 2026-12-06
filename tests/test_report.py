@@ -89,6 +89,7 @@ def mock_network():
         return_value=httpx.Response(200, content=pdf("Attention Is All You Need", "Ashish Vaswani"))
     )
     respx.get(url__regex=r"https://arxiv\.org/pdf/.+").mock(return_value=httpx.Response(404))
+    respx.get(url__regex=r"https://api\.crossref\.org/.+").mock(return_value=httpx.Response(404))
 
 
 @pytest.fixture
@@ -334,6 +335,87 @@ def test_integrity_codes(tmp_path, cache_dir):
     assert "10.1000/c" in by["DOI_AVAILABLE"][0]["detail"]
     assert "zzz" in by["UNCITED_ENTRIES"][0]["detail"]
     assert by["RETRACTED"][0]["bib_key"] == "b" and by["DOI_MISMATCH"][0]["line"] == 1
+
+
+@respx.mock
+def test_integrity_crossref_preprints_duplicates_and_corrections(tmp_path, cache_dir):
+    paper = tmp_path / "p"
+    paper.mkdir()
+    (paper / "main.tex").write_text(
+        "\\documentclass{article}\\begin{document}\n"
+        "F \\cite{f}. G \\cite{g}. H \\cite{h}. P \\cite{p}.\n"
+        "\\bibliography{r}\\end{document}\n"
+    )
+    (paper / "r.bib").write_text(
+        "@article{f, author={Fox, Fay}, title={Foxes in the City}, journal={Urban Ecology},"
+        " volume={7}, year={2019}, doi={10.1000/f}}\n"
+        "@article{g, author={Gale, Gus}, title={{BERT} for {SQuAD} Tasks}, year={2020},"
+        " doi={10.1000/g}}\n"
+        "@article{h, author={Gale, Gus}, title={BERT for SQuAD Tasks}, year={2020},"
+        " doi={10.1000/g}}\n"
+        "@misc{p, author={Pine, Pat}, title={Pretraining Deep Models for Language}, year={2018},"
+        " eprint={1810.00001}, archivePrefix={arXiv}}\n"
+    )
+    g = oa_work("W2", "10.1000/g", "BERT for SQuAD Tasks", 2020, "Gale")
+    title = "Pretraining Deep Models for Language"
+    repo = {"source": {"display_name": "arXiv", "type": "repository"}}
+    conf = {"source": {"display_name": "NAACL", "type": "conference"}}
+    pre = oa_work("W5", "10.48550/arxiv.1810.00001", title, 2018, "Pine", primary_location=repo)
+    pub = oa_work("W6", "10.1000/pub", title, 2019, "Pine", primary_location=conf)
+
+    def handler(request):
+        q = request.url.params
+        if "search.title" in q:
+            return httpx.Response(
+                200, json={"results": [pub] if "!preprint" in q.get("filter", "") else []}
+            )
+        wanted = q["filter"].removeprefix("doi:").split("|")
+        return httpx.Response(
+            200, json={"results": [w for w in (g, pre) if w["doi"][16:] in wanted]}
+        )
+
+    respx.get(OA).mock(side_effect=handler)
+    respx.get(url__regex=r"https://api\.openalex\.org/works/.+").mock(
+        return_value=httpx.Response(404)
+    )
+    respx.get(url__regex=r"https://arxiv\.org/.+").mock(return_value=httpx.Response(404))
+    respx.get("https://api.crossref.org/works/10.1000/f").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "message": {
+                    "DOI": "10.1000/f",
+                    "title": ["Foxes in the City"],
+                    "volume": "8",
+                    "author": [{"given": "Fay", "family": "Fox"}],
+                    "container-title": ["Urban Ecology"],
+                    "issued": {"date-parts": [[2019]]},
+                }
+            },
+        )
+    )
+    respx.get(url__regex=r"https://api\.crossref\.org/.+").mock(return_value=httpx.Response(404))
+    out = run(paper, cache_dir)
+    from texclaim.reporting.write import write_reports
+
+    _, _, rep = write_reports(paper, Settings(), out, cache_dir=cache_dir)
+    by: dict[str, list] = {}
+    for i in rep["integrity"]:
+        by.setdefault(i["code"], []).append(i)
+    assert by["BIBLIO_MISMATCH"][0]["bib_key"] == "f"
+    assert "volume 7 vs Crossref 8" in by["BIBLIO_MISMATCH"][0]["detail"]
+    assert "f" not in {i["bib_key"] for i in by.get("METADATA_UNVERIFIED", [])}
+    assert (
+        by["DUPLICATE_ENTRY"][0]["bib_key"] == "h" and "`g`" in by["DUPLICATE_ENTRY"][0]["detail"]
+    )
+    assert {i["bib_key"] for i in by["UNPROTECTED_CAPS"]} == {"h"}  # g protects both words
+    pv = by["PUBLISHED_VERSION"][0]
+    assert pv["bib_key"] == "p" and "NAACL" in pv["detail"] and "10.1000/pub" in pv["detail"]
+    fixes = {c["bib_key"]: c for c in rep["bib_corrections"]}
+    assert fixes["f"]["fields"]["volume"] == ["7", "8"] and fixes["f"]["source"] == "Crossref"
+    text = (paper / "texclaim_corrections.bib").read_text()
+    assert "@article{f," in text and "volume  = {8}," in text
+    assert (paper / "r.bib").read_text().count("volume={7}") == 1  # the user's file is untouched
 
 
 # ---- smaller units -------------------------------------------------------------------------------

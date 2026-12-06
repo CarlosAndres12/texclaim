@@ -351,6 +351,22 @@ def create_app(store: ProjectStore | None = None) -> FastAPI:
             raise HTTPException(404, "no report yet; run a check first")
         return r
 
+    @app.get("/api/projects/{pid}/corrections.bib")
+    def download_corrections(pid: str) -> Response:
+        """Suggested .bib corrections from the last check; the user's .bib is never changed."""
+        from texclaim.reporting.integrity import corrections_bib
+
+        p = project(pid)
+        items = (report(p) or {}).get("bib_corrections") or []
+        if not items:
+            raise HTTPException(404, "no corrections to suggest")
+        name = f"{_slug(p.name)}_corrections.bib"
+        return Response(
+            corrections_bib(items),
+            media_type="application/x-bibtex; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{name}"'},
+        )
+
     @app.get("/api/projects/{pid}/report.{fmt}")
     def download_report(pid: str, fmt: str) -> Response:
         from texclaim.reporting.write import REPORT_JSON, REPORT_MD, convert_report

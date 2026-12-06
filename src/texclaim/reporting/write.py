@@ -8,9 +8,14 @@ from pathlib import Path
 from texclaim import paths
 from texclaim.config import Settings
 from texclaim.db.state_store import open_db
-from texclaim.reporting.integrity import compute_integrity, write_integrity
+from texclaim.reporting.integrity import (
+    compute_corrections,
+    compute_integrity,
+    corrections_bib,
+    write_integrity,
+)
 from texclaim.reporting.json_report import build_report
-from texclaim.reporting.markdown import render_markdown
+from texclaim.reporting.markdown import CORRECTIONS_BIB, render_markdown
 from texclaim.sources.global_cache import GlobalCache
 from texclaim.text_utils import detect_language
 
@@ -45,6 +50,7 @@ def write_reports(
             includeonly=outcome.prepared.parsed.includeonly, report_language=report_language,
             list_uncited=list_uncited,
         )  # fmt: skip
+        rep["bib_corrections"] = compute_corrections(outcome.prepared)
     finally:
         cache.close()
         conn.close()
@@ -53,6 +59,11 @@ def write_reports(
     md, js = out / REPORT_MD, out / REPORT_JSON
     md.write_text(render_markdown(rep, report_language), encoding="utf-8")
     js.write_text(json.dumps(rep, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    fixes = out / CORRECTIONS_BIB
+    if rep["bib_corrections"]:
+        fixes.write_text(corrections_bib(rep["bib_corrections"]), encoding="utf-8")
+    elif fixes.exists():
+        fixes.unlink()  # stale: the bibliography no longer disagrees
     return md, js, rep
 
 
@@ -61,7 +72,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:90
 margin:2rem auto;
 padding:0 1rem;line-height:1.55;color:#1f2328}
 h1,h2,h3{line-height:1.25} h3{border-top:1px solid #d0d7de;padding-top:1rem}
-blockquote{border-left:4px solid #6366f1;margin:.5rem 0;padding:.25rem 1rem;color:#1f2328;
+blockquote{border-left:4px solid #d9c36a;margin:.5rem 0;padding:.25rem 1rem;color:#1f2328;
 background:#f6f8fa;border-radius:0 6px 6px 0}
 h3{font-size:1.05rem;margin-top:2rem} p{margin:.5rem 0} em{color:#57606a}
 table{border-collapse:collapse} td,th{border:1px solid #d0d7de;padding:4px 8px}

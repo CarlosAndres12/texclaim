@@ -2,8 +2,8 @@ import * as React from "react";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertCircle, AlertTriangle, BookMarked, Download, ExternalLink, Eye, FileArchive, Globe, Info, ListChecks, Search, Upload } from "lucide-react";
-import { api, urls, type IntegrityIssue, type Project, type SourceRow, type Verdict } from "@/lib/api";
+import { AlertCircle, AlertTriangle, BookMarked, Copy, Download, ExternalLink, Eye, FileArchive, Globe, Info, ListChecks, Search, Upload } from "lucide-react";
+import { api, urls, type BibCorrection, type IntegrityIssue, type Project, type SourceRow, type Verdict } from "@/lib/api";
 import { cn, displayKey, VERDICTS } from "@/lib/utils";
 import { friendlyError } from "@/lib/errors";
 import { Card } from "@/components/ui/card";
@@ -116,6 +116,47 @@ function IntegrityPanel({ issues, onKey, offline }: { issues: IntegrityIssue[] |
   );
 }
 
+function CorrectionsPanel({ project, items, onKey }: { project: Project; items: BibCorrection[]; onKey: (key: string) => void }) {
+  const { t } = useTranslation();
+  const copy = async (text: string) => { await navigator.clipboard.writeText(text); toast.success(t("sources.checks.corrections.copied")); };
+  return (
+    <Card className="p-4" data-testid="corrections-panel">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="font-serif text-[17px] font-semibold">{t("sources.checks.corrections.title")}</h2>
+          <p className="mt-0.5 max-w-2xl text-xs text-muted-foreground">{t("sources.checks.corrections.body")}</p>
+        </div>
+        <Button variant="outline" size="sm" asChild>
+          <a href={urls.corrections(project.id)} download data-testid="download-corrections"><Download />{t("sources.checks.corrections.download")}</a>
+        </Button>
+      </div>
+      <ul className="mt-3 divide-y">
+        {items.map((c) => (
+          <li key={c.bib_key} className="py-3" data-testid={`correction-${c.bib_key}`}>
+            <div className="flex flex-wrap items-baseline gap-x-2">
+              <button type="button" className="font-mono text-xs underline decoration-border underline-offset-2 hover:decoration-foreground" onClick={() => onKey(c.bib_key)}>{displayKey(c.bib_key, "")}</button>
+              <span className="text-xs text-muted-foreground">{t("sources.checks.corrections.from", { source: c.source })}{c.bib_file ? ` · ${c.bib_file}${c.line ? `:${c.line}` : ""}` : ""}</span>
+              <Button variant="ghost" size="sm" className="ml-auto h-7" onClick={() => copy(c.bibtex)}><Copy />{t("sources.checks.corrections.copy")}</Button>
+            </div>
+            <table className="mt-1.5 w-full max-w-4xl table-fixed text-[13px]">
+              <thead className="sr-only"><tr><th>{t("sources.checks.corrections.field")}</th><th>{t("sources.checks.corrections.yours")}</th><th>{t("sources.checks.corrections.suggested")}</th></tr></thead>
+              <tbody>
+                {Object.entries(c.fields).map(([name, [old, now]]) => (
+                  <tr key={name} className="align-baseline">
+                    <td className="w-24 py-0.5 pr-3 align-top font-mono text-[11px] leading-5 text-muted-foreground">{name}</td>
+                    <td className="py-0.5 pr-4 align-top break-words text-muted-foreground">{old ? <span className="line-through decoration-pencil/60">{old}</span> : <span className="italic text-faint">{t("sources.checks.corrections.missing")}</span>}</td>
+                    <td className="py-0.5 align-top break-words text-foreground">{now}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
 function UploadButton({ project, row }: { project: Project; row: SourceRow }) {
   const { t } = useTranslation();
   const ref = React.useRef<HTMLInputElement>(null);
@@ -166,6 +207,7 @@ export default function SourcesTab({ project }: { project: Project }) {
       <PageHeader title={t("sources.title")} description={t("sources.subtitle")}
         actions={<Button variant="outline" asChild><a href={urls.sourcesZip(project.id)} download><FileArchive />{t("sources.downloadAll")}</a></Button>} />
       <IntegrityPanel issues={report?.integrity} onKey={(k) => setFilter(k)} offline={!!project.settings.offline} />
+      {!!report?.bib_corrections?.length && <CorrectionsPanel project={project} items={report.bib_corrections} onKey={(k) => setFilter(k)} />}
       <div className="relative max-w-sm">
         <Search className="absolute top-2.5 left-3 size-4 text-muted-foreground" />
         <Input className="pl-9" placeholder={t("sources.filter")} value={filter} onChange={(e) => setFilter(e.target.value)} aria-label={t("sources.filter")} />

@@ -52,24 +52,34 @@ and paragraphs (`¶`) for Word. See `examples/` for one manuscript in each forma
 
 ## Bibliography checks
 
-Every run also compares each cited `.bib` entry with its OpenAlex record, without a model, and
-lists the result in the report and in the web app's **Sources** tab:
+Every run also compares each cited `.bib` entry with its OpenAlex record (or its Crossref record
+when OpenAlex has none), without a model, and lists the result in the report and in the web app's
+**Sources** tab:
 
 | Code | Severity | Meaning |
 | --- | --- | --- |
 | `DOI_MISMATCH` | error | the DOI resolves to a work with another title |
-| `RETRACTED` | error | OpenAlex marks the work as retracted |
+| `RETRACTED` | error | OpenAlex or Crossref marks the work as retracted |
 | `METADATA_MISMATCH` | warning | year more than one apart, or a different first author |
 | `TITLE_MISMATCH` | warning | the title differs (work found by arXiv id, PubMed id or title search) |
 | `AUTHORS_MISMATCH` | warning | an author not in OpenAlex's list, or a different number of authors |
 | `VENUE_MISMATCH` | warning | the journal differs (abbreviations such as *Phys. Rev. Lett.* match) |
 | `BIBLIO_MISMATCH` | warning | volume, issue or pages differ |
+| `DUPLICATE_ENTRY` | warning | the same work under two keys (same DOI, or same title and year) |
+| `PUBLISHED_VERSION` | info | the entry cites a preprint that has since been published |
+| `UNPROTECTED_CAPS` | info | title words such as `BERT` or `ImageNet` that most BibTeX styles lower-case |
 | `YEAR_OFF_BY_ONE` | info | one year apart, usually online-first vs print |
 | `DOI_AVAILABLE` | info | OpenAlex knows a DOI the entry lacks |
-| `METADATA_UNVERIFIED` | info | not found in OpenAlex (or `--offline`): nothing compared |
+| `METADATA_UNVERIFIED` | info | not found in OpenAlex or Crossref (or `--offline`): nothing compared |
 
 A field is compared only when both sides have it; repositories (arXiv, institutional) are never
 compared with a journal name, and `and others` in the authors is respected.
+
+When entries disagree with the record, texclaim writes `texclaim_corrections.bib` next to the
+report: each entry with the suggested values and the old ones in a comment above it. Your own
+`.bib` file is never changed. The web app shows the same suggestions as a diff (**Sources →
+Suggested corrections**) with a download button. Turn the Crossref and published-version lookups
+off with `check_metadata = false` under `[sources]`.
 
 ## Claim length and internal checks
 

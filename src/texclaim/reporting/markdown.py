@@ -12,6 +12,8 @@ LABELS: dict[str, dict] = {
         "concl": "Abstract and conclusions consistency",
         "internal": "Internal consistency (uncited statements)",
         "uncheckable": "Uncheckable checks", "integrity": "Bibliography integrity",
+        "corrections": "Suggested corrections for {keys} are in `{file}`; "
+        "your .bib file was not changed.",
         "manifest": "Sources", "suppressed": "Suppressed findings", "nothing": "None.",
         "what_is_wrong": "What is wrong", "what_source_says": "What the source says",
         "analysis": "Analysis", "evidence": "Evidence", "fix": "Suggested fix",
@@ -38,6 +40,8 @@ LABELS: dict[str, dict] = {
         "internal": "Coherencia interna (afirmaciones sin cita)",
         "uncheckable": "Verificaciones no concluyentes",
         "integrity": "Integridad de la bibliografía", "manifest": "Fuentes",
+        "corrections": "Las correcciones sugeridas para {keys} están en "
+        "`{file}`; su archivo .bib no se modificó.",
         "suppressed": "Hallazgos suprimidos", "nothing": "Ninguna.",
         "what_is_wrong": "Qué está mal", "what_source_says": "Qué dice la fuente",
         "analysis": "Análisis", "evidence": "Evidencia", "fix": "Corrección sugerida",
@@ -89,6 +93,8 @@ VERSIONS = {
 
 
 SEVERITY_ES = {"error": "error", "warning": "advertencia", "info": "info"}
+CORRECTIONS_BIB = "texclaim_corrections.bib"
+
 INTEGRITY_ES = {
     "PREPRINT_EVIDENCE": "la evidencia proviene de una versión preprint",
     "MISSING_BIB_ENTRY": "no hay una entrada .bib para esta clave",
@@ -96,14 +102,17 @@ INTEGRITY_ES = {
     "DUPLICATE_BIB_KEY": "la clave aparece varias veces en la bibliografía",
     "MISSING_FIELDS": "a la entrada le faltan campos (título, autores o año)",
     "DOI_MISMATCH": "el DOI declarado corresponde a otra obra",
-    "METADATA_MISMATCH": "los metadatos no coinciden con OpenAlex",
-    "DOI_AVAILABLE": "OpenAlex conoce un DOI para esta obra; agréguelo a la entrada",
-    "TITLE_MISMATCH": "el título no coincide con OpenAlex",
-    "AUTHORS_MISMATCH": "los autores no coinciden con OpenAlex",
-    "VENUE_MISMATCH": "la revista no coincide con OpenAlex",
-    "BIBLIO_MISMATCH": "el volumen, número o páginas no coinciden con OpenAlex",
-    "YEAR_OFF_BY_ONE": "el año difiere en uno del de OpenAlex (a menudo: en línea vs. impreso)",
-    "METADATA_UNVERIFIED": "no se encontró en OpenAlex; los metadatos no se verificaron",
+    "METADATA_MISMATCH": "los metadatos no coinciden con la referencia (OpenAlex o Crossref)",
+    "DOI_AVAILABLE": "hay un DOI para esta obra; agréguelo a la entrada",
+    "TITLE_MISMATCH": "el título no coincide con la referencia",
+    "AUTHORS_MISMATCH": "los autores no coinciden con la referencia",
+    "VENUE_MISMATCH": "la revista no coincide con la referencia",
+    "BIBLIO_MISMATCH": "el volumen, número o páginas no coinciden con la referencia",
+    "YEAR_OFF_BY_ONE": "el año difiere en uno del de la referencia (en línea vs. impreso)",
+    "METADATA_UNVERIFIED": "no está en OpenAlex ni en Crossref; los metadatos no se verificaron",
+    "PUBLISHED_VERSION": "se cita un preprint que ya fue publicado",
+    "DUPLICATE_ENTRY": "la misma obra aparece con dos claves",
+    "UNPROTECTED_CAPS": "palabras del título que la mayoría de estilos BibTeX pasan a minúsculas",
     "RETRACTED": "la obra fue retractada",
     "SUSPICIOUS_SOURCE_TEXT": "la fuente contiene instrucciones dirigidas a lectores de IA",
     "SOURCE_IDENTITY_MISMATCH": "el PDF encontrado no parece ser la obra citada",
@@ -112,6 +121,9 @@ INTEGRITY_ES = {
 
 
 KEEP_DETAIL = {
+    "PUBLISHED_VERSION",
+    "DUPLICATE_ENTRY",
+    "UNPROTECTED_CAPS",
     "DOI_MISMATCH",
     "METADATA_MISMATCH",
     "TITLE_MISMATCH",
@@ -280,6 +292,10 @@ def render_markdown(rep: dict, lang: str | None = None) -> str:
         lines.append(f"- **{sev}** {i['code']} {loc}{key}{detail} ({i['id']})")
     if not active:
         lines.append(L["nothing"])
+    fixes = rep.get("bib_corrections") or []
+    if fixes:
+        keys = ", ".join(f"`{show_key(c['bib_key'])}`" for c in fixes)
+        lines += ["", L["corrections"].format(n=len(fixes), keys=keys, file=CORRECTIONS_BIB)]
     lines += ["", f"## {L['manifest']}", "", L["cols"], "| --- | --- | --- | --- | --- | --- |"]
     for s in rep["sources"]:
         link = f"[{L['open']}]({s['link']})" if s["link"] else ""

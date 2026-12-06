@@ -46,6 +46,8 @@ class SourceSettings(BaseModel):
     )
     openalex_max_usd_per_run: float = 0.50
     arxiv_max_downloads_per_run: int = 30
+    # Crossref fallback and published-version lookup for the bibliography checks
+    check_metadata: bool = True
 
 
 class BudgetSettings(BaseModel):

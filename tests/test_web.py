@@ -332,3 +332,18 @@ def test_config_local_servers(client, tmp_path, monkeypatch):
     r = client.post("/api/config/test", json={"target": "llamacpp"}).json()
     assert r["models"] == ["llamacpp/m"]
     client.put("/api/config", json={"values": {k: None for k in vals}})
+
+
+def test_corrections_download(client):
+    r = client.post("/api/projects", files={"files": ("p.zip", _zip(), "application/zip")})
+    pid = r.json()["id"]
+    assert client.get(f"/api/projects/{pid}/corrections.bib").status_code == 404
+    folder = client.app.state.store.get(pid).path
+    fix = {
+        "bib_key": "he", "bib_file": "refs.bib", "line": 2, "source": "Crossref",
+        "fields": {"volume": [None, "8"]}, "bibtex": "@article{he,\n  volume = {8},\n}",
+    }  # fmt: skip
+    (folder / "texclaim_report.json").write_text(json.dumps({"bib_corrections": [fix]}))
+    r = client.get(f"/api/projects/{pid}/corrections.bib")
+    assert r.status_code == 200 and "attachment" in r.headers["content-disposition"]
+    assert "Nothing here was written to your .bib file" in r.text and "@article{he," in r.text

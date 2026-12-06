@@ -968,53 +968,53 @@
       "suppressed": false
     },
     {
-      "id": "I-6b38117f",
+      "id": "I-2d002bb0",
       "code": "METADATA_UNVERIFIED",
       "severity": "info",
       "bib_key": "vaswani2017",
       "file": "references.bib",
       "line": 8,
-      "detail": "not found in OpenAlex (or offline): title, authors, year, journal and pages were not checked",
+      "detail": "not found in OpenAlex or Crossref (or offline): title, authors, year, journal and pages were not checked",
       "suppressed": false
     },
     {
-      "id": "I-115a8fef",
+      "id": "I-9f1153ec",
       "code": "METADATA_UNVERIFIED",
       "severity": "info",
       "bib_key": "lecun1998",
       "file": "references.bib",
       "line": 15,
-      "detail": "not found in OpenAlex (or offline): title, authors, year, journal and pages were not checked",
+      "detail": "not found in OpenAlex or Crossref (or offline): title, authors, year, journal and pages were not checked",
       "suppressed": false
     },
     {
-      "id": "I-2fa15458",
+      "id": "I-635451b9",
       "code": "METADATA_UNVERIFIED",
       "severity": "info",
       "bib_key": "he2016",
       "file": "references.bib",
       "line": 27,
-      "detail": "not found in OpenAlex (or offline): title, authors, year, journal and pages were not checked",
+      "detail": "not found in OpenAlex or Crossref (or offline): title, authors, year, journal and pages were not checked",
       "suppressed": false
     },
     {
-      "id": "I-fa2a4c14",
+      "id": "I-66628565",
       "code": "METADATA_UNVERIFIED",
       "severity": "info",
       "bib_key": "footnoted2021",
       "file": "references.bib",
       "line": 32,
-      "detail": "not found in OpenAlex (or offline): title, authors, year, journal and pages were not checked",
+      "detail": "not found in OpenAlex or Crossref (or offline): title, authors, year, journal and pages were not checked",
       "suppressed": false
     },
     {
-      "id": "I-7f98371e",
+      "id": "I-a7a98cf2",
       "code": "METADATA_UNVERIFIED",
       "severity": "info",
       "bib_key": "caption2022",
       "file": "references.bib",
       "line": 33,
-      "detail": "not found in OpenAlex (or offline): title, authors, year, journal and pages were not checked",
+      "detail": "not found in OpenAlex or Crossref (or offline): title, authors, year, journal and pages were not checked",
       "suppressed": false
     },
     {
@@ -1129,5 +1129,20 @@
     }
   ],
   "pdf_dir": "papers",
-  "list_uncited": false
+  "list_uncited": false,
+  "bib_corrections": [
+    {
+      "bib_key": "smith2020",
+      "bib_file": "references.bib",
+      "line": 1,
+      "source": "OpenAlex",
+      "fields": {
+        "author": [
+          "Smith, Jane and Doe, John",
+          "Smith, Ann"
+        ]
+      },
+      "bibtex": "% texclaim: values from OpenAlex; check them before replacing your entry\n%   author: Smith, Jane and Doe, John\n@article{smith2020,\n  author  = {Smith, Ann},\n  title   = {A Study of Things},\n  journal = {Journal of Things},\n  year    = {2020},\n  doi     = {10.1000/things.2020.1},\n}"
+    }
+  ]
 }

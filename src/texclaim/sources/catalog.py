@@ -74,6 +74,12 @@ async def resolve_sources(
             results[key] = SourceResult(key, "MISSING_BIB_ENTRY")
     try:
         results.update(await locator.locate_all(entries))
+        if settings.sources.check_metadata:
+            from texclaim.sources.metadata import attach_metadata
+
+            await attach_metadata(
+                entries, results, cache, http, offline=settings.offline, openalex=openalex
+            )
     finally:
         await http.aclose()
     return results, budget

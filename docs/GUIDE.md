@@ -78,8 +78,11 @@ Press **Check now**. The *Run* tab shows each step and each verdict as it arrive
 - **Sources**: each cited work's status. View or download its PDF, or upload one that is missing.
   **Bibliography checks** at the top compares every `.bib` entry with OpenAlex, without a model:
   a DOI that points to another work, title, authors (each one, and how many), year, journal,
-  volume, issue and pages, retractions and DOIs you could add. Click a key to find the work in
-  the table. Entries OpenAlex cannot find are listed as *Not checked*.
+  volume, issue and pages, retractions and DOIs you could add, the same work under two keys,
+  preprints that have since been published, and title capitals that BibTeX would lower-case.
+  When OpenAlex does not know an entry, Crossref is asked instead. Click a key to find the work in
+  the table. **Suggested corrections** shows, for each entry that disagrees, your value and the
+  suggested one; *Download corrections.bib* saves them all. Your `.bib` file is never changed.
 - **Graph**: a knowledge graph of sections, claims, cited works and the entities they mention.
 
 Later runs check only what changed. **Re-check everything** asks before replacing results.

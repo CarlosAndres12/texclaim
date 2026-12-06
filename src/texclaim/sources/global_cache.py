@@ -26,6 +26,8 @@ CREATE TABLE IF NOT EXISTS identifiers(
 CREATE TABLE IF NOT EXISTS openalex_works(
   openalex_id TEXT PRIMARY KEY, doi TEXT, json TEXT NOT NULL, fetched_at TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS works_by_doi ON openalex_works(doi);
+CREATE TABLE IF NOT EXISTS crossref_works(
+  doi TEXT PRIMARY KEY, json TEXT NOT NULL, fetched_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS query_terms(
   claim_hash TEXT NOT NULL, language TEXT NOT NULL, terms TEXT NOT NULL,
   PRIMARY KEY(claim_hash, language));
@@ -123,6 +125,19 @@ class GlobalCache:
             row = self.db.execute(
                 "SELECT * FROM openalex_works WHERE openalex_id=?", (openalex_id,)
             ).fetchone()
+        if not row or datetime.fromisoformat(row["fetched_at"]) < _now() - WORK_TTL:
+            return None
+        return json.loads(row["json"])
+
+    # ---- Crossref records (metadata fallback) ------------------------------------
+    def put_crossref(self, doi: str, message: dict) -> None:
+        self.db.execute(
+            "INSERT OR REPLACE INTO crossref_works VALUES (?,?,?)",
+            (doi.lower(), json.dumps(message), _iso(_now())),
+        )
+
+    def get_crossref(self, doi: str) -> dict | None:
+        row = self.db.execute("SELECT * FROM crossref_works WHERE doi=?", (doi.lower(),)).fetchone()
         if not row or datetime.fromisoformat(row["fetched_at"]) < _now() - WORK_TTL:
             return None
         return json.loads(row["json"])

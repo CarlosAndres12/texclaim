@@ -74,6 +74,11 @@ class SourceResult:
     failures: list[dict] = field(default_factory=list)  # {"code", "provider", "sha256", "detail"}
     text_sha256: str | None = None  # fingerprint of the text the verifier will see
     language: str | None = None
+    # bibliographic record from another provider when OpenAlex has none (Crossref)
+    metadata: OpenAlexWork | None = None
+    metadata_source: str | None = None
+    # the published version of a cited preprint, when one exists
+    published: OpenAlexWork | None = None
 
 
 class Locator:

@@ -40,13 +40,15 @@ lecun1998 · PDF page 1 · match 100 · [open](file://<PDF>#page=1)
 - **warning** DUPLICATE_BIB_KEY `references.bib` `smith2020` `smith2020` is defined in references.bib, more.bib; the first wins (I-b1cc32c9)
 - **warning** UNKNOWN_CITE_MACRO `sections/sub/related.tex:11` \frobcite looks like a citation command (I-8fa59ea8)
 - **warning** UNRESOLVED_INCLUDE `main.tex:14` \input{sections/missing} not found (I-e359b5f8)
-- **info** METADATA_UNVERIFIED `references.bib:8` `vaswani2017` not found in OpenAlex (or offline): title, authors, year, journal and pages were not checked (I-6b38117f)
-- **info** METADATA_UNVERIFIED `references.bib:15` `lecun1998` not found in OpenAlex (or offline): title, authors, year, journal and pages were not checked (I-115a8fef)
-- **info** METADATA_UNVERIFIED `references.bib:27` `he2016` not found in OpenAlex (or offline): title, authors, year, journal and pages were not checked (I-2fa15458)
-- **info** METADATA_UNVERIFIED `references.bib:32` `footnoted2021` not found in OpenAlex (or offline): title, authors, year, journal and pages were not checked (I-fa2a4c14)
-- **info** METADATA_UNVERIFIED `references.bib:33` `caption2022` not found in OpenAlex (or offline): title, authors, year, journal and pages were not checked (I-7f98371e)
+- **info** METADATA_UNVERIFIED `references.bib:8` `vaswani2017` not found in OpenAlex or Crossref (or offline): title, authors, year, journal and pages were not checked (I-2d002bb0)
+- **info** METADATA_UNVERIFIED `references.bib:15` `lecun1998` not found in OpenAlex or Crossref (or offline): title, authors, year, journal and pages were not checked (I-9f1153ec)
+- **info** METADATA_UNVERIFIED `references.bib:27` `he2016` not found in OpenAlex or Crossref (or offline): title, authors, year, journal and pages were not checked (I-635451b9)
+- **info** METADATA_UNVERIFIED `references.bib:32` `footnoted2021` not found in OpenAlex or Crossref (or offline): title, authors, year, journal and pages were not checked (I-66628565)
+- **info** METADATA_UNVERIFIED `references.bib:33` `caption2022` not found in OpenAlex or Crossref (or offline): title, authors, year, journal and pages were not checked (I-a7a98cf2)
 - **info** PREPRINT_EVIDENCE `sections/intro.tex:2` `vaswani2017` evidence taken from a preprint version (I-6922c900)
 - **info** UNKNOWN_CITE_MACRO `main.tex:3` \mycite wraps a citation command; registered as a citation macro (I-e352ce15)
+
+Suggested corrections for `smith2020` are in `texclaim_corrections.bib`; your .bib file was not changed.
 
 ## Sources
 

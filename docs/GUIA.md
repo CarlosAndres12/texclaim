@@ -83,8 +83,11 @@ llega. Luego:
 - **Fuentes**: el estado de cada obra citada. Vea o descargue su PDF, o suba uno que falte.
   **Revisión de la bibliografía**, arriba, compara cada entrada `.bib` con OpenAlex, sin modelo:
   un DOI que apunta a otra obra, título, autores (cada uno y cuántos), año, revista, volumen,
-  número y páginas, retractaciones y DOI que podría agregar. Pulse una clave para ver la obra en
-  la tabla. Las entradas que OpenAlex no encuentra aparecen como *Sin verificar*.
+  número y páginas, retractaciones y DOI que podría agregar, la misma obra con dos claves,
+  preprints que ya fueron publicados y mayúsculas del título que BibTeX pasaría a minúsculas.
+  Si OpenAlex no conoce una entrada, se consulta Crossref. Pulse una clave para ver la obra en la
+  tabla. **Correcciones sugeridas** muestra, para cada entrada que no coincide, su valor y el
+  sugerido; *Descargar corrections.bib* las guarda todas. Su archivo `.bib` nunca se modifica.
 - **Grafo**: un grafo de conocimiento de secciones, afirmaciones, obras citadas y las entidades
   que mencionan.
 
