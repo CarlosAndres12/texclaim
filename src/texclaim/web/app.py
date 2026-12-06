@@ -24,7 +24,7 @@ from fastapi.responses import (
 )
 
 import texclaim
-from texclaim.web.jobs import JobManager
+from texclaim.web.jobs import JobManager, Watchers
 from texclaim.web.projects import (
     MAX_UPLOAD_BYTES,
     Project,
@@ -82,8 +82,12 @@ def create_app(
 
     store = store or ProjectStore()
     jobs = JobManager(store)
+    watchers = Watchers(jobs)
     app = FastAPI(title="texclaim", version=texclaim.__version__, docs_url="/api/docs")
-    app.state.store, app.state.jobs = store, jobs
+    app.state.store, app.state.jobs, app.state.watchers = store, jobs, watchers
+    for _p in store.list():
+        if _p.external and _p.settings.watch:
+            watchers.sync(_p)
     app.add_middleware(GuardMiddleware, policy=HostPolicy(host, allow_hosts))
 
     def project(pid: str) -> Project:
@@ -158,6 +162,7 @@ def create_app(
                 "screening": defaults.internal.screening,
                 "links_detect": defaults.dependencies.detect,
                 "evidence_links": defaults.dependencies.evidence_links,
+                "cascade_recheck": defaults.cascade.recheck,
             },
         }
 
@@ -328,9 +333,30 @@ def create_app(
             raise HTTPException(400, f"invalid settings: {e}") from e
         if ws.model == "":
             ws.model = None
+        if ws.watch and not p.external:
+            raise HTTPException(400, "re-checking when files change needs a local folder project")
         p.settings = ws
         store.save(p)
+        watchers.sync(p)
         return asdict(ws)
+
+    @app.get("/api/projects/{pid}/watch")
+    def get_watch(pid: str) -> dict:
+        """The "re-check when files change" watcher: state off | watching | budget | error,
+        runs started and USD spent since it was turned on."""
+        p = project(pid)
+        return {**watchers.get(pid), "enabled": bool(p.settings.watch), "available": p.external}
+
+    @app.get("/api/projects/{pid}/stale")
+    def get_stale(pid: str) -> dict:
+        """Files and statements changed since the last check (no model calls, nothing saved)."""
+        from texclaim.stale import stale
+
+        p = project(pid)
+        job = jobs.current(p.id)
+        if job and job.state == "running":
+            return {"files_changed": [], "claims_changed": 0, "claims_removed": 0, "running": True}
+        return stale(p.path)
 
     @app.get("/api/projects/{pid}/outline")
     def outline(pid: str) -> dict:
@@ -345,8 +371,12 @@ def create_app(
     def start_run(pid: str, body: Annotated[dict | None, Body()] = None) -> dict:
         p = project(pid)
         body = body or {}
+        recheck = body.get("recheck") or None
+        if recheck not in (None, "flagged", "stale-model", "cascaded"):
+            raise HTTPException(422, "recheck must be flagged, stale-model or cascaded")
         try:
-            job = jobs.start(p, force=bool(body.get("force")), dry_run=bool(body.get("dry_run")))
+            job = jobs.start(p, force=bool(body.get("force")), dry_run=bool(body.get("dry_run")),
+                             recheck=recheck)  # fmt: skip
         except RuntimeError as e:
             raise HTTPException(409, str(e)) from e
         return job.snapshot()
@@ -483,7 +513,93 @@ def create_app(
             raise _verdict_error(e) from e
         except ConfigError as e:
             raise HTTPException(404, str(e)) from e
-        return out
+        return {**out, **after_change(p)}
+
+    def after_change(p: Project) -> dict:
+        """After a verdict, kind or link change: the re-checks the cascade now offers (with an
+        estimate) and, with `cascade_recheck` auto, a run that does those a person caused."""
+        from texclaim.config import load_settings
+        from texclaim.deps.explain import recheck_estimate
+
+        try:
+            settings = load_settings(p.path, cli=p.settings.overrides())
+            est = recheck_estimate(p.path, settings)
+        except Exception:  # noqa: BLE001 - the change itself is saved
+            return {"cascade": None, "started": False}
+        started = False
+        if settings.cascade.recheck == "auto" and est["person"]:
+            try:
+                jobs.start(p)
+                started = True
+            except RuntimeError:
+                started = False
+        return {"cascade": est, "started": started}
+
+    @app.get("/api/projects/{pid}/cascade/explain")
+    def cascade_explain(pid: str, claim: str) -> dict:
+        """Why a claim has its effective verdict: own checks, capping premises (`because`), the
+        chain to the root (`chain_text`: "L90 ← L88 ← L52 (False, set by you)"), notes."""
+        from texclaim.config import ConfigError
+        from texclaim.deps.explain import explain
+        from texclaim.verdicts import service
+
+        try:
+            return explain(project(pid).path, claim)
+        except service.SelectorError as e:
+            raise _verdict_error(e) from e
+        except ConfigError as e:
+            raise HTTPException(404, str(e)) from e
+
+    @app.post("/api/projects/{pid}/cascade/preview")
+    def cascade_preview(pid: str, body: Annotated[dict, Body()]) -> dict:
+        """What-if: {"claim": "K-...", "label": "false", "source": null}. The claims whose
+        verdict would change (`count`, `affected[]`). Nothing is saved."""
+        from texclaim.config import ConfigError
+        from texclaim.deps.explain import preview
+        from texclaim.verdicts import service
+        from texclaim.verdicts import store as vstore
+
+        try:
+            return preview(
+                project(pid).path, str(body.get("claim") or ""), str(body.get("label") or ""),
+                source=body.get("source") or None,
+            )  # fmt: skip
+        except (service.SelectorError, vstore.VerdictError) as e:
+            raise _verdict_error(e) from e
+        except ConfigError as e:
+            raise HTTPException(404, str(e)) from e
+
+    @app.get("/api/projects/{pid}/cascade/recheck")
+    def cascade_recheck(pid: str) -> dict:
+        """The statements whose premises changed and that a re-check is offered for (`count`,
+        `person`: caused by your verdicts or links), with an estimate of the cost. Start them with
+        POST /runs {"recheck": "cascaded"}."""
+        from texclaim.config import ConfigError, load_settings
+        from texclaim.deps.explain import recheck_estimate
+
+        p = project(pid)
+        try:
+            return recheck_estimate(p.path, load_settings(p.path, cli=p.settings.overrides()))
+        except ConfigError as e:
+            raise HTTPException(404, str(e)) from e
+
+    @app.put("/api/projects/{pid}/kinds")
+    def put_kind(pid: str, body: Annotated[dict, Body()]) -> dict:
+        """{"claim": "K-...", "kind": "fact" | "result" | "assumption" | "definition" | "opinion" |
+        "forecast" | "obligation" | "procedure" | "clear"}. Only when the user decides it."""
+        from texclaim.config import ConfigError
+        from texclaim.verdicts import service
+        from texclaim.verdicts import store as vstore
+
+        p = project(pid)
+        try:
+            out = service.set_kind(p.path, str(body.get("claim") or ""),
+                                   str(body.get("kind") or ""))  # fmt: skip
+        except (service.SelectorError, vstore.VerdictError) as e:
+            raise _verdict_error(e) from e
+        except ConfigError as e:
+            raise HTTPException(404, str(e)) from e
+        return {**out, **after_change(p)}
 
     @app.get("/api/projects/{pid}/verdicts/orphans")
     def verdict_orphans(pid: str) -> list[dict]:
@@ -539,7 +655,7 @@ def create_app(
 
         p = project(pid)
         try:
-            return ls.edit(
+            out = ls.edit(
                 p.path, str(body.get("action") or ""), str(body.get("dependent") or ""),
                 str(body.get("premise") or ""), kind=body.get("kind") or None,
                 group=body.get("group") or None, note=str(body.get("note") or "")[:2000],
@@ -548,6 +664,7 @@ def create_app(
             raise _verdict_error(e) from e
         except ConfigError as e:
             raise HTTPException(404, str(e)) from e
+        return {**out, **after_change(p)}
 
     @app.post("/api/projects/{pid}/links/detect")
     def detect_links(pid: str, body: Annotated[dict | None, Body()] = None) -> dict:

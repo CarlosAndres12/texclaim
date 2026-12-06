@@ -85,6 +85,8 @@ export interface WebSettings {
   screening?: string | null;
   links_detect?: string | null;
   evidence_links?: string | null;
+  cascade_recheck?: "ask" | "auto" | "never" | null;
+  watch?: boolean;
 }
 
 export interface Summary {
@@ -230,10 +232,63 @@ export interface ClaimRow {
   human: HumanVerdict | null;
   source_verdicts: Record<string, HumanVerdict>;
   effective_verdict: Verdict | null;
-  verdict_source: "human" | "model" | null;
+  verdict_source: "human" | "model" | "cascade" | null;
   premises?: string[];
   dependents?: string[];
   link_notes?: string[];
+  /** set by you: fact, result, assumption, definition, opinion, forecast, obligation, procedure */
+  kind?: ClaimKind | null;
+  label?: string;
+  /** the premises that cap this claim; `binding` ones decide its verdict */
+  because?: { premise: string; kind: string; value: Verdict | null; cap: Verdict | null; binding: boolean }[];
+  root?: string[];
+  /** chains of claim keys from this claim to a root: [[L90, L88, L52]] */
+  chain?: string[][];
+  /** "L90 ← L88 ← L52 (False, set by you)" */
+  chain_text?: string[];
+  notes?: { code: string; about: string[] }[];
+  recheck?: boolean;
+  recheck_person?: boolean;
+}
+
+export const CLAIM_KINDS = ["fact", "result", "assumption", "definition", "opinion", "forecast", "obligation", "procedure"] as const;
+export type ClaimKind = (typeof CLAIM_KINDS)[number];
+
+/** Re-checks the cascade offers after a change, with a cost estimate (PLAN_V4 R14). */
+export interface RecheckEstimate {
+  count: number;
+  person: number;
+  keys: string[];
+  input_tokens: number;
+  cost_usd: number | null;
+  billing: "api" | "subscription" | "local" | "demo" | "unknown";
+  model: string | null;
+  setting: "ask" | "auto" | "never";
+}
+
+export interface CascadePreview {
+  claim: string;
+  label: string;
+  count: number;
+  affected: { key: string; label: string; text: string; before: Verdict | null; after: Verdict | null }[];
+  offers: number;
+  offers_before: number;
+}
+
+export interface StaleInfo {
+  files_changed: string[];
+  claims_changed: number;
+  claims_removed: number;
+  running?: boolean;
+}
+
+export interface WatchStatus {
+  state: "off" | "watching" | "budget" | "error";
+  enabled: boolean;
+  available: boolean;
+  spent?: number;
+  runs?: number;
+  error?: string;
 }
 
 export type LinkKind = "repeats" | "restates" | "derives" | "basis";
@@ -263,6 +318,8 @@ export interface LinkChange {
   previous: { status: "active" | "rejected"; kind?: LinkKind; group?: string | null; note?: string } | null;
   warning: string | null;
   target: string;
+  cascade?: RecheckEstimate | null;
+  started?: boolean;
 }
 
 export interface Placement {
@@ -289,6 +346,8 @@ export interface VerdictChange {
   target: string;
   previous: { label: VerdictLabel; note?: string; evidence?: { doc?: string; page?: string } } | null;
   record: { label: VerdictLabel } | null;
+  cascade?: RecheckEstimate | null;
+  started?: boolean;
 }
 
 /** The verdict a unit stands for: a person's when set, else the model's. */
@@ -307,7 +366,7 @@ export interface Changes {
 
 export interface Finding extends Partial<Unit> {
   id: string;
-  kind: "unit" | "claim" | "human";
+  kind: "unit" | "claim" | "human" | "cascade";
   file: string;
   line: number;
   claim_latex: string;
@@ -501,7 +560,7 @@ export const api = {
   saveSettings: (id: string, s: Partial<WebSettings>) =>
     req<WebSettings>(`/api/projects/${id}/settings`, json("PUT", s)),
   outline: (id: string) => req<Outline>(`/api/projects/${id}/outline`),
-  startRun: (id: string, opts: { force?: boolean; dry_run?: boolean } = {}) =>
+  startRun: (id: string, opts: { force?: boolean; dry_run?: boolean; recheck?: "cascaded" } = {}) =>
     req<JobSnapshot>(`/api/projects/${id}/runs`, json("POST", opts)),
   currentRun: (id: string) =>
     req<JobSnapshot & { log?: RunEvent[] }>(`/api/projects/${id}/runs/current`),
@@ -525,6 +584,13 @@ export const api = {
     req<LinkChange>(`/api/projects/${id}/links`, json("PUT", body)),
   detectLinks: (id: string) =>
     req<{ links: number; active: number; suggested: number }>(`/api/projects/${id}/links/detect`, json("POST", {})),
+  previewVerdict: (id: string, body: { claim: string; label: VerdictLabel | "clear"; source?: string | null }) =>
+    req<CascadePreview>(`/api/projects/${id}/cascade/preview`, json("POST", body)),
+  recheckEstimate: (id: string) => req<RecheckEstimate>(`/api/projects/${id}/cascade/recheck`),
+  setKind: (id: string, claim: string, kind: ClaimKind | "clear") =>
+    req<{ claim: string; previous: { kind: ClaimKind } | null; cascade?: RecheckEstimate | null }>(`/api/projects/${id}/kinds`, json("PUT", { claim, kind })),
+  stale: (id: string) => req<StaleInfo>(`/api/projects/${id}/stale`),
+  watch: (id: string) => req<WatchStatus>(`/api/projects/${id}/watch`),
   graph: (id: string, rebuild = false) =>
     req<GraphData>(`/api/projects/${id}/graph${rebuild ? "?rebuild=true" : ""}`),
 };

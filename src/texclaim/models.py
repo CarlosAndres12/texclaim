@@ -60,6 +60,16 @@ class Unit:
     origin: str = "cited"
     role: str = ""
     claim_keys: list[str] = field(default_factory=list)  # every claim (K-...) using this unit
+    claim_kind: str | None = None  # set by a person (R22 a); changes the prompt rules
+    # `@self` units (phase 25): the sections (page indexes) or passages (chunk ids) the check is
+    # given, and the key the unit had before selective keys (to count one-time re-checks)
+    self_pages: list[int] | None = None
+    self_paras: list[list[int]] | None = None  # [page, paragraph] of summary sections
+    self_chunks: list[str] | None = None
+    legacy_key: str | None = None
+    # a re-check under a premise context (R13): the PREMISE STATUS block and its hash
+    context_block: str = ""
+    context_hash: str = ""
 
 
 @dataclass

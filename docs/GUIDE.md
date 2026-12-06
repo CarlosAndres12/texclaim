@@ -68,6 +68,8 @@ your manuscript.
 | Explanation language | Language of explanations and reports (auto follows the manuscript) |
 | Maximum cost | The run stops before exceeding it |
 | Offline | Use only PDFs you provided and the cache |
+| Re-checks after your verdicts | When your verdict or link changes what a statement rests on: *Ask* (a button offers the re-check, with its cost), *Re-check at once*, or *Never* |
+| Re-check when files change | Local folders only: checks again 5 seconds after you (or an agent) save a file; only changed statements and those resting on them go to the model; stops at the maximum cost |
 | **Advanced** | Evidence (full text or passages), token limits, parallel checks, which sources to try and in what order, OpenAlex/arXiv limits, PDF folders, extra citation macros, how uncited statements are screened, how dependency links are found |
 
 Changes save automatically.
@@ -129,8 +131,31 @@ In **Advanced**, *Dependency links* can also ask the model (one call per eight s
 or turn detection off. Suggested links (dashed) do nothing until you confirm them. In the panel
 you can confirm, reject, change the kind, or add a link by picking the claim it relies on. A
 rejected link is never suggested again. Your links are kept in `.texclaim/verdicts.json` and follow
-a rewritten sentence the same way verdicts do. For now links are only shown: they do not change
-any verdict.
+a rewritten sentence the same way verdicts do.
+
+### When a premise is wrong
+
+Active links pass verdicts on (suggested links never do). If you mark a statement **False**, a
+conclusion that derives from it can be at most *Not supported*, and a sentence that repeats it word
+for word is *False* too. A paraphrase of a false sentence is capped at *Not supported* (rewording
+may have fixed it). A *Partly true* premise caps what rests on it at *Partly true*. Verdicts never
+go up this way, and only you or a new check raise them.
+
+- Before you save, hovering a verdict shows **"Will affect 3 claims"**.
+- An inherited verdict has a hatched mark and a **Why?** line such as
+  `L90 ← L88 ← L52 (False, set by you)`. The *Inherited* filter lists them. Undo restores
+  everything at once, with no model call.
+- A statement with its own independent support (a cited source that fully supports exactly that
+  sentence) keeps its verdict, with the note *your verdict differs from what its premises allow*.
+- **Re-check N affected claims** (with its cost) asks the model again, telling it which premises are
+  false or weak. That answer is kept with those premise values: if you later undo your verdict, the
+  original result comes back without a new call.
+- The *Kind* of a statement can be set in the Claims detail. Assumptions, opinions and forecasts are
+  not checked as facts. The statements resting on them get a note (*rests on an assumption*)
+  instead of a cap. The other kinds (result, definition, obligation, procedure) change the rules
+  the model is given.
+- When you edit a sentence, the statements resting on it are checked again with the new text.
+- If the manuscript changed since the report, a banner says how many statements changed.
 
 Later runs check only what changed. **Re-check everything** asks before replacing results.
 
@@ -162,6 +187,11 @@ texclaim reanchor K-old confirm|attach|delete PAPER [--to K-new]
 texclaim links list PAPER [--claim L88] [--status active|suggested|rejected] [--json]
 texclaim links add|confirm|reject|clear DEPENDENT PREMISE PAPER [--kind derives|restates|repeats] [--group A]
 texclaim links detect PAPER [--llm]
+texclaim cascade explain L90 PAPER [--json]                  # why a claim has its verdict
+texclaim cascade preview L52 false PAPER                     # what would change (nothing saved)
+texclaim kind L52 assumption PAPER                           # fact, result, assumption, definition, opinion, forecast, obligation, procedure, clear
+texclaim check PAPER --recheck cascaded                      # re-check statements whose premises changed
+texclaim check PAPER --watch                                 # re-check 5 s after each save (Ctrl+C to stop)
 texclaim sources export PAPER
 texclaim doctor
 ```

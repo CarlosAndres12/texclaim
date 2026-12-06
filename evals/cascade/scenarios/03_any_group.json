@@ -1,0 +1,14 @@
+{
+  "name": "Backups tested in Q1 or Q3: one any-group (5.1 #5)",
+  "claims": {
+    "B": {"text": "Backups are tested regularly.", "units": {"@self": "SUPPORTED"}},
+    "Q1": {"text": "The Q1 restore test failed.", "units": {"@self": "CONTRADICTED"}},
+    "Q3": {"text": "The Q3 restore test succeeded.", "units": {"@self": "SUPPORTED"}}
+  },
+  "links": [["B", "Q1", "derives", "tests"], ["B", "Q3", "derives", "tests"]],
+  "steps": [
+    {"event": "Q1 C, Q3 S", "expect": {"B": {"effective": "SUPPORTED", "source": "model", "because": ["Q1"]}}, "recheck": ["B"]},
+    {"event": "both fail", "human": {"Q3": "CONTRADICTED"}, "expect": {
+      "B": {"effective": "NOT_FOUND", "source": "cascade", "root": ["Q1", "Q3"]}}}
+  ]
+}

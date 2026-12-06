@@ -216,7 +216,7 @@ def test_mcp_tools(client, tmp_path):
     assert init["result"]["serverInfo"]["name"] == "texclaim"
     names = [t["name"] for t in handle(tools, {"id": 2, "method": "tools/list"})["result"]["tools"]]
     assert names == ["graph_search", "graph_neighbors", "claim_detail", "claim_dependencies",
-                     "findings"]  # fmt: skip
+                     "claim_status", "findings"]  # fmt: skip
     res = handle(
         tools,
         {

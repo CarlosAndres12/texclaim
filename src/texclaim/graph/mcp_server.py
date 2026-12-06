@@ -64,6 +64,19 @@ TOOLS = [
         },
     },
     {
+        "name": "claim_status",
+        "description": "A claim's verdict and why (from the latest report): effective verdict, "
+        "where it comes from (model, human, cascade), its own checks, the premises that cap it, "
+        "the chain to the statement the failure comes from (e.g. 'L90 <- L88 <- L52 (False, set "
+        "by you)'), notes, and whether a re-check is offered. Read-only. The claim is a key "
+        "(K-...), a line (L88) or file:line.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"claim": {"type": "string"}},
+            "required": ["claim"],
+        },
+    },
+    {
         "name": "findings",
         "description": "Flagged results of the latest check (contradicted, partially supported, "
         "not found, needs review). Optional origin filter: cited | internal.",
@@ -137,25 +150,17 @@ class GraphTools:
         ]  # fmt: skip
         return {**self._brief(node), "text": node.get("text"), "results": units}
 
+    def claim_status(self, claim: str) -> dict:
+        rep = self._report()
+        c = self._claim(rep, claim)
+        keys = ("key", "file", "line", "text", "effective_verdict", "verdict_source", "own_verdict",
+                "human", "kind", "because", "root", "chain_text", "notes", "recheck",
+                "recheck_person", "context")  # fmt: skip
+        return {k: c.get(k) for k in keys}
+
     def claim_dependencies(self, claim: str) -> dict:
         rep = self._report()
-        claims = rep.get("claims") or []
-        sel = claim.strip()
-        m = re.match(r"^(?:[Ll](\d+)|(.+):(\d+))$", sel)
-        if sel.upper().startswith("K-"):
-            hits = [c for c in claims if c["key"] == sel] or [
-                c for c in claims if c["key"].lower().startswith(sel.lower())
-            ]
-        elif m:
-            n = int(m.group(1) or m.group(3))
-            f = m.group(2)
-            hits = [c for c in claims if c["line"] <= n <= max(c["line"], c.get("line_end") or 0)
-                    and (f is None or c["file"] == f or c["file"].endswith("/" + f))]  # fmt: skip
-        else:
-            raise ValueError("claim must be K-..., L88 or file:line")
-        if len(hits) != 1:
-            raise ValueError(f"{claim} matches {len(hits)} claims")
-        c = hits[0]
+        c = self._claim(rep, claim)
 
         def brief(x: dict, end: str) -> dict:
             at = x[f"{end}_at"]
@@ -172,6 +177,26 @@ class GraphTools:
             "used_by": [brief(x, "dependent") for x in links if x["premise"] == c["key"]],
             "notes": c.get("link_notes") or [],
         }  # fmt: skip
+
+    @staticmethod
+    def _claim(rep: dict, claim: str) -> dict:
+        claims = rep.get("claims") or []
+        sel = claim.strip()
+        m = re.match(r"^(?:[Ll](\d+)|(.+):(\d+))$", sel)
+        if sel.upper().startswith("K-"):
+            hits = [c for c in claims if c["key"] == sel] or [
+                c for c in claims if c["key"].lower().startswith(sel.lower())
+            ]
+        elif m:
+            n = int(m.group(1) or m.group(3))
+            f = m.group(2)
+            hits = [c for c in claims if c["line"] <= n <= max(c["line"], c.get("line_end") or 0)
+                    and (f is None or c["file"] == f or c["file"].endswith("/" + f))]  # fmt: skip
+        else:
+            raise ValueError("claim must be K-..., L88 or file:line")
+        if len(hits) != 1:
+            raise ValueError(f"{claim} matches {len(hits)} claims")
+        return hits[0]
 
     def findings(self, origin: str | None = None) -> list[dict]:
         out = []

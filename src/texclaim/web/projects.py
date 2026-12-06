@@ -64,6 +64,8 @@ class WebSettings:
     screening: str | None = None  # auto | llm | heuristic | none
     links_detect: str | None = None  # free | llm | off
     evidence_links: str | None = None  # auto | active | suggested
+    cascade_recheck: str | None = None  # ask | auto | never
+    watch: bool = False  # re-check when files change (local-folder projects only)
 
     def overrides(self) -> dict:
         out = {
@@ -88,6 +90,7 @@ class WebSettings:
             "internal.screening": self.screening,
             "dependencies.detect": self.links_detect,
             "dependencies.evidence_links": self.evidence_links,
+            "cascade.recheck": self.cascade_recheck,
         }
         out.update({k: v for k, v in advanced.items() if v is not None})
         if self.model:

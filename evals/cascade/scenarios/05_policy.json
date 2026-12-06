@@ -1,0 +1,16 @@
+{
+  "name": "Policy: a contradicted figure, a saving derived from it, a summary repeating it (5.1 #7)",
+  "claims": {
+    "P14": {"text": "Costs fell 40%.", "units": {"ledger": {"verdict": "CONTRADICTED", "function": "SUPPORTS_CLAIM", "covers": true}}},
+    "P15": {"text": "This saved EUR 3M.", "units": {"@self": "SUPPORTED"}},
+    "SUM": {"text": "This saved EUR 3M.", "units": {"@self": "SUPPORTED"}}
+  },
+  "links": [["P15", "P14", "derives"], ["SUM", "P15", "repeats"]],
+  "steps": [
+    {"event": "the ledger says 14%", "expect": {
+      "P14": {"effective": "CONTRADICTED", "source": "model"},
+      "P15": {"effective": "NOT_FOUND", "source": "cascade", "root": ["P14"]},
+      "SUM": {"effective": "NOT_FOUND", "source": "cascade", "root": ["P14"]}},
+      "recheck": ["P15", "SUM"], "person": []}
+  ]
+}

@@ -35,3 +35,9 @@
 - [x] Phase 20: review workflow: triage with notes, changes since the last check, annotated PDF, `check --since`
 - [x] Phase 21: end-to-end evaluation on the example papers (`make eval-papers`, `evals/RESULTS.md`)
 - [x] Phase 22: CI (GitHub Actions, green), Docker image, release workflow (PyPI trusted publishing + GHCR, on `v*` tags), `uv.lock`
+
+## Plan v4 (PLAN_V4.md)
+
+- [x] Phase 23: claims and human verdicts (keys, re-anchoring, `texclaim verdict`, Claims tab)
+- [x] Phase 24: dependency links (free detection, model links, human edits, `evals/deps`)
+- [x] Phase 25: cascade (R1-R22: caps, context re-checks with free undo, offers, kinds, edited premises; `texclaim cascade explain|preview`, `texclaim kind`, `check --recheck cascaded`; what-if preview, hatched inherited verdicts with *Why?*, re-check offer; MCP `claim_status`; `evals/cascade` 8/8, over-propagation 4 of 30 caps wrong) and §15.1 (selective internal keys, `check --watch` and the web watch switch, stale marker)

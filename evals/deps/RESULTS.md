@@ -57,3 +57,9 @@ By detector:
   current code the same links would be suggested: precision and recall over all links stay the
   same, and the active row matches the free detection.
 - Only `cli:codex/gpt-6-luna` was run, once, with internal checks on. No local model was used.
+
+## Effect on the cascade (phase 25)
+
+With these active links, marking a gold premise False caps 30 statements, 4 of them wrongly (13 %),
+and misses 63 of the 80 caps the gold implies until the suggested links are confirmed. Details in
+`evals/cascade/RESULTS.md`.

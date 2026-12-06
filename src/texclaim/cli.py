@@ -31,6 +31,11 @@ links_app = typer.Typer(
 app.add_typer(config_app, name="config")
 app.add_typer(sources_app, name="sources")
 app.add_typer(links_app, name="links")
+cascade_app = typer.Typer(
+    help="How verdicts pass from a statement to those that rest on it: explain, preview.",
+    no_args_is_help=True,
+)
+app.add_typer(cascade_app, name="cascade")
 
 FolderArg = Annotated[Path, typer.Argument(help="Paper folder (default: current directory).")]
 
@@ -156,7 +161,13 @@ def check(
     ] = None,
     openalex_api_key: Annotated[str | None, typer.Option("--openalex-api-key")] = None,
     force: Annotated[bool, typer.Option("--force", help="Re-verify every unit in scope.")] = False,
-    recheck: Annotated[str | None, typer.Option("--recheck", help="flagged | stale-model")] = None,
+    recheck: Annotated[
+        str | None,
+        typer.Option(
+            "--recheck",
+            help="flagged | stale-model | cascaded (statements whose premises changed)",
+        ),
+    ] = None,
     resume: Annotated[
         bool, typer.Option("--resume", help="Continue the last interrupted run.")
     ] = False,
@@ -204,6 +215,14 @@ def check(
     verbose: Annotated[
         bool, typer.Option("-v", "--verbose", help="Debug log in .texclaim/logs/.")
     ] = False,
+    watch: Annotated[
+        bool,
+        typer.Option(
+            "--watch",
+            help="After the check, keep watching the files and re-check 5 s after each change "
+            "(stops at the budget; Ctrl+C to stop).",
+        ),
+    ] = False,
 ) -> None:
     """Run the full verification pipeline and write reports."""
     from rich.console import Console
@@ -216,13 +235,15 @@ def check(
     from texclaim.reporting.write import write_reports
 
     for opt, allowed, name in (
-        (recheck, (None, "flagged", "stale-model"), "--recheck"),
+        (recheck, (None, "flagged", "stale-model", "cascaded"), "--recheck"),
         (evidence, (None, "auto", "full", "passages"), "--evidence"),
         (report_language, (None, "en", "es"), "--report-language"),
         (claim_scope, (None, "auto", "sentence", "two", "paragraph"), "--claim-scope"),
     ):
         if opt not in allowed:
             raise _fail(f"invalid value for {name}: {opt}")
+    if watch and (dry_run or resume or since):
+        raise _fail("--watch cannot be combined with --dry-run, --resume or --since")
     if api_key or openalex_api_key:
         typer.echo("warning: keys on the command line end up in shell history", err=True)
     setup_logging(folder, verbose)
@@ -240,6 +261,11 @@ def check(
             },
         )  # fmt: skip
         verifier = None if dry_run else make_verifier(settings, api_key)
+    except ConfigError as e:
+        raise _fail(str(e)) from e
+
+    def once(cost_cap: float | None, first: bool) -> tuple[int, float]:
+        """One check and its reports. Returns (exit code, cost)."""
         status_ctx = console.status("starting") if console.is_terminal else None
         if status_ctx:
             status_ctx.start()
@@ -249,52 +275,93 @@ def check(
                 status_ctx.update(name)
 
         opts = CheckOptions(
-            force=force, recheck=recheck, resume=resume, only_files=only_file or [],
-            only_keys=only_key or [], since=_since_pairs(since) if since else None,
-            concurrency=settings.budget.concurrency, max_cost=max_cost,
+            force=force and first, recheck=recheck if first else None, resume=resume,
+            only_files=only_file or [], only_keys=only_key or [],
+            since=_since_pairs(since) if since else None,
+            concurrency=settings.budget.concurrency, max_cost=cost_cap,
             dry_run=dry_run, cache_dir=cache_dir, on_stage=on_stage,
             openalex_key=openalex_api_key or resolve_secret("openalex_api_key"),
         )  # fmt: skip
         try:
-            outcome = run_check(folder, settings, verifier, opts, handle_signals=True)
-        finally:
-            if status_ctx:
-                status_ctx.stop()
-    except (ConfigError, RunLockedError) as e:
-        raise _fail(str(e)) from e
-    parsed = outcome.prepared.parsed
-    for d in parsed.diagnostics:
-        where = f"{d.file}:{d.line} " if d.file and d.line else ""
-        typer.echo(f"{d.severity}: {where}{d.code}: {d.detail}", err=True)
-    for n in outcome.notices:
-        typer.echo(f"notice: {n}", err=True)
-    if dry_run:
-        _dry_run_output(outcome, settings, verifier)
-        return
-    q = outcome.queue_result
-    typer.echo(
-        f"{q.verified} of {len(outcome.queue)} queued units verified "
-        f"({outcome.reused} reused, {q.errors} errors, ${q.cost_usd:.4f})"
-    )
-    md, js, rep = write_reports(
-        folder, settings, outcome, report_dir=report_dir, cache_dir=cache_dir,
-        list_uncited=list_uncited, report_language=opts.report_language,
-    )  # fmt: skip
-    typer.echo(f"report: {md}\nreport: {js}")
-    if outcome.status == "interrupted":
+            try:
+                outcome = run_check(folder, settings, verifier, opts, handle_signals=not watch)
+            finally:
+                if status_ctx:
+                    status_ctx.stop()
+        except (ConfigError, RunLockedError) as e:
+            if watch and not first:
+                typer.echo(f"error: {e}", err=True)
+                return 2, 0.0
+            raise _fail(str(e)) from e
+        parsed = outcome.prepared.parsed
+        for d in parsed.diagnostics:
+            where = f"{d.file}:{d.line} " if d.file and d.line else ""
+            typer.echo(f"{d.severity}: {where}{d.code}: {d.detail}", err=True)
+        for n in outcome.notices:
+            typer.echo(f"notice: {n}", err=True)
+        if dry_run:
+            _dry_run_output(outcome, settings, verifier)
+            return 0, 0.0
+        q = outcome.queue_result
         typer.echo(
-            f"interrupted: {q.verified} of {len(outcome.queue)} units verified; "
-            "run the same command to continue",
-            err=True,
+            f"{q.verified} of {len(outcome.queue)} queued units verified "
+            f"({outcome.reused} reused, {q.errors} errors, ${q.cost_usd:.4f})"
         )
-    if outcome.status == "budget_exhausted":
-        typer.echo("budget exhausted; raise --max-cost and run again (or --resume)", err=True)
-    if outcome.incomplete:
-        raise typer.Exit(3)
-    hits = fail_matches(rep, settings.fail_on)
-    if hits:
-        typer.echo(f"{len(hits)} finding(s) match --fail-on ({', '.join(hits[:5])}...)", err=True)
-        raise typer.Exit(1)
+        md, js, rep = write_reports(
+            folder, settings, outcome, report_dir=report_dir, cache_dir=cache_dir,
+            list_uncited=list_uncited, report_language=opts.report_language,
+        )  # fmt: skip
+        typer.echo(f"report: {md}\nreport: {js}")
+        if outcome.status == "interrupted":
+            typer.echo(
+                f"interrupted: {q.verified} of {len(outcome.queue)} units verified; "
+                "run the same command to continue",
+                err=True,
+            )
+        if outcome.status == "budget_exhausted":
+            typer.echo("budget exhausted; raise --max-cost and run again (or --resume)", err=True)
+        if outcome.incomplete:
+            return 3, q.cost_usd
+        hits = fail_matches(rep, settings.fail_on)
+        if hits:
+            typer.echo(f"{len(hits)} finding(s) match --fail-on ({', '.join(hits[:5])}...)",
+                       err=True)  # fmt: skip
+            return 1, q.cost_usd
+        return 0, q.cost_usd
+
+    cap = max_cost if max_cost is not None else settings.budget.max_llm_usd_per_run
+    code, spent = once(max_cost, True)
+    if not watch:
+        if code:
+            raise typer.Exit(code)
+        return
+    _watch_loop(folder.resolve(), once, cap, spent)
+
+
+def _watch_loop(folder: Path, once, cap: float | None, spent: float) -> None:
+    """--watch: re-check 5 s after the files stop changing, until the budget is spent."""
+    from texclaim import watch as w
+
+    budget = w.Budget(cap)
+    budget.add(spent)
+    snap = w.snapshot(folder)
+    typer.echo(f"watching {len(snap)} files in {folder} (Ctrl+C to stop)", err=True)
+    try:
+        while not budget.exhausted:
+            got = w.wait_for_change(folder, snap)
+            if got is None:
+                break
+            snap, paths_changed = got
+            shown = ", ".join(paths_changed[:5]) + ("…" if len(paths_changed) > 5 else "")
+            typer.echo(f"changed: {shown}; checking again", err=True)
+            _code, cost = once(budget.remaining(), False)
+            budget.add(cost)
+            snap = w.snapshot(folder)
+        if budget.exhausted:
+            typer.echo(f"budget of ${budget.max_usd:.2f} spent (${budget.spent:.4f}); "
+                       "stopped watching", err=True)  # fmt: skip
+    except KeyboardInterrupt:
+        typer.echo("stopped watching", err=True)
 
 
 def _dry_run_output(outcome, settings, verifier) -> None:
@@ -595,6 +662,151 @@ def verdict(
         raise _fail(str(e)) from e
     before = (r["previous"] or {}).get("label") or "-"
     typer.echo(f"{r['target']}: {before} -> {label}")
+    _cascade_hint(folder.resolve())
+
+
+def _cascade_hint(folder: Path) -> None:
+    """After a verdict, kind or link change: what the cascade now offers to re-check."""
+    from texclaim.config import load_settings
+    from texclaim.deps.explain import recheck_estimate
+
+    try:
+        settings = load_settings(folder)
+        est = recheck_estimate(folder, settings)
+    except Exception:  # noqa: BLE001 - a hint only
+        return
+    if not est["count"] or settings.cascade.recheck == "never" and est["count"] == est["person"]:
+        return
+    cost = _cost_text(est)
+    when = (
+        "they run with the next `texclaim check`"
+        if settings.cascade.recheck == "auto"
+        else "run `texclaim check --recheck cascaded`"
+    )
+    typer.echo(f"{est['count']} statement(s) whose premises changed can be checked again "
+               f"({cost}); {when}", err=True)  # fmt: skip
+
+
+def _cost_text(est: dict) -> str:
+    if est["billing"] == "subscription":
+        return "billed to your agent CLI's subscription"
+    if est["billing"] in ("local", "demo"):
+        return "no per-call cost"
+    if est["cost_usd"] is None:
+        return "cost unknown for this model"
+    return f"about ${est['cost_usd']:.2f}"
+
+
+@app.command()
+def kind(
+    selector: Annotated[str, typer.Argument(help="K-... claim key, L88, or file.tex:88")],
+    kind_name: Annotated[
+        str,
+        typer.Argument(
+            metavar="KIND",
+            help="fact, result, assumption, definition, opinion, forecast, obligation, "
+            "procedure, or clear",
+        ),
+    ],
+    folder: FolderArg = Path("."),
+) -> None:
+    """Say what kind of statement a claim is (kept in .texclaim/verdicts.json). Assumptions,
+    opinions and forecasts are not checked as facts, and the statements resting on them get a
+    note; the other kinds change the rules the model is given for that claim."""
+    from texclaim.config import ConfigError
+    from texclaim.verdicts import service, store
+
+    try:
+        r = service.set_kind(folder.resolve(), selector, kind_name)
+    except service.SelectorError as e:
+        raise _selector_error(e) from e
+    except (ConfigError, store.VerdictError) as e:
+        raise _fail(str(e)) from e
+    before = (r["previous"] or {}).get("kind") or "-"
+    typer.echo(f"{r['claim']}: {before} -> {kind_name.strip().lower()}")
+
+
+@cascade_app.command("explain")
+def cascade_explain(
+    selector: Annotated[str, typer.Argument(help="K-... claim key, L88, or file.tex:88")],
+    folder: FolderArg = Path("."),
+    as_json: Annotated[bool, typer.Option("--json")] = False,
+) -> None:
+    """Why a claim has its verdict: its own checks, the premises that cap it, the chain to the
+    statement it comes from, notes, and whether a re-check is offered."""
+    import json
+
+    from texclaim.config import ConfigError
+    from texclaim.deps.explain import explain
+    from texclaim.verdicts import service
+
+    try:
+        x = explain(folder.resolve(), selector)
+    except service.SelectorError as e:
+        raise _selector_error(e) from e
+    except ConfigError as e:
+        raise _fail(str(e)) from e
+    if as_json:
+        typer.echo(json.dumps(x, indent=2, ensure_ascii=False))
+        return
+    word = {"SUPPORTED": "true", "PARTIALLY_SUPPORTED": "partly true", "NOT_FOUND":
+            "not supported", "CONTRADICTED": "false", "UNCHECKABLE": "can't tell"}  # fmt: skip
+    typer.echo(f"{x['label']} {x['key']}: {x['text'][:100]}")
+    src = {"human": "your verdict", "model": "its own checks", "cascade": "inherited"}
+    typer.echo(f"  effective: {word.get(x['effective'] or '', '-')} "
+               f"({src.get(x['source'] or '', 'not checked')})")  # fmt: skip
+    typer.echo(f"  own checks: {word.get(x['own_plain'] or '', 'not checked')}")
+    if x["kind"]:
+        typer.echo(f"  kind: {x['kind']}")
+    for b in x["because"]:
+        mark = "*" if b["binding"] else " "
+        typer.echo(f"  {mark} {b['kind']} {b['label']}: {word.get(b['value'] or '', '-')} "
+                   f"-> at most {word.get(b['cap'] or '', '-')}  {b['text'][:70]}")  # fmt: skip
+    for line in x["chain_text"]:
+        typer.echo(f"  why: {line}")
+    for n in x["notes"]:
+        about = ", ".join(n["about"])
+        typer.echo(f"  note: {n['code']}" + (f" ({about})" if about else ""))
+    if x["recheck"]:
+        typer.echo("  a re-check is offered: texclaim check --recheck cascaded")
+
+
+@cascade_app.command("preview")
+def cascade_preview(
+    selector: Annotated[str, typer.Argument(help="K-... claim key, L88, or file.tex:88")],
+    label: Annotated[
+        str,
+        typer.Argument(
+            help="true, partly, false, not-supported, cant-tell, not-applicable or clear"
+        ),
+    ],
+    folder: FolderArg = Path("."),
+    source: Annotated[
+        str | None, typer.Option("--source", help="A cited source of the claim (bib key).")
+    ] = None,
+    as_json: Annotated[bool, typer.Option("--json")] = False,
+) -> None:
+    """What would change if you set this verdict (nothing is saved)."""
+    import json
+
+    from texclaim.config import ConfigError
+    from texclaim.deps.explain import preview
+    from texclaim.verdicts import service, store
+
+    try:
+        x = preview(folder.resolve(), selector, label, source=source)
+    except service.SelectorError as e:
+        raise _selector_error(e) from e
+    except (ConfigError, store.VerdictError) as e:
+        raise _fail(str(e)) from e
+    if as_json:
+        typer.echo(json.dumps(x, indent=2, ensure_ascii=False))
+        return
+    typer.echo(f"{x['claim']} {label}: will affect {x['count']} claim(s)")
+    for a in x["affected"]:
+        typer.echo(f"  {a['label']}: {a['before'] or '-'} -> {a['after'] or '-'}  {a['text'][:80]}")
+    if x["offers"] != x["offers_before"]:
+        typer.echo(f"  re-checks offered: {x['offers_before']} -> {x['offers']}")
 
 
 @app.command()

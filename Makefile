@@ -1,4 +1,4 @@
-.PHONY: install-global test lint eval eval-papers eval-synthetic eval-table eval-deps web serve examples e2e
+.PHONY: install-global test lint eval eval-papers eval-synthetic eval-table eval-deps eval-cascade web serve examples e2e
 
 # Tools come from the project's virtual environment when it exists (VENV=... to use another);
 # otherwise from PATH, as in CI.
@@ -30,6 +30,10 @@ eval-synthetic:
 eval-deps:
 	@test -n "$(MODEL)" || { echo "usage: make eval-deps MODEL=<model> [ARGS=--llm]"; exit 2; }
 	python evals/deps/score.py --model "$(MODEL)" $(ARGS)
+
+eval-cascade:
+	$(BIN)python evals/cascade/run.py
+	$(BIN)python evals/cascade/overprop.py $(ARGS)
 
 eval-table:
 	$(BIN)python evals/papers.py --table

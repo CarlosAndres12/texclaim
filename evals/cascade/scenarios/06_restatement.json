@@ -1,0 +1,14 @@
+{
+  "name": "A summary that repeats a body figure is contradicted by its own source (5.1 #8)",
+  "claims": {
+    "SUM": {"text": "Costs fell 40% (Audit 2023).", "units": {"audit": {"verdict": "CONTRADICTED", "function": "SUPPORTS_CLAIM", "covers": true}}},
+    "P20": {"text": "Costs fell 40%.", "units": {"@self": "SUPPORTED"}}
+  },
+  "links": [["SUM", "P20", "repeats"]],
+  "steps": [
+    {"event": "the audit says 14%", "expect": {
+      "SUM": {"effective": "CONTRADICTED", "source": "model"},
+      "P20": {"effective": "SUPPORTED", "source": "model", "notes": ["restatement_contradicted"]}},
+      "recheck": ["P20"]}
+  ]
+}

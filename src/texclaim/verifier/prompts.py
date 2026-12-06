@@ -125,6 +125,26 @@ def fix_syntax(file_path: str, bib_key: str = "") -> str:
     )
 
 
+# R22 (a): what a kind set by a person changes in the prompt ("fact" changes nothing)
+KIND_RULES = {
+    "result": "statement kind (set by the author): result. It reports a measurement or finding "
+    "of this document; judge it as a measurement.",
+    "definition": "statement kind (set by the author): definition. It needs no other support; "
+    "judge only whether the term keeps this meaning wherever the document (or the cited source) "
+    "uses it.",
+    "obligation": "statement kind (set by the author): obligation (must, shall, is required). "
+    "Judge whether the evidence shows that it is required or done.",
+    "procedure": "statement kind (set by the author): procedure. Judge whether the steps exist "
+    "in the evidence and match, in the same order.",
+    "assumption": "statement kind (set by the author): assumption. Do not judge whether it is "
+    "true; judge only whether the cited source states or makes the same assumption.",
+    "opinion": "statement kind (set by the author): opinion. Do not judge whether it is true; "
+    "judge only whether the cited source holds or states this view.",
+    "forecast": "statement kind (set by the author): forecast. Do not judge whether it will come "
+    "true; judge only whether the cited source makes this forecast.",
+}
+
+
 def render_claim(unit: Unit, ev: Evidence, manuscript_language: str) -> str:
     scope = getattr(unit, "claim_scope", "auto")
     sentence = unit.text_norm
@@ -155,6 +175,14 @@ def render_claim(unit: Unit, ev: Evidence, manuscript_language: str) -> str:
         f"evidence scope: {ev.scope}",
         f"suggested_fix syntax: {fix_syntax(unit.file_path, unit.bib_key)}",
     ]
+    kind = getattr(unit, "claim_kind", None)
+    if kind in KIND_RULES:
+        lines.append(KIND_RULES[kind])
+    block = getattr(unit, "context_block", "")
+    if block:  # a re-check under a premise context (R13)
+        lines += ["", block, "Statements marked FALSE or NOT SUPPORTED above are not support "
+                  "for this statement: answer from the rest of the SOURCE blocks. If nothing else "
+                  "supports it, answer NOT_FOUND."]  # fmt: skip
     return "\n".join(lines)
 
 

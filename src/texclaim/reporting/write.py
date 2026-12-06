@@ -108,6 +108,11 @@ def rebuild_reports(
         conn.close()
     rep["bib_corrections"] = previous.get("bib_corrections") or []
     rep["changes"] = previous.get("changes")
+    from texclaim.stale import stale
+
+    marker = stale(folder, settings)
+    if marker["files_changed"]:
+        rep["stale"] = marker
     (folder / REPORT_MD).write_text(render_markdown(rep, language), encoding="utf-8")
     _atomic_write(js, json.dumps(rep, indent=2, ensure_ascii=False) + "\n")
     return rep

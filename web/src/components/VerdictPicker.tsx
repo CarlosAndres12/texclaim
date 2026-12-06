@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useTranslation } from "react-i18next";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, LABEL_VERDICT, VERDICT_LABELS, type HumanVerdict, type VerdictLabel } from "@/lib/api";
 import { cn, VERDICT_COLOR } from "@/lib/utils";
@@ -21,10 +21,21 @@ export function VerdictPicker({ pid, claimKey, source, current, sourceLabel, cla
   const qc = useQueryClient();
   const [note, setNote] = React.useState(current?.note ?? "");
   const [editing, setEditing] = React.useState(false);
+  // what-if: the label under the pointer (or keyboard focus), previewed before saving
+  const [hover, setHover] = React.useState<VerdictLabel | "clear" | null>(null);
+  const preview = useQuery({
+    queryKey: ["cascade-preview", pid, claimKey, source ?? null, hover],
+    queryFn: () => api.previewVerdict(pid, { claim: claimKey, source: source ?? null, label: hover! }),
+    enabled: !!hover && hover !== current?.label,
+    staleTime: 15_000,
+    retry: false,
+  });
   React.useEffect(() => { setNote(current?.note ?? ""); setEditing(false); }, [claimKey, source, current?.note]);
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["report", pid] });
     qc.invalidateQueries({ queryKey: ["project", pid] });
+    qc.invalidateQueries({ queryKey: ["cascade-preview", pid] });
+    qc.invalidateQueries({ queryKey: ["recheck", pid] });
   };
   // a plain promise, not a mutation hook: the picker may be gone (the finding left the list)
   const undo = (prev: { label: VerdictLabel | "clear"; note?: string; evidence?: unknown }) =>
@@ -36,8 +47,11 @@ export function VerdictPicker({ pid, claimKey, source, current, sourceLabel, cla
       api.setVerdict(pid, { claim: claimKey, source: source ?? null, label: v.label, note: v.note, evidence: current?.evidence ?? undefined }),
     onSuccess: (r) => {
       refresh();
+      setHover(null);
+      if (r.started) toast.message(t("cascade.autoStarted"));
       const prev = r.previous;
       toast.success(r.record ? t("verdicts.saved") : t("verdicts.cleared"), {
+        duration: 8000,
         action: {
           label: t("verdicts.undo"),
           onClick: () => undo(prev ?{ label: prev.label, note: prev.note ?? "", evidence: prev.evidence } : { label: "clear" }),
@@ -61,6 +75,8 @@ export function VerdictPicker({ pid, claimKey, source, current, sourceLabel, cla
             return (
               <button key={l} role="radio" aria-checked={on} data-testid={`verdict-${l}`} disabled={m.isPending}
                 onClick={() => !on && m.mutate({ label: l, note })}
+                onMouseEnter={() => setHover(l)} onMouseLeave={() => setHover(null)}
+                onFocus={() => setHover(l)} onBlur={() => setHover(null)}
                 className={cn("rounded-[4px] px-2.5 py-0.5 text-[13px] transition-colors cursor-pointer", on ? "bg-card font-semibold shadow-[inset_0_0_0_1px_var(--input)]" : "text-muted-foreground hover:text-foreground")}
                 style={on ? { color } : undefined}>
                 {t(`verdicts.label.${l}`)}
@@ -68,9 +84,21 @@ export function VerdictPicker({ pid, claimKey, source, current, sourceLabel, cla
             );
           })}
         </div>
-        {active && <Button variant="link" size="sm" className="h-auto p-0 text-xs" disabled={m.isPending} onClick={() => m.mutate({ label: "clear", note: "" })} data-testid="verdict-clear">{t("verdicts.clear")}</Button>}
+        {active && <Button variant="link" size="sm" className="h-auto p-0 text-xs" disabled={m.isPending} onClick={() => m.mutate({ label: "clear", note: "" })} data-testid="verdict-clear"
+          onMouseEnter={() => setHover("clear")} onMouseLeave={() => setHover(null)} onFocus={() => setHover("clear")} onBlur={() => setHover(null)}>{t("verdicts.clear")}</Button>}
         {active && !showNote && <Button variant="link" size="sm" className="h-auto p-0 text-xs" onClick={() => setEditing(true)} data-testid="verdict-add-note">{t("findings.review.addNote")}</Button>}
       </div>
+      {hover && hover !== active && preview.data && (
+        <p className="text-xs text-ink-2" data-testid="verdict-preview" data-count={preview.data.count} aria-live="polite">
+          {preview.data.count
+            ? t("cascade.willAffect", { count: preview.data.count, label: t(`verdicts.label.${hover}`, { defaultValue: t("verdicts.clear") }) })
+            : t("cascade.affectsNone")}
+          {preview.data.affected.slice(0, 4).map((a) => (
+            <span key={a.key} className="ml-2 font-mono text-[11px] text-muted-foreground">{a.label}</span>
+          ))}
+          {preview.data.affected.length > 4 && <span className="ml-1 text-muted-foreground">…</span>}
+        </p>
+      )}
       {current?.carried && (
         <p className="text-xs text-partial" data-testid="verdict-carried">{t("verdicts.carriedHint", { old: current.carried.old_text })}</p>
       )}

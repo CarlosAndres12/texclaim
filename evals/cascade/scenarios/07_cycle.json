@@ -1,0 +1,17 @@
+{
+  "name": "A cycle made by hand, resting on a false premise (5.1 #10)",
+  "claims": {
+    "A": {"text": "A holds.", "units": {"@self": "SUPPORTED"}},
+    "B": {"text": "B holds.", "units": {"@self": "SUPPORTED"}},
+    "P": {"text": "P holds.", "units": {"@self": "SUPPORTED"}}
+  },
+  "links": [["A", "B", "derives"], ["B", "A", "derives"], ["B", "P", "derives"]],
+  "steps": [
+    {"event": "nothing false yet", "expect": {
+      "A": {"effective": "SUPPORTED", "notes": ["dependency_cycle"]},
+      "B": {"effective": "SUPPORTED", "notes": ["dependency_cycle"]}}},
+    {"event": "P False", "human": {"P": "CONTRADICTED"}, "expect": {
+      "A": {"effective": "NOT_FOUND", "source": "cascade", "root": ["P"], "notes": ["dependency_cycle"]},
+      "B": {"effective": "NOT_FOUND", "source": "cascade", "root": ["P"], "notes": ["dependency_cycle"]}}}
+  ]
+}

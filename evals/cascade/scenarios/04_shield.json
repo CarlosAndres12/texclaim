@@ -1,0 +1,16 @@
+{
+  "name": "A cited source that supports the whole sentence shields it; a pointer does not (5.1 #6)",
+  "claims": {
+    "L52": {"text": "Training takes 2.1 h vs 4.0 h.", "units": {"@self": "UNCHECKABLE"}},
+    "X": {"text": "GNNs oversmooth beyond 8 layers.", "units": {"smith": {"verdict": "SUPPORTED", "function": "SUPPORTS_CLAIM", "covers": true}}},
+    "Y": {"text": "GNNs oversmooth beyond 8 layers in practice.", "units": {"smith": {"verdict": "SUPPORTED", "function": "POINTER", "covers": true}}},
+    "Z": {"text": "GNNs oversmooth beyond 8 layers on every graph.", "units": {"smith": {"verdict": "SUPPORTED", "function": "SUPPORTS_CLAIM", "covers": false}}}
+  },
+  "links": [["X", "L52", "derives"], ["Y", "L52", "derives"], ["Z", "L52", "derives"]],
+  "steps": [
+    {"event": "L52 False", "human": {"L52": "CONTRADICTED"}, "expect": {
+      "X": {"effective": "SUPPORTED", "source": "model", "notes": ["premise_conflict"]},
+      "Y": {"effective": "NOT_FOUND", "source": "cascade"},
+      "Z": {"effective": "NOT_FOUND", "source": "cascade"}}}
+  ]
+}

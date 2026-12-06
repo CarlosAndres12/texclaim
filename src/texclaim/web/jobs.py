@@ -65,16 +65,26 @@ class JobManager:
     def current(self, pid: str) -> Job | None:
         return self.jobs.get(pid)
 
-    def start(self, project: Project, *, force: bool = False, dry_run: bool = False) -> Job:
+    def start(
+        self,
+        project: Project,
+        *,
+        force: bool = False,
+        dry_run: bool = False,
+        recheck: str | None = None,
+        max_cost: float | None = None,
+        kind: str = "check",
+    ) -> Job:
         with self._lock:
             j = self.jobs.get(project.id)
             if j and j.state == "running":
                 raise RuntimeError("a run is already in progress for this project")
-            job = Job(project.id)
+            job = Job(project.id, kind=kind)
             self.jobs[project.id] = job
         t = threading.Thread(
-            target=self._run, args=(project, job, force, dry_run), daemon=True, name="texclaim-run"
-        )
+            target=self._run, args=(project, job, force, dry_run, recheck, max_cost), daemon=True,
+            name="texclaim-run",
+        )  # fmt: skip
         t.start()
         return job
 
@@ -87,7 +97,15 @@ class JobManager:
         return True
 
     # ---- worker ---------------------------------------------------------------------------
-    def _run(self, project: Project, job: Job, force: bool, dry_run: bool) -> None:
+    def _run(
+        self,
+        project: Project,
+        job: Job,
+        force: bool,
+        dry_run: bool,
+        recheck: str | None = None,
+        max_cost: float | None = None,
+    ) -> None:
         from texclaim.check import CheckOptions, make_verifier, run_check
         from texclaim.config import ConfigError, load_settings, resolve_secret
         from texclaim.db.state_store import RunLockedError
@@ -116,7 +134,8 @@ class JobManager:
                 )  # fmt: skip
 
             opts = CheckOptions(
-                force=force, dry_run=dry_run, on_stage=on_stage, on_result=on_result,
+                force=force, dry_run=dry_run, recheck=recheck, max_cost=max_cost,
+                on_stage=on_stage, on_result=on_result,
                 on_plan=on_plan, openalex_key=resolve_secret("openalex_api_key"),
                 concurrency=settings.budget.concurrency,
             )  # fmt: skip
@@ -152,6 +171,77 @@ class JobManager:
         except Exception as e:  # noqa: BLE001
             job.state, job.error = "failed", f"{type(e).__name__}: {e}"
             job.emit("error", message=job.error, trace=traceback.format_exc()[-2000:])
+
+
+class Watchers:
+    """ "Re-check when files change" for local-folder projects (PLAN_V4 §15.1): one polling
+    thread per project; a run starts 5 s after the files stop changing, never while another run
+    of the project is going, and the watch stops once the project's maximum cost is spent."""
+
+    def __init__(self, jobs: JobManager) -> None:
+        self.jobs = jobs
+        self.threads: dict[str, tuple[threading.Thread, threading.Event]] = {}
+        self.status: dict[str, dict] = {}
+        self._lock = threading.Lock()
+
+    def sync(self, project: Project) -> None:
+        want = project.external and project.settings.watch
+        with self._lock:
+            cur = self.threads.get(project.id)
+            if cur and (not want or not cur[0].is_alive()):
+                cur[1].set()
+                self.threads.pop(project.id, None)
+                cur = None
+            if want and cur is None:
+                stop = threading.Event()
+                t = threading.Thread(target=self._loop, args=(project.id, stop), daemon=True,
+                                     name="texclaim-watch")  # fmt: skip
+                self.threads[project.id] = (t, stop)
+                self.status[project.id] = {"state": "watching", "spent": 0.0, "runs": 0}
+                t.start()
+            elif not want:
+                self.status.pop(project.id, None)
+
+    def stop_all(self) -> None:
+        with self._lock:
+            for _t, stop in self.threads.values():
+                stop.set()
+            self.threads.clear()
+
+    def get(self, pid: str) -> dict:
+        return dict(self.status.get(pid) or {"state": "off"})
+
+    def _loop(self, pid: str, stop: threading.Event) -> None:
+        from texclaim import watch as w
+
+        try:
+            project = self.jobs.store.get(pid)
+            budget = w.Budget(project.settings.max_usd)
+            snap = w.snapshot(project.path)
+            while not stop.is_set():
+                got = w.wait_for_change(project.path, snap, stop=stop)
+                if got is None:
+                    return
+                while (j := self.jobs.current(pid)) and j.state == "running":
+                    if stop.wait(1.0):
+                        return
+                project = self.jobs.store.get(pid)
+                try:
+                    job = self.jobs.start(project, max_cost=budget.remaining(), kind="watch")
+                except RuntimeError:
+                    continue  # a run started meanwhile; the next change is picked up later
+                job.emit("notice", message="files changed: " + ", ".join(got[1][:5]))
+                while job.state == "running" and not stop.wait(0.5):
+                    pass
+                budget.add(job.cost)
+                st = self.status.setdefault(pid, {})
+                st.update(spent=round(budget.spent, 6), runs=st.get("runs", 0) + 1)
+                if budget.exhausted:
+                    st["state"] = "budget"
+                    return
+                snap = w.snapshot(project.path)
+        except Exception as e:  # noqa: BLE001 - shown in the settings, never crashes the server
+            self.status[pid] = {"state": "error", "error": str(e)}
 
 
 def _clean(text: str) -> str:

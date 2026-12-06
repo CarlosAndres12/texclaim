@@ -197,6 +197,17 @@ function Advanced({ s, set }: { s: WebSettings; set: <K extends keyof WebSetting
   );
 }
 
+function WatchState({ pid, on }: { pid: string; on: boolean }) {
+  const { t } = useTranslation();
+  const { data } = useQuery({ queryKey: ["watch", pid, on], queryFn: () => api.watch(pid), refetchInterval: on ? 10_000 : false });
+  if (!data || data.state === "off") return null;
+  return (
+    <span className="text-xs text-muted-foreground" data-testid="watch-state" data-state={data.state}>
+      {t(`cascade.watchState.${data.state}`, { runs: data.runs ?? 0, usd: (data.spent ?? 0).toFixed(2) })}
+    </span>
+  );
+}
+
 export default function SettingsTab({ project }: { project: Project }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
@@ -314,6 +325,20 @@ export default function SettingsTab({ project }: { project: Project }) {
           <Row label={t("settings.offline")}>
             <Switch checked={s.offline} onCheckedChange={(v) => set("offline", v)} aria-label={t("settings.offline")} />
           </Row>
+          <Row label={t("cascade.setting")} hint={t("cascade.settingHint")}>
+            <div className="w-72"><Select ariaLabel={t("cascade.setting")} value={s.cascade_recheck ?? "__default"}
+              onValueChange={(v) => set("cascade_recheck", v === "__default" ? null : (v as "ask" | "auto" | "never"))}
+              options={[{ value: "__default", label: t("advanced.default", { value: t("cascade.mode.ask") }) },
+                ...(["ask", "auto", "never"] as const).map((v) => ({ value: v, label: t(`cascade.mode.${v}`) }))]} /></div>
+          </Row>
+          {project.external && (
+            <Row label={t("cascade.watch")} hint={t("cascade.watchHint")}>
+              <div className="flex items-center gap-3">
+                <Switch checked={!!s.watch} onCheckedChange={(v) => set("watch", v)} aria-label={t("cascade.watch")} data-testid="watch-toggle" />
+                <WatchState pid={project.id} on={!!saved.watch} />
+              </div>
+            </Row>
+          )}
           <div className="py-4"><Advanced s={s} set={set} /></div>
           {outline && (
             <Row label={t("settings.mainFile")} htmlFor="main">

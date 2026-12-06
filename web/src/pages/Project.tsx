@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
-  ArrowLeft, BookMarked, FileSearch, FileText, LayoutDashboard, ListChecks, Loader2, Network, Pencil, Play, Settings2, Square, Zap,
+  ArrowLeft, BookMarked, Eye, FileSearch, FileText, LayoutDashboard, ListChecks, Loader2, Network, Pencil, Play, Settings2, Square, Zap,
 } from "lucide-react";
 import { api, ApiError, urls, type RunEvent } from "@/lib/api";
 import { friendlyError } from "@/lib/errors";
@@ -30,7 +30,7 @@ export type TabName = (typeof TABS)[number];
 export interface RunState {
   events: RunEvent[];
   running: boolean;
-  start: (opts?: { force?: boolean; dry_run?: boolean }) => void;
+  start: (opts?: { force?: boolean; dry_run?: boolean; recheck?: "cascaded" }) => void;
   cancel: () => void;
   starting: boolean;
 }
@@ -38,7 +38,7 @@ export interface RunState {
 export const RunContext = React.createContext<RunState | null>(null);
 export const useRun = () => React.useContext(RunContext)!;
 
-function useRunEvents(pid: string): RunState {
+function useRunEvents(pid: string, watching = false): RunState {
   const qc = useQueryClient();
   const { t } = useTranslation();
   const [events, setEvents] = React.useState<RunEvent[]>([]);
@@ -60,6 +60,9 @@ function useRunEvents(pid: string): RunState {
         qc.invalidateQueries({ queryKey: ["sources", pid] });
         qc.invalidateQueries({ queryKey: ["graph", pid] });
         qc.invalidateQueries({ queryKey: ["projects"] });
+        qc.invalidateQueries({ queryKey: ["stale", pid] });
+        qc.invalidateQueries({ queryKey: ["recheck", pid] });
+        qc.invalidateQueries({ queryKey: ["watch", pid] });
       }
       if (e.type === "done") toast.success(e.dry_run ? t("run.estimateDone") : t("run.done"));
       if (e.type === "error") toast.error(friendlyError(e.message ?? t("run.failed"), t));
@@ -81,8 +84,20 @@ function useRunEvents(pid: string): RunState {
     return () => { alive = false; esRef.current?.close(); };
   }, [pid, follow]);
 
+  // "Re-check when files change": runs start on the server; follow them when they do
+  const runningRef = React.useRef(running);
+  runningRef.current = running;
+  React.useEffect(() => {
+    if (!watching) return;
+    const timer = window.setInterval(() => {
+      if (runningRef.current) return;
+      api.currentRun(pid).then((r) => { if (r.state === "running") follow(); }).catch(() => undefined);
+    }, 4000);
+    return () => window.clearInterval(timer);
+  }, [pid, watching, follow]);
+
   const startM = useMutation({
-    mutationFn: async (opts: { force?: boolean; dry_run?: boolean }) => {
+    mutationFn: async (opts: { force?: boolean; dry_run?: boolean; recheck?: "cascaded" }) => {
       await flushSaves(); // unsaved settings are saved before the run starts
       return api.startRun(pid, opts);
     },
@@ -99,6 +114,28 @@ function useRunEvents(pid: string): RunState {
     cancel: () => cancelM.mutate(),
     starting: startM.isPending,
   };
+}
+
+/** The manuscript changed since the report: say so, and offer a check (PLAN_V4 §15.1). */
+function StaleBanner({ pid, watching, onRun }: { pid: string; watching: boolean; onRun: () => void }) {
+  const { t } = useTranslation();
+  const { data } = useQuery({
+    queryKey: ["stale", pid],
+    queryFn: () => api.stale(pid),
+    refetchInterval: 20_000,
+    refetchOnWindowFocus: true,
+    retry: false,
+  });
+  if (!data || data.running || !data.files_changed.length) return null;
+  const text = data.claims_changed
+    ? t("cascade.stale", { count: data.claims_changed })
+    : t("cascade.staleFiles", { files: data.files_changed.slice(0, 3).join(", ") });
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-partial/40 bg-partial/5 px-4 py-2.5 text-sm" role="status" data-testid="stale-banner" data-count={data.claims_changed}>
+      <span className="flex-1">{text}{watching && <span className="ml-2 text-xs text-muted-foreground"><Eye className="mr-1 inline size-3.5" />{t("cascade.watching")}</span>}</span>
+      <Button size="sm" variant="outline" onClick={onRun} data-testid="stale-run"><Play />{t("cascade.staleRun")}</Button>
+    </div>
+  );
 }
 
 function Title({ pid, name }: { pid: string; name: string }) {
@@ -129,12 +166,14 @@ export default function ProjectPage() {
   const { id = "", tab = "overview" } = useParams();
   const { t } = useTranslation();
   const nav = useNavigate();
-  const run = useRunEvents(id);
+  const [watching, setWatching] = React.useState(false);
+  const run = useRunEvents(id, watching);
   const { data: project, isLoading, error, refetch } = useQuery({
     queryKey: ["project", id],
     queryFn: () => api.project(id),
     refetchInterval: run.running ? 3000 : false,
   });
+  React.useEffect(() => setWatching(!!project?.external && !!project?.settings.watch), [project?.external, project?.settings.watch]);
   const active: TabName = (TABS as readonly string[]).includes(tab) ? (tab as TabName) : "overview";
 
   if (isLoading) return <div className="space-y-4"><Skeleton className="h-10 w-80" /><Skeleton className="h-10 w-full" /><Skeleton className="h-96" /></div>;
@@ -165,6 +204,10 @@ export default function ProjectPage() {
             )}
           </div>
         </div>
+        {project.summary && !run.running && (
+          <StaleBanner pid={id} watching={!!project.external && !!project.settings.watch}
+            onRun={() => { run.start(); nav(`/projects/${id}/run`); }} />
+        )}
         <Tabs value={active} onValueChange={(v) => nav(`/projects/${id}/${v === "overview" ? "" : v}`)}>
           <div className="-mx-1 -mt-2 overflow-x-auto border-b px-1 scrollbar-thin max-sm:[mask-image:linear-gradient(to_right,#000_85%,transparent)]">
             <TabsList>

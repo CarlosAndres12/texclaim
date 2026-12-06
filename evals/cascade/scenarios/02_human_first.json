@@ -1,0 +1,18 @@
+{
+  "name": "The author marks L88 True first, then L52 False (5.1 #4)",
+  "claims": {
+    "L40": {"text": "PropMix reaches 84.1% vs 81.6%.", "units": {"@self": "UNCHECKABLE"}},
+    "L52": {"text": "Training takes 2.1 h vs 4.0 h.", "units": {"@self": "UNCHECKABLE"}},
+    "L88": {"text": "PropMix is both more accurate and about twice as fast.", "units": {"@self": "SUPPORTED"}},
+    "L90": {"text": "PropMix is therefore well suited to large graphs.", "units": {"@self": "SUPPORTED"}}
+  },
+  "links": [["L88", "L40", "derives"], ["L88", "L52", "derives"], ["L90", "L88", "derives"]],
+  "steps": [
+    {"event": "L88 True", "human": {"L88": "SUPPORTED"}, "expect": {
+      "L88": {"effective": "SUPPORTED", "source": "human", "not_notes": ["premise_conflict"]}}},
+    {"event": "L52 False", "human": {"L52": "CONTRADICTED"}, "expect": {
+      "L88": {"effective": "SUPPORTED", "source": "human", "notes": ["premise_conflict"]},
+      "L90": {"effective": "SUPPORTED", "source": "model", "because": []}},
+      "recheck": []}
+  ]
+}

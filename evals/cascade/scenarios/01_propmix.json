@@ -1,0 +1,45 @@
+{
+  "name": "PropMix: a false result, a re-check that finds other support, free undo (5.1 #1-#3)",
+  "claims": {
+    "L3": {"text": "PropMix trains twice as fast as the baseline.", "units": {"@self": "SUPPORTED"}},
+    "L40": {"text": "PropMix reaches 84.1% vs 81.6%.", "units": {"@self": "UNCHECKABLE"}},
+    "L52": {"text": "Training takes 2.1 h vs 4.0 h.", "units": {"@self": "UNCHECKABLE"}},
+    "L88": {"text": "PropMix is both more accurate and about twice as fast.", "units": {"@self": "SUPPORTED"}},
+    "L90": {"text": "PropMix is therefore well suited to large graphs.", "units": {"@self": "SUPPORTED"}},
+    "L95": {"text": "PropMix trains twice as fast as the baseline.", "units": {"@self": "SUPPORTED"}}
+  },
+  "links": [
+    ["L88", "L40", "derives"], ["L88", "L52", "derives"], ["L90", "L88", "derives"],
+    ["L3", "L52", "restates"], ["L95", "L3", "repeats"]
+  ],
+  "steps": [
+    {"event": "first check", "expect": {
+      "L3": {"effective": "SUPPORTED", "source": "model"},
+      "L52": {"effective": "UNCHECKABLE"},
+      "L88": {"effective": "SUPPORTED", "source": "model", "notes": ["premise_unverified"]},
+      "L90": {"effective": "SUPPORTED"}, "L95": {"effective": "SUPPORTED"}},
+      "recheck": []},
+    {"event": "the author marks L52 False", "human": {"L52": "CONTRADICTED"}, "expect": {
+      "L52": {"effective": "CONTRADICTED", "source": "human"},
+      "L88": {"effective": "NOT_FOUND", "source": "cascade", "because": ["L52"], "root": ["L52"]},
+      "L3": {"effective": "NOT_FOUND", "source": "cascade", "notes": ["premise_contradicted"]},
+      "L95": {"effective": "NOT_FOUND", "source": "cascade", "root": ["L52"]},
+      "L90": {"effective": "NOT_FOUND", "source": "cascade", "root": ["L52"]}},
+      "recheck": ["L3", "L88", "L90", "L95"], "person": ["L3", "L88", "L90", "L95"]},
+    {"event": "re-check accepted: Table 3 also shows the speed-up for L88; only L52 says L3",
+      "recheck_results": [["L88", "SUPPORTED"], ["L3", "NOT_FOUND"], ["L95", "NOT_FOUND"]],
+      "expect": {
+      "L88": {"effective": "SUPPORTED", "source": "model"},
+      "L90": {"effective": "SUPPORTED", "source": "model"},
+      "L3": {"effective": "NOT_FOUND", "source": "model"},
+      "L95": {"effective": "NOT_FOUND", "source": "model"}},
+      "recheck": []},
+    {"event": "the author clears L52: everything as before, no model calls", "human": {"L52": null},
+      "expect": {
+      "L3": {"effective": "SUPPORTED", "source": "model"},
+      "L52": {"effective": "UNCHECKABLE"},
+      "L88": {"effective": "SUPPORTED", "source": "model"},
+      "L90": {"effective": "SUPPORTED"}, "L95": {"effective": "SUPPORTED"}},
+      "recheck": [], "same_as_step": 0}
+  ]
+}

@@ -80,6 +80,15 @@ class DependencySettings(BaseModel):
     trusted_models: list[str] = Field(default_factory=list)
 
 
+class CascadeSettings(BaseModel):
+    """What happens when a verdict passes on to the statements that rest on it (PLAN_V4 §5)."""
+
+    # re-checks after your verdicts and link edits: ask (offer them with an estimate), auto (run
+    # them with the next check), never (do not offer them). Sets caused by a model's verdict are
+    # only offered. `check --recheck cascaded` runs every offered re-check.
+    recheck: Literal["ask", "auto", "never"] = "ask"
+
+
 class Settings(BaseModel):
     main: str | None = None
     model: str | None = None
@@ -96,6 +105,7 @@ class Settings(BaseModel):
     budget: BudgetSettings = Field(default_factory=BudgetSettings)
     internal: InternalSettings = Field(default_factory=InternalSettings)
     dependencies: DependencySettings = Field(default_factory=DependencySettings)
+    cascade: CascadeSettings = Field(default_factory=CascadeSettings)
 
     def public_dict(self) -> dict[str, Any]:
         """Effective settings, safe to store (contains no secrets by construction)."""

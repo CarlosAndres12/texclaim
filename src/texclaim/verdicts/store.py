@@ -99,6 +99,18 @@ def load_links(paper: Path) -> dict[str, dict]:
     }  # fmt: skip
 
 
+def load_kinds(paper: Path) -> dict[str, dict]:
+    """Claim kinds set by a person, by claim key (phase 25, R22 a)."""
+    items = _read_doc(paper).get("kinds")
+    if not isinstance(items, dict):
+        return {}
+    return {str(k): v for k, v in items.items() if isinstance(v, dict) and v.get("kind")}
+
+
+def kind_map(paper: Path) -> dict[str, str]:
+    return {k: v["kind"] for k, v in load_kinds(paper).items()}
+
+
 def _readable(paper: Path) -> bool:
     p = path(paper)
     if not p.exists():
@@ -110,17 +122,26 @@ def _readable(paper: Path) -> bool:
         return False
 
 
-def _write(paper: Path, items: dict[str, dict], links: dict[str, dict] | None = None) -> None:
-    """Write the verdicts (and the links, when given; else the stored ones are kept)."""
+def _write(
+    paper: Path,
+    items: dict[str, dict],
+    links: dict[str, dict] | None = None,
+    kinds: dict[str, dict] | None = None,
+) -> None:
+    """Write the verdicts (and the links and kinds, when given; else the stored ones are kept)."""
     from texclaim.init_project import ensure_gitignore
 
     ensure_gitignore(paper)
     p = path(paper)
     if links is None:
         links = load_links(paper)
+    if kinds is None:
+        kinds = load_kinds(paper)
     body: dict = {"version": 1, "verdicts": dict(sorted(items.items()))}
     if links:
         body["links"] = dict(sorted(links.items()))
+    if kinds:
+        body["kinds"] = dict(sorted(kinds.items()))
     fd, tmp = tempfile.mkstemp(dir=p.parent, prefix=".verdicts.")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
@@ -286,4 +307,38 @@ def set_verdict(
     if label != CLEAR:
         rec = make_record(claim=claim, label=label, source=source, note=note, evidence=evidence)
     (prev,) = apply_change(paper, [(tgt, rec)], action="clear" if rec is None else "set")
+    return prev, rec
+
+
+def set_kind(paper: Path, claim: dict, kind: str) -> tuple[dict | None, dict | None]:
+    """Set (or clear, with "clear") the kind of a claim (R22 a). Returns (previous, new)."""
+    from texclaim.deps.cascade import KINDS
+
+    kind = (kind or "").strip().lower()
+    if kind not in (*KINDS, CLEAR):
+        raise VerdictError(f"kind must be one of {', '.join((*KINDS, CLEAR))}")
+    rec = None
+    if kind != CLEAR:
+        rec = {
+            "kind": kind, "text": claim.get("text") or "", "file": claim.get("file"),
+            "line": claim.get("line"), "at": datetime.now(UTC).isoformat(timespec="seconds"),
+        }  # fmt: skip
+        by = reviewer()
+        if by:
+            rec["by"] = by
+    with _lock(paper):
+        if not _readable(paper):
+            raise VerdictError(f"{path(paper)} cannot be read; fix or remove it first")
+        kinds = load_kinds(paper)
+        prev = kinds.get(claim["key"])
+        if rec is None:
+            kinds.pop(claim["key"], None)
+        else:
+            kinds[claim["key"]] = rec
+        _log(paper, {
+            "at": datetime.now(UTC).isoformat(timespec="seconds"), "by": reviewer(),
+            "action": "kind", "target": claim["key"], "from": (prev or {}).get("kind"),
+            "to": kind if rec else None, "note": None,
+        })  # fmt: skip
+        _write(paper, load(paper), None, kinds)
     return prev, rec

@@ -130,7 +130,12 @@ def _as_v3(paper):
     """Make the state look like texclaim before phase 23 wrote it (schema 4, no keys, report 1)."""
     conn = sqlite3.connect(paper / ".texclaim/state.db")
     conn.executescript(
-        "DROP INDEX claims_by_key; ALTER TABLE claims DROP COLUMN claim_key;"
+        "DROP VIEW current_results; DROP INDEX results_by_context; DROP TABLE unit_context;"
+        " ALTER TABLE verification_results DROP COLUMN context_hash;"
+        " CREATE VIEW current_results AS SELECT r.* FROM verification_results r WHERE"
+        " r.result_id = (SELECT MAX(result_id) FROM verification_results"
+        " WHERE unit_key = r.unit_key);"
+        " DROP INDEX claims_by_key; ALTER TABLE claims DROP COLUMN claim_key;"
         " ALTER TABLE claims DROP COLUMN ordinal; DROP TABLE self_spans; DROP TABLE claim_links;"
         " PRAGMA user_version = 4;"
     )
