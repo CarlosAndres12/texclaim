@@ -119,6 +119,8 @@ llega. Luego:
   texclaim sugiere eliminarlo, porque probablemente usted corrigió la oración.
   Debajo de cada afirmación, **Se apoya en / Usada por** muestra los vínculos de dependencia
   descritos más abajo.
+- **Dependencias**: un mapa de qué afirmaciones se apoyan en cuáles, coloreado por veredicto
+  (vea *La pestaña Dependencias* más abajo).
 - **Documento**: su manuscrito coloreado por veredicto.
 - **Fuentes**: el estado de cada obra citada. Vea o descargue su PDF, o suba uno que falte.
   **Revisión de la bibliografía**, arriba, compara cada entrada `.bib` con OpenAlex, sin modelo:
@@ -222,6 +224,34 @@ una nueva verificación los suben.
 
 Las ejecuciones siguientes verifican solo lo que cambió. **Verificar todo de nuevo** pregunta
 antes de reemplazar resultados.
+
+### La pestaña Dependencias
+
+**Dependencias** dibuja los vínculos entre afirmaciones como un mapa: aquello en lo que se apoya
+una afirmación está encima, y lo que se apoya en ella, debajo. Cada recuadro es una afirmación (su
+línea, como `L88`, y el comienzo del texto) coloreada según su veredicto; la marca aparece rayada
+cuando el veredicto se hereda de una premisa, y un lápiz indica que usted lo puso. Las líneas que
+transmiten veredictos son continuas; los vínculos sugeridos, y los que las comprobaciones del modelo
+no confirmaron, son discontinuos y no cambian nada hasta que usted los confirme. Una línea simple
+significa *Se basa en ella*, una doble *Dice lo mismo con otras palabras* y una triple *La repite
+literalmente*. Las afirmaciones que se apoyan unas en otras en círculo llevan una flecha circular
+roja, y el vínculo que cierra el círculo se dibuja por un lado.
+
+- Haga clic en una afirmación para resaltar toda su cadena: todo aquello en lo que se apoya, paso
+  a paso, y todo lo que se apoya en ella. El resto se atenúa. El panel de la derecha muestra la
+  afirmación, su veredicto y de dónde viene, la línea **¿Por qué?**, su veredicto (con Deshacer) y
+  el panel **Se apoya en / Usada por**, donde confirma, rechaza o invierte vínculos. El mapa se
+  vuelve a dibujar en el acto, sin llamar al modelo.
+- *Afirmaciones con vínculos* (por defecto) o *Todas*; *Solo cadenas con problemas* deja las
+  afirmaciones falsas, en parte ciertas, sin respaldo o heredadas, con sus cadenas; *Vínculos que
+  rechazó* los muestra también (punteados). La búsqueda marca las afirmaciones que coinciden; Intro
+  salta a la siguiente.
+- Arrastre para moverse y use la rueda para acercar; los botones de la esquina acercan, alejan y
+  ajustan el mapa a la vista. Con una afirmación enfocada, ↑ va a aquello en lo que se apoya, ↓ a lo
+  que se apoya en ella, ← → por la fila, y Escape quita la selección.
+- Si aún no hay vínculos, la pestaña lo dice: ejecute una verificación o añada un vínculo en el
+  panel Se apoya en / Usada por de una afirmación. **Comprobar vínculos** está arriba, como en la
+  página Afirmaciones.
 
 ## 6. Veredictos
 

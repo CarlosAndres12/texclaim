@@ -936,3 +936,69 @@ def test_figure_finding_shows_thumbnail(server, page: Page):
     expect(
         page.get_by_test_id("document-view").get_by_test_id("figure-thumb").first
     ).to_be_visible()
+
+
+def test_dependencies_tab_chain_pane_and_confirm(server, page: Page):
+    import httpx
+
+    pid = _checked_project(server)
+    links = httpx.get(f"{server}/api/projects/{pid}/links").json()["links"]
+    link = next(x for x in links if x["premise_at"]["text"].startswith("Ours | 91.2")
+                and "91.2%" in x["dependent_at"]["text"])  # fmt: skip
+    assert link["status"] == "suggested"
+    page.goto(f"{server}/projects/{pid}/dependencies?lang=en")
+    nodes = page.get_by_test_id("dep-node")
+    expect(nodes.first).to_be_visible()
+    assert nodes.count() >= 2
+    edge = page.locator(f"[data-testid='dep-edge'][data-id='{link['id']}']")
+    expect(edge).to_have_attribute("data-shown", "suggested")
+    expect(page.get_by_test_id("deps-legend")).to_contain_text(
+        "Suggested: no effect until you confirm")  # fmt: skip
+    expect(page.get_by_test_id("deps-pane-empty")).to_be_visible()
+
+    def node(key):
+        return page.locator(f"[data-testid='dep-node'][data-key='{key}']")
+
+    # premises are drawn above the claims that rest on them
+    assert node(link["premise"]).bounding_box()["y"] < node(link["dependent"]).bounding_box()["y"]
+
+    # select the claim: its chain lights up, the rest dims, the side pane opens
+    dep = node(link["dependent"])
+    dep.click()
+    expect(dep).to_have_attribute("data-state", "selected")
+    expect(node(link["premise"])).to_have_attribute("data-state", "chain")
+    expect(edge).to_have_attribute("data-chain", "1")
+    pane = page.get_by_test_id("deps-pane")
+    expect(pane).to_have_attribute("data-key", link["dependent"])
+    expect(pane).to_contain_text("compact model reaches 91.2")
+    expect(pane.get_by_test_id("verdict-picker")).to_be_visible()
+    premises = {x["premise"] for x in links if x["dependent"] == link["dependent"]}
+    chain = {link["dependent"]} | premises
+    keys = nodes.evaluate_all("els => els.map(e => [e.dataset.key, e.dataset.state])")
+    assert any(state == "dim" for key, state in keys if key not in chain) or len(keys) <= len(chain)
+
+    # confirm the suggested link in the pane: the edge becomes solid (passes verdicts on)
+    ours = (
+        pane.get_by_test_id("relies-on").get_by_test_id("link-row").filter(has_text="Ours | 91.2")
+    )
+    ours.get_by_test_id("link-confirm").click()
+    expect(ours).to_have_attribute("data-status", "active")
+    expect(edge).to_have_attribute("data-shown", "active")
+    expect(dep).to_have_attribute("data-state", "selected")  # the selection survives the refresh
+
+    # keyboard: up goes to a statement it rests on, Escape clears
+    dep.focus()
+    page.keyboard.press("ArrowUp")
+    expect(pane).not_to_have_attribute("data-key", link["dependent"])
+    assert pane.get_attribute("data-key") in premises
+    page.keyboard.press("Escape")
+    expect(page.get_by_test_id("deps-pane-empty")).to_be_visible()
+
+    # all claims, and the search box
+    page.get_by_test_id("deps-scope-all").click()
+    claims = httpx.get(f"{server}/api/projects/{pid}/claims").json()["claims"]
+    expect(nodes).to_have_count(len(claims))
+    page.get_by_test_id("deps-search").fill("compact model reaches 91.2")
+    expect(page.locator("[data-testid='dep-node'][data-match='1']")).to_have_count(1)
+    page.get_by_test_id("deps-search").press("Enter")
+    expect(pane).to_have_attribute("data-key", link["dependent"])

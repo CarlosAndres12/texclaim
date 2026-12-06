@@ -110,6 +110,8 @@ Press **Check now**. The *Run* tab shows each step and each verdict as it arrive
   quantifier (always, usually), a modal (may, must) or a comparison changed, texclaim suggests
   deleting it, because you probably fixed the sentence.
   Below each claim, **Relies on / Used by** lists the dependency links described below.
+- **Dependencies**: a map of which claims rest on which, coloured by verdict (see *The
+  Dependencies tab* below).
 - **Document**: your manuscript coloured by verdict.
 - **Sources**: each cited work's status. View or download its PDF, or upload one that is missing.
   **Bibliography checks** at the top compares every `.bib` entry with OpenAlex, without a model:
@@ -201,6 +203,30 @@ go up this way, and only you or a new check raise them.
 - If the manuscript changed since the report, a banner says how many statements changed.
 
 Later runs check only what changed. **Re-check everything** asks before replacing results.
+
+### The Dependencies tab
+
+**Dependencies** draws the links between claims as a map: what a claim rests on is above it, and
+what rests on it is below. Each box is a claim (its line, such as `L88`, and the start of its
+text) coloured by its verdict; the mark is hatched when the verdict is inherited from a premise,
+and a pencil means you set it. Lines that pass verdicts on are solid; suggested links, and links
+the model's checks did not confirm, are dashed and change nothing until you confirm them. A single
+line means *Based on it*, a double line *Says the same in other words*, a triple line *Repeats it
+word for word*. Claims that rest on each other in a circle get a red circular arrow, and the link
+that closes the circle is drawn round the side.
+
+- Click a claim to light up its whole chain: everything it rests on, step by step, and everything
+  that rests on it. The rest fades. The pane on the right shows the claim, its verdict and where it
+  comes from, the **Why?** line, your verdict (with Undo) and the **Relies on / Used by** panel,
+  where you confirm, reject or reverse links. The map is redrawn at once, with no model call.
+- *Claims with links* (the default) or *All claims*; *Only flagged chains* keeps the claims that
+  are false, partly true, not supported or inherited, with their chains; *Links you rejected*
+  shows those too (dotted). The search box marks matching claims; Enter jumps to the next one.
+- Drag to move and scroll to zoom; the corner buttons zoom and fit the map to the view. With a
+  claim focused, ↑ goes to what it rests on, ↓ to what rests on it, ← → along the row, Escape
+  clears the selection.
+- With no links yet, the tab says so: run a check, or add a link in a claim's Relies on / Used by
+  panel. **Check links** is at the top of the tab, as on the Claims page.
 
 ## 6. Verdicts
 
