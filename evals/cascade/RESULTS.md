@@ -47,6 +47,28 @@ False. Every other statement keeps a supported verdict, so only the cascade chan
 
 Per paper (active links): gnn_en 1 of 13 wrong, vision_es 0 of 4, rl_en 2 of 7, eficiencia_es 1 of 6.
 
+
+### With blind link checks (the default since this change)
+
+Same measure, with the links of the default pipeline: automatic links are active only when two
+blind checks by `cli:codex/gpt-6-luna` agree (`evals/deps/RESULTS.md`, "Blind link checks";
+`results/2026-12-06-cli_codex_gpt-6-luna-blind_checks.json`).
+
+| Links that cascade | False premises tried | Statements capped | Wrongly capped | Missed (of what gold caps) |
+| --- | --- | --- | --- | --- |
+| Active before the checks | 43 | 30 | 4 (13 %) | 63 of 80 |
+| **Verified by two checks (the default)** | 43 | 49 | **0 (0 %)** | **35 of 80** |
+| Verified + every suggested link confirmed | 43 | 85 | 0 (0 %) | 6 of 80 |
+
+Per paper (verified links): gnn_en 0 of 9 wrong, vision_es 0 of 17, rl_en 0 of 10, eficiencia_es
+0 of 13. The target of PLAN_V4 §9 (over-propagation ≤ 5 %) is met, and more of the propagation the
+gold implies happens without the author: 45 of 80 caps instead of 17. Links rejected by the checks
+no longer cascade even when confirmed suggestions would have carried them, which is why the last
+row has no wrong cap either (before: 14 of 123).
+
+The same caveat applies: the detectors' filters and the checks' prompt were tuned on these four
+papers, so a fresh paper will probably do worse.
+
 ### How to read it
 
 - **Active links rarely spread a wrong verdict.** 4 of the 30 caps are wrong. Each comes from a

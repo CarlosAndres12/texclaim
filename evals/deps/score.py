@@ -166,8 +166,13 @@ def _fmt(r: dict) -> str:
 def table(results: Path = HERE / "results") -> str:
     latest: dict[str, dict] = {}
     for f in sorted(results.glob("*.json")):
+        if "-verify-" in f.name:
+            continue  # raw answers of evals/deps/verify_eval.py
         d = json.loads(f.read_text(encoding="utf-8"))
-        latest[d["model"] + (" + model links" if d.get("detect") == "llm" else "")] = d
+        suffix = " + model links" if d.get("detect") == "llm" else ""
+        if d.get("label"):
+            suffix += f" ({d['label']})"
+        latest[d["model"] + suffix] = d
     lines = [
         "| Model | Active precision | Active recall | Suggested precision | Suggested recall "
         "| All precision | All recall | Kind accuracy | Date |",
@@ -192,13 +197,18 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", type=Path, default=HERE / "results")
     ap.add_argument("--llm", action="store_true", help="also ask the model for links (--model)")
     ap.add_argument("--table", action="store_true", help="print and save the comparison table")
+    ap.add_argument("--label", help="name of this configuration in the table and the file name")
     a = ap.parse_args(argv)
     if a.model or a.reports:
         res = run(a.model, a.reports, a.keep, a.llm)
         if a.reports and a.llm:
             res["detect"] = "llm"  # the reports were made with `links detect --llm`
         a.out.mkdir(parents=True, exist_ok=True)
+        if a.label:
+            res["label"] = a.label
         safe = res["model"].replace("/", "_").replace(":", "_") + ("-llm" if a.llm else "")
+        if a.label:
+            safe += "-" + "".join(c if c.isalnum() else "_" for c in a.label)
         path = a.out / f"{datetime.now(UTC):%Y-%m-%d}-{safe}.json"
         path.write_text(json.dumps(res, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         print(f"wrote {path}")

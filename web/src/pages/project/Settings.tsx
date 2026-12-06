@@ -192,6 +192,18 @@ function Advanced({ s, set }: { s: WebSettings; set: <K extends keyof WebSetting
             options={[{ value: "__default", label: t("advanced.default", { value: t(`advanced.evidenceMode.${d?.evidence_links ?? "auto"}`) }) },
               ...["auto", "active", "suggested"].map((v) => ({ value: v, label: t(`advanced.evidenceMode.${v}`) }))]} /></div>
         </Row>
+        <Row label={t("advanced.linksVerify")} hint={t("advanced.linksVerifyHint")}>
+          <div className="w-64"><Select ariaLabel={t("advanced.linksVerify")} value={s.links_verify ?? "__default"}
+            onValueChange={(v) => set("links_verify", v === "__default" ? null : v)}
+            options={[{ value: "__default", label: t("advanced.default", { value: t(`advanced.verifyMode.${d?.links_verify ?? "model"}`) }) },
+              ...["model", "off"].map((v) => ({ value: v, label: t(`advanced.verifyMode.${v}`) }))]} /></div>
+        </Row>
+        <Row label={t("advanced.verifyChecks")} hint={t("advanced.verifyChecksHint")}>
+          <div className="w-64"><Select ariaLabel={t("advanced.verifyChecks")} value={s.links_verify_checks != null ? String(s.links_verify_checks) : "__default"}
+            onValueChange={(v) => set("links_verify_checks", v === "__default" ? null : Number(v))}
+            options={[{ value: "__default", label: t("advanced.default", { value: String(d?.links_verify_checks ?? 2) }) },
+              ...["1", "2", "3"].map((v) => ({ value: v, label: v }))]} /></div>
+        </Row>
       </div>
     </details>
   );

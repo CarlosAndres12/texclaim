@@ -64,6 +64,9 @@ class WebSettings:
     screening: str | None = None  # auto | llm | heuristic | none
     links_detect: str | None = None  # free | llm | off
     evidence_links: str | None = None  # auto | active | suggested
+    links_verify: str | None = None  # model | off (blind link checks)
+    links_verify_model: str | None = None  # default: the project's model
+    links_verify_checks: int | None = None  # 1-3 independent checks per link
     cascade_recheck: str | None = None  # ask | auto | never
     watch: bool = False  # re-check when files change (local-folder projects only)
 
@@ -90,6 +93,9 @@ class WebSettings:
             "internal.screening": self.screening,
             "dependencies.detect": self.links_detect,
             "dependencies.evidence_links": self.evidence_links,
+            "dependencies.verify": self.links_verify,
+            "dependencies.verify_model": self.links_verify_model,
+            "dependencies.verify_checks": self.links_verify_checks,
             "cascade.recheck": self.cascade_recheck,
         }
         out.update({k: v for k, v in advanced.items() if v is not None})

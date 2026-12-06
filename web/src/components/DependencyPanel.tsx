@@ -45,12 +45,42 @@ function how(l: ClaimLink, t: (k: string, o?: Record<string, unknown>) => string
   return t(`links.how.${l.method}`);
 }
 
+/** "checked by 2 independent checks" (or what the checks found), with each check's reason. */
+function CheckStatus({ link }: { link: ClaimLink }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = React.useState(false);
+  const c = link.checks;
+  if (!c || link.kind === "basis") return null;
+  const items = c.items ?? [];
+  const label = t(`links.checks.${c.outcome}`, { count: items.length });
+  const answered = items.filter((x): x is NonNullable<typeof x> => !!x);
+  return (
+    <div className="text-[11px]" data-testid="link-checks" data-outcome={c.outcome}>
+      {answered.length > 0 ? (
+        <button type="button" className={cn("cursor-pointer underline decoration-dotted underline-offset-2", c.outcome === "verified" ? "text-ink-2" : "text-muted-foreground")}
+          aria-expanded={open} onClick={() => setOpen((v) => !v)} data-testid="link-checks-toggle">{label}</button>
+      ) : <span className="text-muted-foreground">{label}</span>}
+      {open && (
+        <ol className="mt-1 space-y-0.5 text-muted-foreground" data-testid="link-check-reasons">
+          {items.map((x, i) => (
+            <li key={i}>
+              <span className="font-medium text-ink-2">{t("links.checks.item", { n: i + 1 })}</span>{" "}
+              {x ? <>{t(`links.checks.direction.${x.direction}`)}{x.kind ? ` · ${t(`links.kind.${x.kind}`)}` : ""} — {x.reason} <span className="font-mono">({x.model})</span></> : t("links.checks.noAnswer")}
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}
+
 function LinkRow({ pid, link, other, otherRow, side }: { pid: string; link: ClaimLink; other: ClaimLink["premise_at"]; otherRow?: ClaimRow; side: "premise" | "dependent" }) {
   const { t } = useTranslation();
   const m = useLinkEdit(pid);
   const pair = { dependent: link.dependent, premise: link.premise };
   const suggested = link.status === "suggested";
   const rejected = link.status === "rejected";
+  const byChecks = rejected && link.origin !== "human";
   const otherKey = side === "premise" ? link.premise : link.dependent;
   return (
     <li data-testid="link-row" data-status={link.status} data-kind={link.kind} data-origin={link.origin} data-other={otherKey}
@@ -62,13 +92,16 @@ function LinkRow({ pid, link, other, otherRow, side }: { pid: string; link: Clai
           <p className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-muted-foreground">
             <Link to={`/projects/${pid}/claims?c=${encodeURIComponent(otherKey)}`} className="font-mono hover:underline">{other.file}:{other.line}</Link>
             <span className="font-medium text-ink-2">{t(`links.kind.${link.kind}`)}{link.group ? ` · ${t("links.group", { group: link.group })}` : ""}</span>
-            <span>{suggested ? t("links.suggested") : rejected ? t("links.rejected") : t("links.active")} · {how(link, t)}</span>
+            <span>{suggested ? t("links.suggested") : byChecks ? t("links.rejectedByChecks") : rejected ? t("links.rejected") : t("links.active")} · {how(link, t)}</span>
             {link.carried && <span className="text-partial">{t("links.carried")}</span>}
           </p>
           {link.detail.quote && !rejected && <p className="line-clamp-2 text-[11px] text-ink-2 italic">“{link.detail.quote}”</p>}
+          <CheckStatus link={link} />
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          {rejected ? (
+          {byChecks ? (
+            <Button variant="outline" size="icon-sm" aria-label={t("links.confirm")} title={t("links.confirm")} disabled={m.isPending} onClick={() => m.mutate({ action: "confirm", ...pair })} data-testid="link-confirm"><Check /></Button>
+          ) : rejected ? (
             <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" disabled={m.isPending} onClick={() => m.mutate({ action: "clear", ...pair })} data-testid="link-clear"><Undo2 className="size-3.5" />{t("links.unreject")}</Button>
           ) : (
             <>

@@ -162,6 +162,8 @@ def create_app(
                 "screening": defaults.internal.screening,
                 "links_detect": defaults.dependencies.detect,
                 "evidence_links": defaults.dependencies.evidence_links,
+                "links_verify": defaults.dependencies.verify,
+                "links_verify_checks": defaults.dependencies.verify_checks,
                 "cascade_recheck": defaults.cascade.recheck,
             },
         }
@@ -682,6 +684,32 @@ def create_app(
             return ls.detect(p.path, settings, llm=bool((body or {}).get("llm")))
         except ConfigError as e:
             raise HTTPException(404, str(e)) from e
+
+    @app.post("/api/projects/{pid}/links/verify")
+    def verify_links(pid: str, body: Annotated[dict | None, Body()] = None) -> dict:
+        """Check the automatic links blind with the project's model (or {"model": "..."}),
+        {"checks": 1-3} independent checks per link (default 2). Calls the model; answers are
+        cached, so unchanged links cost nothing. Verified links cascade, links every check
+        rejects get status rejected (origin auto), the rest stay suggested. Returns counts and
+        `verify` (verified, rejected, unsure, calls, cached, cost)."""
+        from texclaim.config import ConfigError, load_settings
+        from texclaim.deps import service as ls
+
+        p = project(pid)
+        job = jobs.current(p.id)
+        if job and job.state == "running":
+            raise HTTPException(409, "a check is running")
+        body = body or {}
+        checks = body.get("checks")
+        try:
+            settings = load_settings(p.path, cli=p.settings.overrides())
+            out = ls.detect(p.path, settings, verify=True, model=body.get("model") or None,
+                            checks=int(checks) if checks is not None else None)  # fmt: skip
+        except (TypeError, ValueError) as e:
+            raise HTTPException(422, "checks must be 1, 2 or 3") from e
+        except ConfigError as e:
+            raise HTTPException(400, str(e)) from e
+        return {**out, **after_change(p)}
 
     @app.get("/api/projects/{pid}/corrections.bib")
     def download_corrections(pid: str) -> Response:

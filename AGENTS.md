@@ -87,7 +87,9 @@ Per-project settings (`GET/PUT /api/projects/{id}/settings`) accept: `model`, `c
 `concurrency`, `source_order` (subset/order of local, cache, openalex_content, oa_locations,
 arxiv, asta, abstract), `openalex_max_usd`, `arxiv_max_downloads`, `pdf_dirs`,
 `extra_cite_commands`, `internal_max_claims`, `screening` (auto|llm|heuristic|none),
-`links_detect` (free|llm|off), `evidence_links` (auto|active|suggested), `cascade_recheck`
+`links_detect` (free|llm|off), `evidence_links` (auto|active|suggested; used only when link
+checks are off), `links_verify` (model|off: blind link checks, default model), `links_verify_model`
+(default: the project's model), `links_verify_checks` (1-3, default 2), `cascade_recheck`
 (auto|ask|never; default auto), `watch` (true only for local-folder projects: re-check when files change).
 `null` means the default.
 
@@ -108,8 +110,14 @@ Dependency links (claim A rests on claim B): `GET /api/projects/{id}/links` (`li
 `orphans[]`), `PUT /api/projects/{id}/links` (`{"action": "add|confirm|reject|clear", "dependent":
 "K-...", "premise": "K-...", "kind": "derives|restates|repeats", "group": "A", "note": "..."}`;
 the response has `previous` for Undo and `warning` when the link closes a cycle), `POST
-/api/projects/{id}/links/detect` (`{"llm": false}`; no model calls unless `llm`). Add, confirm or
-reject a link only when the user decides it; a rejected pair is never suggested again.
+/api/projects/{id}/links/detect` (`{"llm": false}`; re-detects and checks the links: uncached
+checks call the model), `POST /api/projects/{id}/links/verify` (`{"model": null, "checks": 2}`:
+runs the blind link checks now; calls the model, answers are cached; 400 with no model or the
+demo). Add, confirm or reject a link only when the user decides it; a rejected pair is never
+suggested again. Automatic links cascade only when independent blind checks agree: each link's
+`checks` has `outcome` (verified, rejected, split, reversed, incomplete) and `items[]` (one per
+check: `direction` forward|reverse|none, `kind`, `reason`, `confidence`, `model`). A link with
+`status` rejected and `origin` auto was rejected by the checks; the user can still confirm it.
 Cascade (verdicts passed along active links): `POST /api/projects/{id}/cascade/preview`
 (`{"claim": "L52", "label": "false", "source": null}`: `count` and `affected[]` that would change;
 nothing saved), `GET /api/projects/{id}/cascade/explain?claim=L90` (`because`, `root`,
@@ -139,7 +147,8 @@ texclaim verdict main.tex:88 true paper/ --source smith2020             # judge 
 texclaim reanchor K-3fa9c2e1b0 confirm paper/   # a verdict whose sentence was rewritten
 texclaim links list paper/ [--claim L88] [--status suggested] [--json]   # what rests on what
 texclaim links add L120 L88 paper/ --kind derives   # only when the user decides (also confirm, reject, clear)
-texclaim links detect paper/ [--llm]          # re-detect links; --llm asks the model (cached)
+texclaim links detect paper/ [--llm]          # re-detect and check links; --llm also asks the model for links
+texclaim links verify paper/ [--model M] [--checks 2]   # blind link checks now (calls the model; cached)
 texclaim cascade explain L90 paper/ [--json]  # why a claim has its effective verdict
 texclaim cascade preview L52 false paper/     # what-if: "will affect N claims"; nothing saved
 texclaim kind L52 assumption paper/           # only when the user decides it
@@ -158,8 +167,8 @@ schema 2 adds `claim_key`, `effective_verdict`, `human_verdict`, `verdict_source
 `verdict` is always the model's), `claims[]` (every statement, uncited ones too: `key`,
 `own_verdict`, `human`, `effective_verdict`, `premises`, `dependents`), `reanchor[]` (verdicts on
 rewritten text), `links[]` (`dependent`, `premise`, `kind` repeats|restates|derives|basis,
-`status` active|suggested|rejected, `origin` auto|human, `method`). Active links pass verdicts on
-(the cascade): claims carry `effective_verdict`, `verdict_source` model|human|cascade, `because`,
+`status` active|suggested|rejected, `origin` auto|human, `method`, `checks`). Active links pass
+verdicts on (the cascade); an automatic link is active only when its blind checks agree: claims carry `effective_verdict`, `verdict_source` model|human|cascade, `because`,
 `root`, `chain_text` ("L90 ← L88 ← L52 (False, set by you)"), `notes`, `kind`, `recheck`.
 Findings of kind `cascade` (codes `premise_failed`, `premise_weak`, `premise_conflict`,
 `restatement_contradicted`) are claims an inherited verdict flags; `--fail-on cascade` (or a code)

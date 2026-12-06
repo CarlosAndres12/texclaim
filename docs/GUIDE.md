@@ -118,20 +118,33 @@ Press **Check now**. The *Run* tab shows each step and each verdict as it arrive
 A conclusion usually rests on a result, and an abstract sentence often repeats a sentence from the
 body. texclaim records these links in three kinds: **repeats** (the same statement), **restates**
 (the same fact in other words or numbers) and **derives from** (follows from it; premises with the
-same *group* are alternatives, any one is enough). Links are found at every check without extra
-model calls:
+same *group* are alternatives, any one is enough). Links are proposed at every check:
 
-- sentences repeated word for word (active);
-- the quotes the internal checks used from your own text (active when the model is one measured as
-  accurate, 85 % or more, such as `cli:claude`, Claude Haiku or Codex; suggested otherwise);
+- sentences repeated word for word;
+- the quotes the internal checks used from your own text;
 - words such as "therefore", "por lo tanto", "Table 2", a `\ref`, or the same number with its
-  unit (always suggested).
+  unit;
+- optionally, the model (*Dependency links* in **Advanced**: one call per eight statements, cached).
 
-In **Advanced**, *Dependency links* can also ask the model (one call per eight statements, cached)
-or turn detection off. Suggested links (dashed) do nothing until you confirm them. In the panel
-you can confirm, reject, change the kind, or add a link by picking the claim it relies on. A
-rejected link is never suggested again. Your links are kept in `.texclaim/verdicts.json` and follow
-a rewritten sentence the same way verdicts do.
+**Link checks.** A proposed link only passes verdicts on after the model has checked it *blind*,
+twice: each check sees just the two sentences (with their section titles and the sentence before
+and after each), not how the link was found, and the second check sees them in the other order and
+is asked in other words. When both checks say the same sentence rests on the other, the link is
+**active** and the panel says *checked by 2 independent checks* (click it for each check's
+reason). Its kind is the weaker of the two answers, so a sentence is treated as an exact copy only
+if both checks say so. When both checks find no link, it is *rejected by the checks*: it is
+hidden behind the rejected toggle and you can still confirm it. Anything else stays suggested.
+Answers are cached, so an unchanged link costs nothing the next time; `--dry-run` counts the
+checks a run would need, and they are paid from the run's maximum cost. With the demo or without
+a model nothing is checked and automatic links stay suggested. *Link checks* and *Checks per link*
+(1–3) are in **Advanced**; with link checks off, the detectors decide as before (repeated
+sentences, and quotes from models measured as accurate, are active). The evaluation behind the
+default is in `evals/deps/RESULTS.md`.
+
+Suggested links (dashed) do nothing until you confirm them. In the panel you can confirm, reject,
+change the kind, or add a link by picking the claim it relies on. A link you reject is never
+suggested again, whatever the checks say. Your links are kept in `.texclaim/verdicts.json` and
+follow a rewritten sentence the same way verdicts do.
 
 ### When a premise is wrong
 
@@ -187,6 +200,7 @@ texclaim reanchor K-old confirm|attach|delete PAPER [--to K-new]
 texclaim links list PAPER [--claim L88] [--status active|suggested|rejected] [--json]
 texclaim links add|confirm|reject|clear DEPENDENT PREMISE PAPER [--kind derives|restates|repeats] [--group A]
 texclaim links detect PAPER [--llm]
+texclaim links verify PAPER [--model MODEL] [--checks 2]
 texclaim cascade explain L90 PAPER [--json]                  # why a claim has its verdict
 texclaim cascade preview L52 false PAPER                     # what would change (nothing saved)
 texclaim kind L52 assumption PAPER                           # fact, result, assumption, definition, opinion, forecast, obligation, procedure, clear

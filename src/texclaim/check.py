@@ -161,25 +161,60 @@ def human_set(folder: Path) -> Callable[[Unit], bool] | None:
     return check
 
 
-def _refresh_links(conn, folder: Path, settings: Settings, verifier, cache_dir) -> list[str]:
-    """Recompute the dependency links (free; model links only when asked for). A failure here
-    never fails the check: the links are left as they were."""
+def _refresh_links(
+    conn, folder: Path, settings: Settings, verifier, cache_dir, max_usd: float | None = None
+) -> tuple[list[str], dict]:
+    """Recompute the dependency links (free; model links only when asked for) and check them
+    blind (`dependencies.verify`) within `max_usd`. A failure here never fails the check: the
+    links are left as they were. Returns (notices, stats)."""
     import logging
 
     from texclaim.deps.service import refresh
 
     cache = GlobalCache(paths.global_cache_dir(cache_dir))
     try:
-        stats = refresh(conn, folder, settings, verifier=verifier, cache=cache)
+        stats = refresh(conn, folder, settings, verifier=verifier, cache=cache, max_usd=max_usd)
     except Exception as e:  # noqa: BLE001
         logging.getLogger(__name__).warning("dependency links: %s", e)
-        return [f"dependency links were not updated: {type(e).__name__}"]
+        return [f"dependency links were not updated: {type(e).__name__}"], {}
     finally:
         cache.close()
-    if stats["model_calls"]:
-        return [f"dependency links: {stats['model_calls']} model call(s) "
-                f"(${stats['cost']:.4f})"]  # fmt: skip
-    return []
+    notices = []
+    v = stats.get("verify")
+    if v and v["links"]:
+        notices.append(
+            f"link checks: {v['verified']} of {v['links']} automatic links verified by "
+            f"{v['checks']} independent check(s), {v['rejected']} rejected, {v['unsure']} left "
+            f"as suggestions; {v['calls']} model call(s), {v['cached']} cached"
+        )
+        if v["budget_exhausted"]:
+            notices.append("link checks stopped at the maximum cost; the rest stay suggested")
+    elif stats.get("model_calls"):
+        notices.append(f"dependency links: {stats['model_calls']} model call(s) "
+                       f"(${stats['cost']:.4f})")  # fmt: skip
+    return notices, stats
+
+
+def _link_check_notice(conn, folder: Path, settings: Settings, cache_dir) -> list[str]:
+    """`--dry-run`: the blind link checks the last check's links would need."""
+    from texclaim.deps.service import check_estimate
+
+    cache = GlobalCache(paths.global_cache_dir(cache_dir))
+    try:
+        e = check_estimate(conn, folder, settings, cache)
+    finally:
+        cache.close()
+    if not e or not e["links"]:
+        return []
+    if not e["usable"]:
+        return [f"link checks: {e['links']} automatic links stay suggested (no model can check "
+                "them)"]  # fmt: skip
+    cost = (f"about ${e['cost_usd']:.4f}" if e["cost_usd"] is not None
+            else "billed to your agent CLI's subscription" if e["billing"] == "subscription"
+            else "local model" if e["billing"] == "local" else "cost unknown")  # fmt: skip
+    return [f"link checks: about {e['links']} automatic links, {e['checks']} checks "
+            f"({e['cached']} cached), {e['calls']} model call(s), {cost}; counted within the "
+            "maximum cost of the run"]  # fmt: skip
 
 
 def _cascade_phase(
@@ -426,6 +461,7 @@ def _run_check_locked(folder, settings, verifier, opts, extractor, stop, handle_
         if opts.on_plan:
             opts.on_plan(len(queue), reused)
         if opts.dry_run:
+            notices.extend(_link_check_notice(conn, folder, settings, opts.cache_dir))
             n, mine = rc.offer_counts(conn, folder)
             if n:
                 runs = n if opts.recheck == "cascaded" else (
@@ -463,7 +499,14 @@ def _run_check_locked(folder, settings, verifier, opts, extractor, stop, handle_
                 status = "budget_exhausted"
         if opts.on_stage:
             opts.on_stage("links")
-        notices.extend(_refresh_links(conn, folder, settings, verifier, opts.cache_dir))
+        cap = opts.max_cost if opts.max_cost is not None else settings.budget.max_llm_usd_per_run
+        link_notes, lstats = _refresh_links(
+            conn, folder, settings, None if opts.dry_run else verifier, opts.cache_dir,
+            None if cap is None else max(0.0, cap - qres.cost_usd),
+        )  # fmt: skip
+        notices.extend(link_notes)
+        qres.llm_calls += lstats.get("model_calls", 0)
+        qres.cost_usd += lstats.get("cost", 0.0)
         if status == "completed":
             cres = _cascade_phase(conn, folder, settings, verifier, opts, units, run_id, stop,
                                   handle_signals, notices, spent=qres.cost_usd)  # fmt: skip
