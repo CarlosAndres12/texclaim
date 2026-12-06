@@ -12,7 +12,7 @@
   - [x] `evals/` runner, perturbation generator, metrics with Wilson intervals, `make eval` (built and tested offline)
   - [ ] The author labels at least 50 units from their own papers into `evals/gold/*.jsonl` (see `evals/gold/README.md`)
   - [ ] Gate: `make eval MODEL=<model>` writes a results file; record the numbers below and compare with the release bar
-  - Results: _not run yet_
+  - Results: _not run yet_ (end-to-end numbers on the example papers are in `evals/RESULTS.md`)
 
 ## Plan v2 (PLAN_WEB.md)
 
@@ -27,3 +27,11 @@
 - [x] Phase 15: examples (LaTeX, Spanish Markdown, Word) with expected findings
 - [x] Phase 16: Playwright suite (`make e2e`, 8 tests) and blind-agent loop: 5 rounds by fresh agents that never saw the code; every blocker and major issue fixed (Word re-check, unsaved settings, overflow, PNG export, localization, verdict consistency, data-loss confirmation)
 - [x] Phase 17: live pass on all three examples (`TEXCLAIM_LIVE_TESTS=1 pytest -m live -k examples`), ~$0.06 per pass with `anthropic/claude-haiku-5-5`; README and docs updated
+
+## Plan v3 (PLAN_V3.md)
+
+- [x] Phase 18: "Reviewer's desk" redesign with the interface-design skill (`.interface-design/system.md`)
+- [x] Phase 19: bibliography checks v2: Crossref fallback, published preprints, duplicate keys, unprotected capitals, `texclaim_corrections.bib`
+- [x] Phase 20: review workflow: triage with notes, changes since the last check, annotated PDF, `check --since`
+- [x] Phase 21: end-to-end evaluation on the example papers (`make eval-papers`, `evals/RESULTS.md`)
+- [x] Phase 22: CI (GitHub Actions, green), Docker image, release workflow (PyPI trusted publishing + GHCR, on `v*` tags), `uv.lock`
