@@ -23,6 +23,8 @@ export interface GlobalConfig {
   settings: Record<string, { label: string; value: string }>;
   cli_agents: { name: string; installed: boolean }[];
   suggested_models: string[];
+  /** Models whose link checks pass verdicts on (the measured list) */
+  measured_models?: string[];
   defaults: {
     source_order: string[];
     evidence_strategy: string;
@@ -278,6 +280,35 @@ export interface CascadePreview {
   affected: { key: string; label: string; text: string; before: Verdict | null; after: Verdict | null }[];
   offers: number;
   offers_before: number;
+  /** Statements linked by a suggested link or one the checks did not confirm: not affected
+   * until the person confirms the link (PLAN_LINKS C3). */
+  may_rest?: MayRest[];
+}
+
+export interface MayRest {
+  key: string;
+  label: string;
+  text: string;
+  premise: string;
+  premise_label: string;
+  kind: LinkKind;
+  status: "suggested" | "rejected";
+  outcome: LinkChecks["outcome"] | null;
+}
+
+/** What "Check links" would do now (GET /links/estimate; no model calls). */
+export interface LinksEstimate {
+  links: number;
+  checks: number;
+  cached: number;
+  calls: number;
+  cost_usd: number | null;
+  billing: RecheckEstimate["billing"];
+  model: string | null;
+  usable: boolean;
+  minutes: number;
+  agent: string | null;
+  measured: boolean;
 }
 
 export interface StaleInfo {
@@ -296,6 +327,7 @@ export interface WatchStatus {
   error?: string;
 }
 
+export type LinkAction = "add" | "confirm" | "reject" | "clear" | "kind" | "reverse";
 export type LinkKind = "repeats" | "restates" | "derives" | "basis";
 export const LINK_KINDS: Exclude<LinkKind, "basis">[] = ["derives", "restates", "repeats"];
 
@@ -314,6 +346,8 @@ export interface LinkCheck {
 export interface LinkChecks {
   outcome: "verified" | "rejected" | "split" | "reversed" | "incomplete";
   items: (LinkCheck | null)[];
+  /** verified, but a check model is not on the measured list: the link stays suggested */
+  unmeasured?: boolean;
 }
 
 /** `dependent` rests on `premise` (PLAN_V4 §4). */
@@ -331,14 +365,15 @@ export interface ClaimLink {
   by: string | null;
   carried: { from: string } | null;
   checks?: LinkChecks | null;
-  human?: "added" | "confirmed";
+  human?: "added" | "confirmed" | "kind";
   dependent_at: { file?: string; line?: number; text?: string };
   premise_at: { file?: string; line?: number; text?: string };
 }
 
 export interface LinkChange {
   link: ClaimLink | null;
-  previous: { status: "active" | "rejected"; kind?: LinkKind; group?: string | null; note?: string } | null;
+  previous: { status: "active" | "rejected" | "kind"; kind?: LinkKind; group?: string | null; note?: string } | null;
+  previous_all?: { target: string; previous: LinkChange["previous"] }[];
   warning: string | null;
   target: string;
   cascade?: RecheckEstimate | null;
@@ -514,7 +549,7 @@ export interface GraphData {
 
 export interface RunEvent {
   seq: number;
-  type: "start" | "stage" | "plan" | "unit" | "notice" | "done" | "error";
+  type: "start" | "stage" | "plan" | "unit" | "batch" | "notice" | "done" | "error";
   t: number;
   [k: string]: unknown;
 }
@@ -603,12 +638,14 @@ export const api = {
     req<VerdictChange>(`/api/projects/${id}/verdicts`, json("PUT", body)),
   placeVerdict: (id: string, body: { target: string; action: "confirm" | "attach" | "delete"; claim?: string }) =>
     req<{ target: string; action: string; new_target: string | null }>(`/api/projects/${id}/verdicts/confirm`, json("POST", body)),
-  editLink: (id: string, body: { action: "add" | "confirm" | "reject" | "clear"; dependent: string; premise: string; kind?: LinkKind | null; group?: string | null; note?: string }) =>
+  editLink: (id: string, body: { action: LinkAction; dependent: string; premise: string; kind?: LinkKind | null; group?: string | null; note?: string }) =>
     req<LinkChange>(`/api/projects/${id}/links`, json("PUT", body)),
   detectLinks: (id: string) =>
     req<{ links: number; active: number; suggested: number }>(`/api/projects/${id}/links/detect`, json("POST", {})),
   verifyLinks: (id: string, body: { model?: string; checks?: number } = {}) =>
     req<{ links: number; active: number; suggested: number; rejected: number; model_calls: number }>(`/api/projects/${id}/links/verify`, json("POST", body)),
+  linksEstimate: (id: string) => req<LinksEstimate>(`/api/projects/${id}/links/estimate`),
+  checkLinks: (id: string) => req<JobSnapshot>(`/api/projects/${id}/links/check`, json("POST", {})),
   previewVerdict: (id: string, body: { claim: string; label: VerdictLabel | "clear"; source?: string | null }) =>
     req<CascadePreview>(`/api/projects/${id}/cascade/preview`, json("POST", body)),
   recheckEstimate: (id: string) => req<RecheckEstimate>(`/api/projects/${id}/cascade/recheck`),

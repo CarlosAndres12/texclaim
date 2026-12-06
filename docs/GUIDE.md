@@ -67,7 +67,7 @@ your manuscript.
 | Check uncited claims and conclusions | Uncited statements, the abstract and the conclusions are compared with your own results; pick sections or leave all unticked for the whole document |
 | Explanation language | Language of explanations and reports (auto follows the manuscript) |
 | Maximum cost | The run stops before exceeding it |
-| Offline | Use only PDFs you provided and the cache |
+| Don't look up sources or bibliography online | Uses only the PDFs you provided and the cache, and skips the bibliography lookups. Your text is still sent to the model you chose; to keep everything on this computer, use a local model |
 | Re-checks after your verdicts | When your verdict or link changes what a statement rests on: *Re-check at once* (the default; uses the model, within the budget), *Ask* (a button offers the re-check, with its cost), or *Never* |
 | Re-check when files change | Local folders only: checks again 5 seconds after you (or an agent) save a file; only changed statements and those resting on them go to the model; stops at the maximum cost |
 | **Advanced** | Evidence (full text or passages), token limits, parallel checks, which sources to try and in what order, OpenAlex/arXiv limits, PDF folders, extra citation macros, how uncited statements are screened, how dependency links are found |
@@ -129,22 +129,38 @@ same *group* are alternatives, any one is enough). Links are proposed at every c
 **Link checks.** A proposed link only passes verdicts on after the model has checked it *blind*,
 twice: each check sees just the two sentences (with their section titles and the sentence before
 and after each), not how the link was found, and the second check sees them in the other order and
-is asked in other words. When both checks say the same sentence rests on the other, the link is
-**active** and the panel says *checked by 2 independent checks* (click it for each check's
-reason). Its kind is the weaker of the two answers, so a sentence is treated as an exact copy only
-if both checks say so. When both checks find no link, it is *rejected by the checks*: it is
-hidden behind the rejected toggle and you can still confirm it. Anything else stays suggested.
-Answers are cached, so an unchanged link costs nothing the next time; `--dry-run` counts the
-checks a run would need, and they are paid from the run's maximum cost. With the demo or without
-a model nothing is checked and automatic links stay suggested. *Link checks* and *Checks per link*
-(1–3) are in **Advanced**; with link checks off, the detectors decide as before (repeated
-sentences, and quotes from models measured as accurate, are active). The evaluation behind the
-default is in `evals/deps/RESULTS.md`.
+is asked in other words. When both checks say the same sentence rests on the other, the panel says
+*Confirmed by 2 separate model checks* (click it for each check's reason) and the link **passes
+verdicts on**. Its kind is the weaker of the two answers, so a sentence is treated as an exact copy
+only if both checks say so. This happens only with a model on the **measured list** (the models
+whose accuracy was measured; **Advanced** names them, and `cli:codex/gpt-6-luna` is one). With any
+other model the link stays suggested and says *The checks agree; confirm to apply*.
 
-Suggested links (dashed) do nothing until you confirm them. In the panel you can confirm, reject,
-change the kind, or add a link by picking the claim it relies on. A link you reject is never
-suggested again, whatever the checks say. Your links are kept in `.texclaim/verdicts.json` and
-follow a rewritten sentence the same way verdicts do.
+The other answers leave the link a suggestion: *The model's checks disagree; your call*; *The
+checks think it runs the other way* (with **Reverse**, which turns the link round); *Not checked
+(no model, or the budget ran out)*; and *Not confirmed by the model's checks* when both checks find
+no link. The checks miss real links too (a sentence reporting several table rows, or a conclusion
+that claims more than its results), so links they did not confirm stay in the list with the other
+suggestions, dashed, and you can confirm them.
+
+**Check links** at the top of the Claims page runs the checks now, in the background: it first
+shows what it will do ("Check 8 links with the model: 2 requests, about 1 min, billed to your
+Codex subscription"), then the progress, with **Stop** (links not checked stay suggestions). Answers
+are cached, so a second click asks the model nothing. It waits while a check or re-check is
+running. With the demo or without a model nothing is checked and automatic links stay suggested.
+`--dry-run` counts the checks a run would need, and they are paid from the run's maximum cost.
+*Link checks* and *Checks per link* (1–3) are in **Advanced**; with link checks off, the detectors
+decide as before (repeated sentences, and quotes from measured models, are active). The evaluation
+behind the default is in `evals/deps/RESULTS.md`.
+
+Suggested links (dashed) do nothing until you confirm them. Each link is described from the
+statement you are looking at: under **Relies on**, *Based on it*, *Says the same in other words*,
+*Repeats it word for word*; under **Used by**, *Based on this*, *Says this in other words*,
+*Repeats this word for word*. In the panel you can confirm, reject, change the kind (on a
+suggested link this changes only the kind; confirming is a separate click), or add a link by
+picking the claim it relies on. A link you reject is never suggested again, whatever the checks
+say; *N links you rejected* lists them. Your links are kept in `.texclaim/verdicts.json` and follow
+a rewritten sentence the same way verdicts do.
 
 ### When a premise is wrong
 
@@ -155,6 +171,10 @@ may have fixed it). A *Partly true* premise caps what rests on it at *Partly tru
 go up this way, and only you or a new check raise them.
 
 - Before you save, hovering a verdict shows **"Will affect 3 claims"**.
+- Statements linked to it only by a suggestion are not affected. When you mark a statement False,
+  Partly true or Not supported, the preview and the result say so: *2 more may rest on this; they
+  are not affected until you confirm the link*. **Review** lists them, each with **Confirm**
+  (no model call); a confirmed link passes the verdict on at once.
 - An inherited verdict has a hatched mark and a **Why?** line such as
   `L90 ← L88 ← L52 (False, set by you)`. The *Inherited* filter lists them. Undo restores
   everything at once, with no model call.
@@ -199,6 +219,8 @@ texclaim verdict K-3fa9c2e1b0|L88|main.tex:88 true|partly|false|not-supported|ca
 texclaim reanchor K-old confirm|attach|delete PAPER [--to K-new]
 texclaim links list PAPER [--claim L88] [--status active|suggested|rejected] [--json]
 texclaim links add|confirm|reject|clear DEPENDENT PREMISE PAPER [--kind derives|restates|repeats] [--group A]
+texclaim links kind DEPENDENT PREMISE restates PAPER         # only the kind; a suggested link stays suggested
+texclaim links reverse DEPENDENT PREMISE PAPER               # turn a link round (rejects it, adds the other way)
 texclaim links detect PAPER [--llm]
 texclaim links verify PAPER [--model MODEL] [--checks 2]
 texclaim cascade explain L90 PAPER [--json]                  # why a claim has its verdict
@@ -214,3 +236,5 @@ texclaim doctor
 
 Manuscript sentences and source passages are sent to the model you choose: an agent CLI, a
 provider API, or a local model (Ollama, llama.cpp). For confidential work, use a local model.
+*Don't look up sources or bibliography online* (`--offline`) only stops the source and
+bibliography lookups; it does not keep your text on this computer.

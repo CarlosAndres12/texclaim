@@ -7,7 +7,8 @@ import pytest
 from typer.testing import CliRunner
 
 from fixtures.make_pdfs import paper_pdf
-from test_links import BIB, BODY, TEX, Fake, check, pairs, report, settings
+from test_links import BIB, BODY, TEX, Fake, pairs, report
+from test_links import check as _check
 from texclaim.check import CheckOptions, run_check
 from texclaim.cli import app
 from texclaim.config import DependencySettings, Settings
@@ -74,6 +75,17 @@ class Checker(Fake):
             out.append({"item": n, "relation": rel, "kind": kind,
                         "reason": f"{framing}: {rel}", "confidence": "high"})  # fmt: skip
         return json.dumps({"items": out}), self.cost
+
+
+def settings(**dep):
+    """The fake check model counts as measured here (`trusted_models`), so the links its checks
+    verify pass verdicts on; test_unmeasured_model_leaves_verified_links_suggested drops it."""
+    dep.setdefault("trusted_models", ["fake/model"])
+    return Settings(offline=True, model="fake/model", dependencies=DependencySettings(**dep))
+
+
+def check(paper, verifier, s=None):
+    return _check(paper, verifier, s or settings())
 
 
 @pytest.fixture
@@ -291,9 +303,20 @@ def test_cli_links_verify_and_list(paper, monkeypatch):
     r = run.invoke(app, ["links", "verify", str(paper)])
     assert r.exit_code == 0, r.output
     assert "verified" in r.output and "rejected" in r.output
+    # fake/model is not on the measured list: verified links wait for the person
+    assert "stay suggested: fake/model is not on the measured list" in r.output
     r = run.invoke(app, ["links", "list", str(paper)])
-    assert "checked by 2 independent checks: they agree" in r.output
-    assert "check 1 (fake/model, " in r.output and "REJECTED BY THE CHECKS" in r.output
+    assert "The checks agree; confirm to apply" in r.output
+    assert "check 1 (fake/model, " in r.output and "NOT CONFIRMED BY THE MODEL'S CHECKS" in r.output
+    # on the measured list (paper config), the same answers (cached: no call) pass verdicts on
+    (paper / ".texclaim").mkdir(exist_ok=True)
+    (paper / ".texclaim/config.toml").write_text(
+        '[dependencies]\ntrusted_models = ["fake/model"]\n'
+    )
+    r = run.invoke(app, ["links", "verify", str(paper)])
+    assert r.exit_code == 0 and "0 model call(s)" in r.output, r.output
+    r = run.invoke(app, ["links", "list", str(paper), "--status", "active"])
+    assert "Confirmed by 2 separate model checks" in r.output and "passes verdicts on" in r.output
     r = run.invoke(app, ["links", "verify", str(paper), "--checks", "4"])
     assert r.exit_code == 2
     monkeypatch.setenv("TEXCLAIM_MODEL", "demo")
@@ -308,3 +331,153 @@ def test_settings_validate():
         DependencySettings(verify="maybe")
     assert Settings().dependencies.verify == "model"
     assert Settings().dependencies.verify_checks == 2
+
+
+# ---- caveats of the blind checks (PLAN_LINKS L1) -----------------------------------------------
+def test_unmeasured_model_leaves_verified_links_suggested(paper):
+    check(paper, Checker(), settings(trusted_models=[]))
+    rep = report(paper)
+    rp = at(rep, 4, 9)
+    assert rp["status"] == "suggested" and rp["checks"]["outcome"] == "verified"
+    assert rp["checks"]["unmeasured"] is True
+    vs.set_verdict(paper, "L10", "false")
+    c24 = next(c for c in report(paper)["claims"] if c["line"] == 24)
+    assert c24["verdict_source"] != "cascade"  # the checks agree, but the person confirms
+    vs.set_verdict(paper, "L10", "clear")
+    # a model on the measured list: the same answers pass verdicts on
+    v = Checker()
+    v.model = "cli:codex/gpt-6-luna"
+    check(paper, v, Settings(offline=True, model="cli:codex/gpt-6-luna"))
+    assert at(report(paper), 4, 9)["status"] == "active"
+    assert "unmeasured" not in at(report(paper), 4, 9)["checks"]
+    assert "cli:codex/gpt-6-luna" in dd.measured_models()
+
+
+def test_may_rest_on_this(paper):
+    from texclaim.deps.explain import preview
+
+    check(paper, Checker())
+    p = preview(paper, "L10", "false")
+    assert [a["line"] for a in p["affected"]] == [24]
+    # L11 rests on L10 by a link the checks split on: not affected, but listed with its link
+    rest = {m["line"]: m for m in p["may_rest"]}
+    assert 11 in rest and rest[11]["premise"] == p["claim"] and rest[11]["status"] == "suggested"
+    assert 24 not in rest
+    # links the checks did not confirm are listed too; a True verdict lists nothing
+    q = preview(paper, "L14", "not-supported")
+    assert any(m["line"] == 23 and m["status"] == "rejected" for m in q["may_rest"])
+    assert preview(paper, "L14", "true")["may_rest"] == []
+    r = CliRunner().invoke(app, ["cascade", "preview", "L14", "false", str(paper)])
+    assert "1 more may rest on this" in r.output and "L23 <- L14" in r.output
+    # confirming one makes it pass the verdict on; a person's reject removes it from the list
+    ls.edit(paper, "confirm", "L23", "L14")
+    q = preview(paper, "L14", "not-supported")
+    assert any(a["line"] == 23 for a in q["affected"])
+    assert not any(m["line"] == 23 for m in q["may_rest"])
+    ls.edit(paper, "reject", "L11", "L10")
+    assert not any(m["line"] == 11 for m in preview(paper, "L10", "false")["may_rest"])
+
+
+def test_kind_change_keeps_a_suggested_link_suggested_and_reverse(paper):
+    check(paper, Checker())
+    r = ls.edit(paper, "kind", "L11", "L10", kind="restates")
+    link = r["link"]
+    assert link["status"] == "suggested" and link["kind"] == "restates"
+    assert link["origin"] == "auto" and link["human"] == "kind" and r["previous"] is None
+    # the checks still look at it, and nothing is asked again
+    v = Checker()
+    check(paper, v)
+    again = at(report(paper), 11, 10)
+    assert v.asked == 0 and again["status"] == "suggested" and again["kind"] == "restates"
+    assert again["checks"]["outcome"] == "split"
+    with pytest.raises(ls.LinkError):
+        ls.edit(paper, "kind", "L11", "L10")  # no kind given
+    # confirming is a separate action
+    assert ls.edit(paper, "confirm", "L11", "L10")["link"]["status"] == "active"
+    # Reverse: the link is rejected and the other direction added, in one change
+    r = ls.edit(paper, "reverse", "L24", "L10")
+    rep = report(paper)
+    assert at(rep, 24, 10)["status"] == "rejected" and at(rep, 24, 10)["origin"] == "human"
+    assert at(rep, 10, 24)["status"] == "active" and at(rep, 10, 24)["origin"] == "human"
+    assert r["link"]["id"] == at(rep, 10, 24)["id"]
+    assert [x["previous"] for x in r["previous_all"]] == [None, None]
+    r = CliRunner().invoke(app, ["links", "kind", "L4", "L9", "restates", str(paper)])
+    assert r.exit_code == 0, r.output
+
+
+def test_links_stop_and_progress(paper):
+    import threading
+
+    check(paper, Checker(), settings(verify="off"))
+    conn = open_db(paper)
+    cache = GlobalCache(paper.parent / "gc3")
+    stop = threading.Event()
+    stop.set()
+    seen = []
+    try:
+        st = ls.refresh(conn, paper, settings(), verifier=Checker(), cache=cache, stop=stop,
+                        on_batch=lambda d, t: seen.append((d, t)))  # fmt: skip
+        assert st["model_calls"] == 0 and st["verify"]["stopped"]
+        assert st["verify"]["verified"] == 0 and st["verify"]["unsure"] == st["verify"]["links"]
+        seen.clear()
+        st = ls.refresh(conn, paper, settings(), verifier=Checker(), cache=cache,
+                        on_batch=lambda d, t: seen.append((d, t)))  # fmt: skip
+    finally:
+        cache.close()
+        conn.close()
+    assert st["model_calls"] > 0 and seen[0] == (0, st["model_calls"])
+    assert seen[-1] == (st["model_calls"], st["model_calls"])
+
+
+def test_check_links_job_estimate_and_second_click(paper, monkeypatch, tmp_path):
+    import time
+
+    from fastapi.testclient import TestClient
+
+    from texclaim.web.app import create_app
+    from texclaim.web.projects import ProjectStore
+
+    check(paper, Checker(), settings(verify="off"))
+    (paper / ".texclaim").mkdir(exist_ok=True)
+    (paper / ".texclaim/config.toml").write_text(
+        '[dependencies]\ntrusted_models = ["fake/model"]\n'
+    )
+    made: list[Checker] = []
+
+    def make(s, api_key=None):
+        made.append(Checker())
+        return made[-1]
+
+    monkeypatch.setattr("texclaim.check.make_verifier", make)
+    with TestClient(create_app(ProjectStore(tmp_path / "data")), base_url="http://127.0.0.1") as c:
+        pid = c.post("/api/projects/local", json={"path": str(paper)}).json()["id"]
+        c.put(f"/api/projects/{pid}/settings", json={"model": "demo", "offline": True})
+        assert c.get(f"/api/projects/{pid}/links/estimate").json()["usable"] is False
+        assert c.post(f"/api/projects/{pid}/links/check", json={}).status_code == 400
+        c.put(f"/api/projects/{pid}/settings", json={"model": "fake/model"})
+        est = c.get(f"/api/projects/{pid}/links/estimate").json()
+        assert est["usable"] and est["measured"] and est["calls"] >= 1 and est["links"] >= 4
+        assert est["minutes"] >= 1
+        assert "cli:codex/gpt-6-luna" in c.get("/api/config").json()["measured_models"]
+
+        def run() -> dict:
+            r = c.post(f"/api/projects/{pid}/links/check", json={})
+            assert r.status_code == 200 and r.json()["kind"] == "links", r.text
+            for _ in range(200):
+                cur = c.get(f"/api/projects/{pid}/runs/current").json()
+                if cur["state"] != "running":
+                    return cur
+                time.sleep(0.05)
+            raise AssertionError("links job did not finish")
+
+        cur = run()
+        log = cur["log"]
+        assert log[0]["type"] == "start" and log[0]["kind"] == "links"
+        batches = [e for e in log if e["type"] == "batch"]
+        done = log[-1]
+        assert done["type"] == "done" and done["kind"] == "links" and done["verified"] >= 1
+        assert done["calls"] == est["calls"] and batches[-1]["done"] == est["calls"]
+        assert c.get(f"/api/projects/{pid}/links/estimate").json()["calls"] == 0
+        cur = run()  # the second click makes no model call
+        assert cur["log"][-1]["calls"] == 0 and cur["log"][-1]["verified"] == done["verified"]
+        assert sum(v.asked for v in made) == est["calls"]

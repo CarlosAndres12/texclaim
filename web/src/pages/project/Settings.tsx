@@ -197,6 +197,11 @@ function Advanced({ s, set }: { s: WebSettings; set: <K extends keyof WebSetting
             onValueChange={(v) => set("links_verify", v === "__default" ? null : v)}
             options={[{ value: "__default", label: t("advanced.default", { value: t(`advanced.verifyMode.${d?.links_verify ?? "model"}`) }) },
               ...["model", "off"].map((v) => ({ value: v, label: t(`advanced.verifyMode.${v}`) }))]} /></div>
+          {cfg?.measured_models?.length ? (
+            <p className="mt-1.5 text-xs text-muted-foreground" data-testid="measured-models">
+              {t("advanced.measuredModels", { models: cfg.measured_models.join(", ") })}
+            </p>
+          ) : null}
         </Row>
         <Row label={t("advanced.verifyChecks")} hint={t("advanced.verifyChecksHint")}>
           <div className="w-64"><Select ariaLabel={t("advanced.verifyChecks")} value={s.links_verify_checks != null ? String(s.links_verify_checks) : "__default"}
@@ -334,8 +339,8 @@ export default function SettingsTab({ project }: { project: Project }) {
             <Input id="budget" type="number" min={0} max={1000} step={0.5} className="w-40" value={s.max_usd} onChange={(e) => { if (e.target.value !== "") set("max_usd", Math.min(1000, Math.max(0, Number(e.target.value)))); }} />
             <p className="mt-1 text-xs text-muted-foreground">{t("settings.budgetHint")}</p>
           </Row>
-          <Row label={t("settings.offline")}>
-            <Switch checked={s.offline} onCheckedChange={(v) => set("offline", v)} aria-label={t("settings.offline")} />
+          <Row label={t("settings.offline")} hint={t("settings.offlineHint", { model: s.model || project.effective_model || health?.default_model || "—" })}>
+            <Switch checked={s.offline} onCheckedChange={(v) => set("offline", v)} aria-label={t("settings.offline")} data-testid="offline-switch" />
           </Row>
           <Row label={t("cascade.setting")} hint={t("cascade.settingHint")}>
             <div className="w-72"><Select ariaLabel={t("cascade.setting")} value={s.cascade_recheck ?? "__default"}

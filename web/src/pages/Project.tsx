@@ -33,6 +33,8 @@ export interface RunState {
   start: (opts?: { force?: boolean; dry_run?: boolean; recheck?: "cascaded" }) => void;
   cancel: () => void;
   starting: boolean;
+  /** follow a job the server started (e.g. "Check links") */
+  follow: () => void;
 }
 
 export const RunContext = React.createContext<RunState | null>(null);
@@ -63,8 +65,11 @@ function useRunEvents(pid: string, watching = false): RunState {
         qc.invalidateQueries({ queryKey: ["stale", pid] });
         qc.invalidateQueries({ queryKey: ["recheck", pid] });
         qc.invalidateQueries({ queryKey: ["watch", pid] });
+        qc.invalidateQueries({ queryKey: ["links-estimate", pid] });
+        qc.invalidateQueries({ queryKey: ["cascade-preview", pid] });
       }
-      if (e.type === "done") toast.success(e.dry_run ? t("run.estimateDone") : t("run.done"));
+      if (e.type === "done" && e.kind === "links") toast.success(t("checkLinks.done", { verified: e.verified, calls: e.calls }));
+      else if (e.type === "done") toast.success(e.dry_run ? t("run.estimateDone") : t("run.done"));
       if (e.type === "error") toast.error(friendlyError(e.message ?? t("run.failed"), t));
     };
     const end = () => { setRunning(false); es.close(); };
@@ -113,6 +118,7 @@ function useRunEvents(pid: string, watching = false): RunState {
     start: (opts = {}) => startM.mutate(opts),
     cancel: () => cancelM.mutate(),
     starting: startM.isPending,
+    follow,
   };
 }
 

@@ -11,7 +11,10 @@ make two checks agree. Each check uses its own framing of the question (`FRAMING
 `dependencies.verify_models` lists them, its own model.
 
 A link is **verified** when every check says the same sentence rests on the other one, in the
-detector's direction. Its kind is the weakest the checks gave (derives < restates < repeats), so
+detector's direction. A verified link passes verdicts on (status active) only when every check
+model is on the measured list (`texclaim.deps.detect.trusted`, the gate evidence links use);
+with any other model it stays suggested and `checks.unmeasured` is set ("the checks agree;
+confirm to apply"). Its kind is the weakest the checks gave (derives < restates < repeats), so
 two checks must both say "repeats" before a copy can pass on a False. Two copies of one statement
 (every check says repeats) are verified whatever direction the checks give: which copy rests on
 the other is the reading convention (the summary on the body), not something the text shows. A
@@ -269,7 +272,9 @@ class Stats:
     verified: int = 0
     rejected: int = 0
     unsure: int = 0
+    unmeasured: int = 0  # verified, but a check model is not measured: left suggested
     budget_exhausted: bool = False
+    stopped: bool = False
 
 
 def check_plan(checks: int, model: str | None, models: list[str] | None) -> list[tuple[str, str]]:
@@ -293,13 +298,17 @@ async def _ask_all(
     max_usd: float | None,
     estimate: float,
     stats: Stats,
+    on_batch=None,
+    stop=None,
 ) -> dict[tuple[str, str], dict[str, dict]]:
     """Ask every (framing, model) for its uncached items, in batches. Returns
-    {(framing, model): {cache key: answer}}."""
+    {(framing, model): {cache key: answer}}. `on_batch(done, total)` is called after each
+    request; once `stop` (anything with `is_set()`) is set, no further request starts."""
     out: dict[tuple[str, str], dict[str, dict]] = {k: {} for k in jobs}
     sem = asyncio.Semaphore(max(1, concurrency))
     spent = {"usd": 0.0, "reserved": 0.0}
     tasks = []
+    progress = {"done": 0, "total": 0}
 
     async def one(fm: tuple[str, str], chunk: list[Item]) -> None:
         framing, model = fm
@@ -307,6 +316,9 @@ async def _ask_all(
         if v is None:
             return
         async with sem:
+            if stop is not None and stop.is_set():
+                stats.stopped = True
+                return
             # the next call is estimated at the average so far (or the given estimate)
             est = max(estimate, spent["usd"] / stats.calls if stats.calls else 0.0)
             if max_usd is not None and spent["usd"] + spent["reserved"] + est > max_usd + 1e-12:
@@ -320,6 +332,9 @@ async def _ask_all(
             stats.calls += 1
             stats.cost += cost or 0.0
             spent["usd"] += cost or 0.0
+            progress["done"] += 1
+            if on_batch is not None:
+                on_batch(progress["done"], progress["total"])
         if raw is None:
             return
         got = parse(raw, len(chunk))
@@ -333,8 +348,13 @@ async def _ask_all(
                 cache.put_links(key, [ans])
 
     for fm, items in jobs.items():
+        if verifiers.get(fm[1]) is None:
+            continue
         for i in range(0, len(items), max(1, batch)):
             tasks.append(one(fm, items[i : i + max(1, batch)]))
+    progress["total"] = len(tasks)
+    if on_batch is not None:
+        on_batch(0, len(tasks))
     await asyncio.gather(*tasks)
     return out
 
@@ -350,6 +370,8 @@ def run_checks(
     concurrency: int = 4,
     max_usd: float | None = None,
     estimate: float = 0.0,
+    on_batch=None,
+    stop=None,
 ) -> tuple[dict[tuple[str, str], list[dict | None]], Stats]:
     """The checks of every pair: {(dependent, premise): [answer or None per check]}. Cached
     answers are reused; the rest are asked (when a verifier for that model is given)."""
@@ -369,7 +391,8 @@ def run_checks(
                 stats.asked += 1
     if jobs:
         fresh = asyncio.run(_ask_all(jobs, verifiers, cache, batch=batch, concurrency=concurrency,
-                                     max_usd=max_usd, estimate=estimate, stats=stats))  # fmt: skip
+                                     max_usd=max_usd, estimate=estimate, stats=stats,
+                                     on_batch=on_batch, stop=stop))  # fmt: skip
         for got in fresh.values():
             answers.update(got)
     out: dict[tuple[str, str], list[dict | None]] = {}
@@ -383,9 +406,10 @@ def run_checks(
 
 
 def apply(links: list[Link], results: dict[tuple[str, str], list[dict | None]],
-          sents: list[Sent], stats: Stats) -> list[Link]:  # fmt: skip
+          sents: list[Sent], stats: Stats, measured: bool = True) -> list[Link]:  # fmt: skip
     """Set the status of each checked link from its checks (verified -> active with the checks'
-    kind; all none -> rejected by the checks; anything else -> suggested)."""
+    kind, or suggested with `unmeasured` when a check model is not measured; all none ->
+    rejected by the checks; anything else -> suggested)."""
     texts = {s.key: s.text for s in sents}
     for ln in links:
         if ln.pair not in results:
@@ -398,11 +422,14 @@ def apply(links: list[Link], results: dict[tuple[str, str], list[dict | None]],
                       "confidence", "framing", "model")} for c in checks],
         }  # fmt: skip
         if outcome == "verified":
-            ln.status = "active"
+            ln.status = "active" if measured else "suggested"
             ln.kind = kind or ln.kind
             if ln.kind != "derives":
                 ln.group = None
             stats.verified += 1
+            if not measured:
+                ln.detail["checks"]["unmeasured"] = True
+                stats.unmeasured += 1
         elif outcome == "rejected":
             ln.status = "rejected"
             stats.rejected += 1

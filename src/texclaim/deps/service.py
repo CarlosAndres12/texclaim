@@ -16,7 +16,9 @@ from texclaim.verdicts import service as vs
 from texclaim.verdicts import store
 
 log = logging.getLogger(__name__)
-ACTIONS = ("add", "confirm", "reject", "clear")
+ACTIONS = ("add", "confirm", "reject", "clear", "kind", "reverse")
+AGENT_NAMES = {"claude": "Claude", "codex": "Codex", "pi": "pi", "agy": "Antigravity"}
+SECONDS_PER_REQUEST = 30  # a request of 8 links to an agent CLI (evals/deps/RESULTS.md)
 
 
 class LinkError(ValueError):
@@ -24,9 +26,23 @@ class LinkError(ValueError):
 
 
 def _human_pairs(folder: Path | None) -> set[tuple[str, str]]:
+    """Pairs a person decided (added, confirmed, rejected). A kind set on a suggested link is
+    not a decision: the checks still look at it."""
     if folder is None:
         return set()
-    return {(r["dependent"], r["premise"]) for r in store.load_links(folder).values()}
+    return {(r["dependent"], r["premise"]) for r in store.load_links(folder).values()
+            if r.get("status") != "kind"}  # fmt: skip
+
+
+def measured(settings: Settings, verifier=None) -> bool:
+    """Whether every model of the link checks is on the measured list: only then do the links
+    the checks verify pass verdicts on (the gate evidence links use)."""
+    from texclaim.deps import verify as dverify
+
+    dep = settings.dependencies
+    plan = dverify.check_plan(dep.verify_checks, verify_model(settings, verifier),
+                              dep.verify_models)  # fmt: skip
+    return all(dd.trusted(m, "auto", dep.trusted_models) for _f, m in plan)
 
 
 def _verifiers(plan, verifier, settings: Settings, build: bool) -> dict[str, object]:
@@ -69,6 +85,8 @@ def verify_links(
     max_usd: float | None = None,
     force: bool = False,
     allow_calls: bool | None = None,
+    on_batch=None,
+    stop=None,
 ) -> tuple[list[dd.Link], Stats | None]:
     """Blind checks of the automatic links (`texclaim.deps.verify`). Off: the detectors'
     statuses stay. Without a usable model only cached checks count, so unchecked links are
@@ -94,8 +112,9 @@ def verify_links(
     results, stats = dverify.run_checks(
         [ln.pair for ln in todo], sents, plan, verifiers, cache, batch=dep.verify_batch,
         concurrency=settings.budget.concurrency, max_usd=max_usd, estimate=estimate,
+        on_batch=on_batch, stop=stop,
     )  # fmt: skip
-    dverify.apply(todo, results, sents, stats)
+    dverify.apply(todo, results, sents, stats, measured=measured(settings, verifier))
     return links, stats
 
 
@@ -110,6 +129,8 @@ def refresh(
     max_usd: float | None = None,
     force_verify: bool = False,
     allow_calls: bool | None = None,
+    on_batch=None,
+    stop=None,
 ) -> dict:
     """Recompute the automatic links and store them in `claim_links`. Model links run when
     `dependencies.detect` is "llm" (or `llm=True`); without a verifier only cached answers are
@@ -136,7 +157,7 @@ def refresh(
     left = None if max_usd is None else max(0.0, max_usd - cost)
     links, vstats = verify_links(
         links, sents, folder, settings, verifier=verifier, cache=cache, max_usd=left,
-        force=force_verify, allow_calls=allow_calls,
+        force=force_verify, allow_calls=allow_calls, on_batch=on_batch, stop=stop,
     )  # fmt: skip
     dd.store(conn, links)
     out = {
@@ -152,6 +173,7 @@ def refresh(
         out["verify"] = {
             "links": vstats.links, "verified": vstats.verified, "rejected": vstats.rejected,
             "unsure": vstats.unsure, "calls": vstats.calls, "cached": vstats.cached,
+            "unmeasured": vstats.unmeasured, "stopped": vstats.stopped,
             "cost": vstats.cost, "budget_exhausted": vstats.budget_exhausted,
             "checks": settings.dependencies.verify_checks,
             "model": verify_model(settings, verifier),
@@ -160,21 +182,23 @@ def refresh(
 
 
 def check_estimate(conn: sqlite3.Connection, folder: Path | None, settings: Settings,
-                   cache=None) -> dict | None:  # fmt: skip
-    """For `--dry-run`: the link checks the links found by the last check would need, how many
-    are cached, the model calls and an estimate of their cost. None when checks are off."""
+                   cache=None, force: bool = False) -> dict | None:  # fmt: skip
+    """For `--dry-run` and "Check links": the link checks the links found by the last check
+    would need, how many are cached, the model calls, an estimate of their cost and time, and
+    whether the check model is measured. None when checks are off (unless `force`)."""
     from texclaim.deps import verify as dverify
     from texclaim.deps.explain import estimate_cost
 
     dep = settings.dependencies
-    if dep.verify == "off" or dep.detect == "off":
+    if not force and (dep.verify == "off" or dep.detect == "off"):
         return None
     model = verify_model(settings)
     plan = dverify.check_plan(dep.verify_checks, model, dep.verify_models)
     sents = dd.sentences(conn)
     todo = dverify.candidates(dd.load(conn), _human_pairs(folder))
     items = dverify.make_items([ln.pair for ln in todo], sents)
-    per_model: dict[str, int] = {}
+    # requests are batched per (framing, model), as `verify.run_checks` asks them
+    per_check: dict[tuple[str, str], int] = {}
     cached = 0
     for it in items:
         for framing, m in plan:
@@ -182,14 +206,73 @@ def check_estimate(conn: sqlite3.Connection, folder: Path | None, settings: Sett
             if hit:
                 cached += 1
             else:
-                per_model[m] = per_model.get(m, 0) + 1
+                per_check[(framing, m)] = per_check.get((framing, m), 0) + 1
     batch = max(1, dep.verify_batch)
-    calls = sum((n + batch - 1) // batch for m, n in per_model.items() if m and m != "demo")
-    tokens = calls * 900 + sum(per_model.values()) * 350
+    calls = sum((n + batch - 1) // batch for (_f, m), n in per_check.items() if m and m != "demo")
+    tokens = calls * 900 + sum(per_check.values()) * 350
     usd, billing = estimate_cost(model, tokens, calls)
+    rounds = (calls + max(1, settings.budget.concurrency) - 1) // max(
+        1, settings.budget.concurrency
+    )
+    minutes = max(1, -(-rounds * SECONDS_PER_REQUEST // 60)) if calls else 0
+    agent = None
+    if model and model.startswith("cli:"):
+        name = model[4:].split("/", 1)[0]
+        agent = AGENT_NAMES.get(name, name)
     return {"links": len(items), "checks": len(items) * len(plan), "cached": cached,
             "calls": calls, "input_tokens": tokens, "cost_usd": usd, "billing": billing,
-            "model": model, "usable": bool(model) and model != "demo"}  # fmt: skip
+            "model": model, "usable": bool(model) and model != "demo", "minutes": minutes,
+            "agent": agent, "measured": measured(settings)}  # fmt: skip
+
+
+def with_checks(settings: Settings, model: str | None = None,
+                checks: int | None = None) -> Settings:  # fmt: skip
+    """The settings with another check model or number of checks per link."""
+    upd: dict = {}
+    if model:
+        upd["verify_model"] = model
+    if checks is not None:
+        if not 1 <= checks <= 3:
+            raise ConfigError("checks must be 1, 2 or 3")
+        upd["verify_checks"] = checks
+    if not upd:
+        return settings
+    dep = settings.dependencies.model_copy(update=upd)
+    return settings.model_copy(update={"dependencies": dep})
+
+
+def usable_check_model(settings: Settings) -> str:
+    """The model of the link checks; ConfigError when there is none or it is the demo."""
+    m = verify_model(settings)
+    if not m:
+        raise ConfigError("no model configured to check links; set TEXCLAIM_MODEL or "
+                          "dependencies.verify_model")  # fmt: skip
+    if m == "demo" and not settings.dependencies.verify_models:
+        raise ConfigError("the demo model cannot check links; choose a real model")
+    return m
+
+
+def links_estimate(folder: Path, settings: Settings) -> dict:
+    """What "Check links" would do now: links, requests, cost and time (no model calls)."""
+    from texclaim import paths
+    from texclaim.db.state_store import open_db
+    from texclaim.sources.global_cache import GlobalCache
+
+    if not paths.paper_db_path(folder).exists():
+        raise ConfigError(f"no state in {folder}; run `texclaim check` first")
+    conn = open_db(folder)
+    cache = GlobalCache(paths.global_cache_dir(None))
+    try:
+        est = check_estimate(conn, folder, settings, cache, force=True) or {}
+    finally:
+        cache.close()
+        conn.close()
+    try:
+        usable_check_model(settings)
+        est["usable"] = True
+    except ConfigError:
+        est["usable"] = False
+    return est
 
 
 def detect(
@@ -200,11 +283,14 @@ def detect(
     verify: bool = False,
     model: str | None = None,
     checks: int | None = None,
+    on_batch=None,
+    stop=None,
 ) -> dict:
-    """`texclaim links detect` / `links verify`: recompute the links of the last check, check
-    them blind (`dependencies.verify`; `verify=True` runs the checks even when it is off) and
-    rebuild the reports. With `llm`, also ask the model for links. Without a usable model the
-    checks use only cached answers (`verify=True` then fails instead)."""
+    """`texclaim links detect` / `links verify` / "Check links": recompute the links of the last
+    check, check them blind (`dependencies.verify`; `verify=True` runs the checks even when it is
+    off) and rebuild the reports. With `llm`, also ask the model for links. Without a usable
+    model the checks use only cached answers (`verify=True` then fails instead). `on_batch(done,
+    total)` reports each request; `stop` ends the checks early (the rest stay suggested)."""
     from texclaim import paths
     from texclaim.config import load_settings
     from texclaim.db.state_store import open_db
@@ -213,26 +299,11 @@ def detect(
 
     if not paths.paper_db_path(folder).exists():
         raise ConfigError(f"no state in {folder}; run `texclaim check` first")
-    settings = settings or load_settings(folder)
-    upd = {}
-    if model:
-        upd["verify_model"] = model
-    if checks is not None:
-        if not 1 <= checks <= 3:
-            raise ConfigError("checks must be 1, 2 or 3")
-        upd["verify_checks"] = checks
-    if upd:
-        dep = settings.dependencies.model_copy(update=upd)
-        settings = settings.model_copy(update={"dependencies": dep})
+    settings = with_checks(settings or load_settings(folder), model, checks)
     dep = settings.dependencies
     want_verify = verify or dep.verify == "model"
     if verify:
-        m = verify_model(settings)
-        if not m:
-            raise ConfigError("no model configured to check links; set TEXCLAIM_MODEL or "
-                              "dependencies.verify_model")  # fmt: skip
-        if m == "demo" and not dep.verify_models:
-            raise ConfigError("the demo model cannot check links; choose a real model")
+        usable_check_model(settings)
     verifier = None
     if (llm or dep.detect == "llm" or want_verify) and settings.model:
         from texclaim.check import make_verifier
@@ -248,7 +319,8 @@ def detect(
         stats = refresh(conn, folder, settings, verifier=verifier, cache=cache,
                         llm=True if llm else None, force_verify=verify,
                         allow_calls=bool(llm or want_verify),
-                        max_usd=settings.budget.max_llm_usd_per_run)  # fmt: skip
+                        max_usd=settings.budget.max_llm_usd_per_run,
+                        on_batch=on_batch, stop=stop)  # fmt: skip
     finally:
         cache.close()
         conn.close()
@@ -313,8 +385,10 @@ def edit(
     note: str = "",
 ) -> dict:
     """Add, confirm (optionally with another kind or group), reject or clear (forget your edit)
-    the link `dependent <- premise`. Selectors as for verdicts (K-..., L88, file.tex:88).
-    Returns {link, previous, warning} for Undo."""
+    the link `dependent <- premise`; `kind` changes only the kind of an automatic link (a
+    suggested link stays suggested); `reverse` rejects the link and adds `premise <- dependent`
+    (for links the checks say run the other way). Selectors as for verdicts (K-..., L88,
+    file.tex:88). Returns {link, previous, previous_all, warning} for Undo."""
     from texclaim.reporting.write import rebuild_reports
 
     if action not in ACTIONS:
@@ -337,7 +411,44 @@ def edit(
     if current and current.get("carried"):  # written under the new keys from now on
         changes.append((current["carried"]["from"], None))
     warning = None
-    if action == "clear":
+    by = store.reviewer()
+    now = datetime.now(UTC).isoformat(timespec="seconds")
+    if action == "kind":
+        if kind is None:
+            raise LinkError("give the new kind")
+        if current is None or current["origin"] == "human":
+            raise LinkError(f"no automatic link {d.key} <- {p.key}; use confirm to change yours")
+        rec = {"dependent": d.key, "premise": p.key, "status": "kind", "origin": "kind",
+               "kind": kind, "ends": {"dependent": endpoint(d), "premise": endpoint(p)},
+               "at": now}  # fmt: skip
+        if group and kind == "derives":
+            rec["group"] = str(group)[:40]
+        if by:
+            rec["by"] = by
+        changes.append((pair, rec))
+    elif action == "reverse":
+        if current is None:
+            raise LinkError(f"no link {d.key} <- {p.key} to reverse")
+        items = [c for c in ((current.get("checks") or {}).get("items") or []) if c]
+        kinds = [c["kind"] for c in items if c.get("direction") == "reverse" and c.get("kind")]
+        from texclaim.deps.verify import weakest
+
+        new_kind = kind or (weakest(kinds) if kinds else current.get("kind")) or "derives"
+        if new_kind not in dd.KINDS:
+            new_kind = "derives"
+        ends_dp = {"dependent": endpoint(d), "premise": endpoint(p)}
+        ends_pd = {"dependent": endpoint(p), "premise": endpoint(d)}
+        rej = {"dependent": d.key, "premise": p.key, "status": "rejected", "origin": "confirmed",
+               "kind": current.get("kind"), "ends": ends_dp, "at": now,
+               "note": "reversed"}  # fmt: skip
+        add = {"dependent": p.key, "premise": d.key, "status": "active", "origin": "added",
+               "kind": new_kind, "ends": ends_pd, "at": now}  # fmt: skip
+        if by:
+            rej["by"] = add["by"] = by
+        if closes_cycle([x for x in links if x["id"] != pair], p.key, d.key):
+            warning = "this link closes a cycle of dependencies"
+        changes += [(pair, rej), (store.pair(p.key, d.key), add)]
+    elif action == "clear":
         changes.append((pair, None))
     else:
         rec = {
@@ -359,11 +470,14 @@ def edit(
             rec["kind"] = current.get("kind")
         if note.strip():
             rec["note"] = note.strip()[:2000]
-        by = store.reviewer()
         if by:
             rec["by"] = by
         changes.append((pair, rec))
     prev = store.apply_link_change(folder, changes, action=f"link-{action}")
     rep = rebuild_reports(folder)
-    link = next((x for x in (rep or {}).get("links", []) if x["id"] == pair), None)
-    return {"link": link, "previous": prev[-1], "warning": warning, "target": pair}
+    target = changes[-1][0]
+    link = next((x for x in (rep or {}).get("links", []) if x["id"] == target), None)
+    previous = prev[-1] if action != "reverse" else prev[-2]
+    return {"link": link, "previous": previous, "warning": warning, "target": target,
+            "previous_all": [{"target": k, "previous": v}
+                             for (k, _r), v in zip(changes, prev, strict=True)]}  # fmt: skip

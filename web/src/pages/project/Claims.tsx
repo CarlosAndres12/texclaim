@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ListChecks, RotateCw, Search, SearchX } from "lucide-react";
+import { Link2, ListChecks, Loader2, RotateCw, Search, SearchX, Square } from "lucide-react";
 import { api, CLAIM_KINDS, type ClaimKind, type ClaimRow, type Placement, type Project, type RecheckEstimate } from "@/lib/api";
 import { cn, VERDICT_COLOR } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
@@ -44,6 +44,77 @@ function RecheckOffer({ pid }: { pid: string }) {
         <RotateCw />{t("cascade.offerAction", { count: data.count, cost: costText(data, t) })}
       </Button>
     </Card>
+  );
+}
+
+/** "Check links": the blind link checks as a background job, with the estimate shown first
+ * (PLAN_LINKS C9). Disabled while another run is going. */
+function CheckLinks({ project }: { project: Project }) {
+  const { t } = useTranslation();
+  const run = useRun();
+  const [open, setOpen] = React.useState(false);
+  const [mine, setMine] = React.useState(false);
+  const est = useQuery({ queryKey: ["links-estimate", project.id], queryFn: () => api.linksEstimate(project.id), enabled: open, retry: false, staleTime: 0 });
+  const startEv = run.events.find((e) => e.type === "start");
+  const linksJob = startEv?.kind === "links";
+  React.useEffect(() => { if (!run.running) setMine(false); }, [run.running]);
+  const busy = run.running && (linksJob || mine);
+  const otherRun = run.running && !busy;
+  const start = useMutation({
+    mutationFn: () => api.checkLinks(project.id),
+    onSuccess: () => { setOpen(false); setMine(true); run.follow(); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const batches = run.events.filter((e) => e.type === "batch");
+  const last = batches[batches.length - 1];
+  const done = linksJob && !run.running ? run.events.find((e) => e.type === "done") : undefined;
+  const e = est.data;
+  const cost = e && (e.billing === "subscription" ? (e.agent ? t("checkLinks.billedTo", { agent: e.agent }) : t("cascade.cost.subscription"))
+    : e.billing === "local" || e.billing === "demo" || !e.calls ? t("cascade.cost.free")
+    : e.cost_usd == null ? t("cascade.cost.unknown") : t("cascade.cost.usd", { usd: e.cost_usd < 0.01 ? "<0.01" : e.cost_usd.toFixed(2) }));
+  return (
+    <div className="flex flex-col items-end gap-1.5" data-testid="check-links-box">
+      {busy ? (
+        <div className="flex items-center gap-2 text-xs" data-testid="check-links-progress" aria-live="polite">
+          <Loader2 className="size-3.5 animate-spin text-primary" />
+          <span className="tabular-nums">{last && Number(last.total) ? t("checkLinks.progress", { done: last.done, total: last.total }) : t("checkLinks.starting")}</span>
+          <Button variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={run.cancel} data-testid="check-links-stop"><Square className="size-3" />{t("run.cancel")}</Button>
+        </div>
+      ) : (
+        <Button variant="outline" size="sm" disabled={otherRun || start.isPending} onClick={() => setOpen((v) => !v)} aria-expanded={open}
+          title={otherRun ? t(startEv?.recheck ? "checkLinks.waitingRecheck" : "checkLinks.waitingRun") : undefined} data-testid="check-links">
+          <Link2 />{otherRun ? t(startEv?.recheck ? "checkLinks.waitingRecheck" : "checkLinks.waitingRun") : t("checkLinks.button")}
+        </Button>
+      )}
+      {open && !busy && (
+        <Card className="w-full max-w-md space-y-2 p-3 text-xs md:w-96" data-testid="check-links-estimate" data-calls={e?.calls ?? ""}>
+          {est.isLoading && <Skeleton className="h-8" />}
+          {est.error && <p className="text-destructive">{(est.error as Error).message}</p>}
+          {e && !e.usable && (
+            <p data-testid="check-links-no-model">{t("checkLinks.noModel")} <Link className="underline" to={`/projects/${project.id}/settings`}>{t("project.settings")}</Link></p>
+          )}
+          {e && e.usable && (
+            <>
+              <p className="text-ink-2">{e.calls
+                ? t("checkLinks.estimate", { count: e.links, requests: t("checkLinks.requests", { count: e.calls }), minutes: e.minutes, cost })
+                : t("checkLinks.allCached", { count: e.links })}</p>
+              {!e.measured && <p className="text-muted-foreground" data-testid="check-links-unmeasured">{t("checkLinks.unmeasured", { model: e.model })}</p>}
+              <div className="flex justify-end gap-2">
+                <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>{t("app.cancel")}</Button>
+                <Button size="sm" disabled={start.isPending || run.running} onClick={() => start.mutate()} data-testid="check-links-start">{t("checkLinks.start")}</Button>
+              </div>
+            </>
+          )}
+        </Card>
+      )}
+      {done && !open && (
+        <p className="text-right text-xs text-ink-2" data-testid="check-links-outcome" data-calls={String(done.calls ?? 0)}>
+          {done.status === "interrupted" ? t("checkLinks.stopped") + " " : ""}
+          {t("checkLinks.outcome", { verified: done.verified ?? 0, unsure: done.unsure ?? 0, rejected: done.not_confirmed ?? 0, requests: t("checkLinks.requests", { count: Number(done.calls ?? 0) }) })}
+          {Number(done.unmeasured ?? 0) > 0 && <span className="block text-muted-foreground">{t("checkLinks.outcomeUnmeasured", { count: Number(done.unmeasured) })}</span>}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -233,7 +304,10 @@ export default function ClaimsTab({ project }: { project: Project }) {
             <Input placeholder={t("claims.search")} value={query} onChange={(e) => setQuery(e.target.value)} className="pl-9" aria-label={t("claims.search")} data-testid="claims-search" />
           </div>
         </div>
-        <p className="border-b px-4 py-2 text-xs text-muted-foreground">{t("claims.hint")}</p>
+        <div className="flex flex-col gap-2 border-b px-4 py-2 md:flex-row md:items-start md:justify-between">
+          <p className="pt-1 text-xs text-muted-foreground">{t("claims.hint")}</p>
+          <CheckLinks project={project} />
+        </div>
         <ul className="divide-y" data-testid="claims-list">
           {list.length === 0 && <li className="flex flex-col items-center gap-2 p-8 text-center text-sm text-muted-foreground"><SearchX className="size-6" />{t("findings.empty")}</li>}
           {list.map((c) => {

@@ -187,6 +187,10 @@ def _refresh_links(
             f"{v['checks']} independent check(s), {v['rejected']} rejected, {v['unsure']} left "
             f"as suggestions; {v['calls']} model call(s), {v['cached']} cached"
         )
+        if v.get("unmeasured"):
+            notices.append(f"link checks: {v['unmeasured']} verified link(s) stay suggested "
+                           f"because {v['model']} is not on the measured list; confirm them "
+                           "to apply")  # fmt: skip
         if v["budget_exhausted"]:
             notices.append("link checks stopped at the maximum cost; the rest stay suggested")
     elif stats.get("model_calls"):
