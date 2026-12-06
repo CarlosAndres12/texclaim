@@ -40,3 +40,19 @@ removed; the page title becomes the YAML `title`.
    text before the first section, and the last section whose title contains conclu, discussion,
    summary, outlook or "key" (if any); then the other sections in order, skipping any section that
    would take the total over 6,000 words, until none fits. Kept sections are not shortened.
+
+## Amendment 1 (2026-12-06, after the first fetch, before any labelling)
+
+The first fetch exposed two defects, fixed mechanically for every HTML document; the two arXiv
+picks are unchanged.
+
+1. *Statistics Explained* pages whose title begins with "Test", "Draft" or "Sandbox", or that
+   contains "/" (sub-pages), are editors' drafts and are skipped (the first pick was a page
+   titled "Test SDG E2").
+2. HTML conversion: the main content element is `id="page-document"` if present, else `<main>`,
+   else `<article>`; pandoc's output format also drops `header_attributes` and
+   `link_attributes`, and empty links `[](...)` are removed. A heading (any level) titled
+   Footnotes, Notes, References, Related content, Other articles, Explore further or See also
+   ends the document: it and everything after it are dropped.
+3. Trimming step 2: when the top heading level used has a single heading (the page title),
+   sections are taken at the next level (the first EEA pick lost all its text to this).

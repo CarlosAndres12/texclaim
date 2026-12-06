@@ -219,6 +219,8 @@ def trim_markdown(md: str) -> tuple[str, dict]:
         return md, {"words_before": _words(md), "words_after": _words(md), "sections": 0,
                     "sections_kept": 0, "sections_dropped_by_title": 0}  # fmt: skip
     top = min(levels)
+    if levels.count(top) == 1 and any(v > top for v in levels):  # Amendment 1.3: a page title
+        top = min(v for v in levels if v > top)
     rx = re.compile("^#{" + str(top) + r"}\s+(.*)$")
     head, sections, cur = [], [], None
     for ln in lines:
@@ -245,15 +247,54 @@ _STRIP = re.compile(r"<(script|style|nav|footer|header|form|button|svg|noscript|
                     re.S | re.I)  # fmt: skip
 
 
+def element_by_id(html: str, eid: str) -> str | None:
+    """The element with this id, matched by counting nested tags of the same name."""
+    m = re.search(r"<([a-zA-Z][\w-]*)\b[^>]*\bid=\"" + re.escape(eid) + r"\"[^>]*>", html)
+    if not m:
+        return None
+    tag = m.group(1)
+    rx = re.compile(r"<(/?)" + tag + r"\b[^>]*>", re.I)
+    depth = 0
+    for t in rx.finditer(html, m.start()):
+        depth += -1 if t.group(1) else 1
+        if depth == 0:
+            return html[m.start() : t.end()]
+    return html[m.start() :]
+
+
 def html_to_markdown(html: str, title: str) -> str:
     html = _STRIP.sub("", html)
     html = re.sub(r"<img\b[^>]*>", "", html, flags=re.I)
-    fmt = "markdown-raw_html-native_divs-native_spans-fenced_divs-bracketed_spans"
+    fmt = (
+        "markdown-raw_html-native_divs-native_spans-fenced_divs-bracketed_spans"
+        "-header_attributes-link_attributes"
+    )  # Amendment 1.2
     p = subprocess.run(["pandoc", "-f", "html", "-t", fmt, "--wrap=none"], input=html,
                        capture_output=True, text=True, check=True)  # fmt: skip
     md = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", p.stdout)
+    md = re.sub(r"(?<!!)\[\]\([^)]*\)", "", md)
+    end = re.search(
+        r"^#+\s*(footnotes|notes|references|related content|other articles|"
+        r"explore further|see also)\s*$",
+        md,
+        re.I | re.M,
+    )
+    if end:
+        md = md[: end.start()]
     t = title.replace('"', "'")
     return f'---\ntitle: "{t}"\n---\n\n{md}'
+
+
+def _recent_changes(api: str, q: str):
+    """recentchanges entries, newest first, following the API's continuation."""
+    cont = ""
+    for _page in range(20):
+        d = json.loads(get(f"{api}?{q}{cont}", pause=1))
+        yield from d["query"]["recentchanges"]
+        nxt = (d.get("continue") or {}).get("rccontinue")
+        if not nxt:
+            return
+        cont = "&" + urllib.parse.urlencode({"rccontinue": nxt})
 
 
 def pick_eurostat() -> dict | None:
@@ -262,14 +303,15 @@ def pick_eurostat() -> dict | None:
                                 "rcstart": "2026-12-01T00:00:00Z", "rcdir": "older",
                                 "rclimit": 100, "rctype": "edit|new",
                                 "format": "json"})  # fmt: skip
-    changes = json.loads(get(f"{api}?{q}", pause=1))["query"]["recentchanges"]
     seen = []
-    for ch in changes:
+    for ch in _recent_changes(api, q):
         if ch["title"] in seen:
             continue
         seen.append(ch["title"])
         if len(seen) > MAX_CANDIDATES:
             break
+        if re.match(r"(test|draft|sandbox)\b", ch["title"], re.I) or "/" in ch["title"]:
+            continue  # Amendment 1.1: editors' drafts
         pq = urllib.parse.urlencode({"action": "parse", "page": ch["title"], "prop": "text|revid",
                                      "format": "json", "formatversion": 2})  # fmt: skip
         d = json.loads(get(f"{api}?{pq}", pause=1)).get("parse") or {}
@@ -299,14 +341,17 @@ def pick_eea() -> dict | None:
         path = urllib.parse.urlparse(link).path
         url = f"https://www.eea.europa.eu{path}"
         html = get(url).decode("utf-8", "replace")
-        m = re.search(r"<main\b.*?</main>", html, re.S | re.I) or \
-            re.search(r"<article\b.*?</article>", html, re.S | re.I)  # fmt: skip
-        if not m:
+        main = element_by_id(html, "page-document")
+        if main is None:
+            m = re.search(r"<main\b.*?</main>", html, re.S | re.I) or \
+                re.search(r"<article\b.*?</article>", html, re.S | re.I)  # fmt: skip
+            main = m.group(0) if m else None
+        if not main:
             continue
         return {
             "title": it.findtext("title") or "",
             "url": url,
-            "html": m.group(0),
+            "html": main,
             "published": it.findtext("pubDate"),
             "licence": "CC BY 4.0 (EEA legal notice)",
         }
