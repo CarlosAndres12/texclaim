@@ -25,7 +25,7 @@ config_app = typer.Typer(
     help="Keys, default model and other global settings (the .env file).", no_args_is_help=True
 )
 links_app = typer.Typer(
-    help="Dependency links between claims: list, add, confirm, reject, detect.",
+    help="Dependency links between claims: list, add, confirm, reject, detect, verify.",
     no_args_is_help=True,
 )
 app.add_typer(config_app, name="config")
@@ -895,14 +895,47 @@ def reanchor(
 _KIND = {"repeats": "=", "restates": "~", "derives": "<", "basis": "?"}
 
 
+CHECK_OUTCOME = {
+    "verified": "checked by {n} independent checks: they agree",
+    "rejected": "rejected by the checks ({n} independent checks: no link)",
+    "reversed": "the {n} independent checks say it runs the other way",
+    "split": "the {n} independent checks disagree",
+    "incomplete": "not checked yet",
+}
+DIRECTION = {"forward": "rests on it", "reverse": "the other way round", "none": "no link"}
+
+
+def check_lines(checks: dict | None) -> list[str]:
+    """The blind link checks of a link, for `links list`."""
+    if not checks:
+        return []
+    items = checks.get("items") or []
+    n = len(items)
+    out = [CHECK_OUTCOME.get(checks.get("outcome"), checks.get("outcome") or "").format(n=n)]
+    for i, c in enumerate(items, start=1):
+        if c is None:
+            out.append(f"  check {i}: no answer")
+            continue
+        kind = f", {c['kind']}" if c.get("kind") else ""
+        out.append(
+            f"  check {i} ({c.get('model')}, {c.get('framing')}): "
+            f"{DIRECTION.get(c['direction'], c['direction'])}{kind} - {c.get('reason')}"
+        )
+    return out
+
+
 def _link_line(x: dict) -> str:
     d, p = x["dependent_at"], x["premise_at"]
     st = {"active": "active", "suggested": "suggested", "rejected": "REJECTED"}[x["status"]]
+    if x["status"] == "rejected" and x["origin"] != "human":
+        st = "REJECTED BY THE CHECKS"
     who = "you" if x["origin"] == "human" else x["method"]
     group = f" group {x['group']}" if x.get("group") else ""
+    checks = "".join(f"\n    {ln}" for ln in check_lines(x.get("checks")))
     return (
         f"{d.get('file')}:{d.get('line')} <- {p.get('file')}:{p.get('line')}  {x['kind']}"
         f"{group}  {st} ({who})\n    {d.get('text', '')[:80]}\n  <- {p.get('text', '')[:80]}"
+        f"{checks}"
     )
 
 
@@ -931,7 +964,8 @@ def links_list(
         str | None, typer.Option("--claim", help="Only links of this claim (K-..., L88).")
     ] = None,
     status: Annotated[
-        str | None, typer.Option("--status", help="active, suggested or rejected.")
+        str | None,
+        typer.Option("--status", help="active, suggested or rejected (by you or by the checks)."),
     ] = None,
     as_json: Annotated[bool, typer.Option("--json")] = False,
 ) -> None:
@@ -1026,8 +1060,9 @@ def links_detect(
         ),  # fmt: skip
     ] = False,
 ) -> None:
-    """Recompute the automatic links from the last check (free unless --llm) and rewrite the
-    reports. Your added, confirmed and rejected links are kept."""
+    """Recompute the automatic links from the last check and rewrite the reports. The links are
+    checked blind when `dependencies.verify` is model (uncached checks call the model); --llm
+    also asks the model for links. Your added, confirmed and rejected links are kept."""
     from texclaim.config import ConfigError
     from texclaim.deps import service as ls
 
@@ -1035,8 +1070,44 @@ def links_detect(
         st = ls.detect(folder.resolve(), llm=llm)
     except ConfigError as e:
         raise _fail(str(e)) from e
+    _links_summary(st)
+
+
+def _links_summary(st: dict) -> None:
     calls = f", {st['model_calls']} model call(s)" if st["model_calls"] else ""
-    typer.echo(f"{st['links']} links: {st['active']} active, {st['suggested']} suggested{calls}")
+    rejected = f", {st['rejected']} rejected by the checks" if st.get("rejected") else ""
+    typer.echo(f"{st['links']} links: {st['active']} active, {st['suggested']} suggested"
+               f"{rejected}{calls}")  # fmt: skip
+    v = st.get("verify")
+    if v and v["links"]:
+        typer.echo(f"link checks ({v['checks']} per link, {v['model']}): {v['verified']} verified, "
+                   f"{v['rejected']} rejected, {v['unsure']} left as suggestions; "
+                   f"{v['calls']} model call(s), {v['cached']} cached")  # fmt: skip
+        if v["budget_exhausted"]:
+            typer.echo("stopped at the maximum cost; the rest stay suggested", err=True)
+
+
+@links_app.command("verify")
+def links_verify(
+    folder: FolderArg = Path("."),
+    model: Annotated[
+        str | None, typer.Option("--model", help="Model for the checks (default: the main one).")
+    ] = None,
+    checks: Annotated[
+        int | None, typer.Option("--checks", min=1, max=3, help="Independent checks per link.")
+    ] = None,
+) -> None:
+    """Check the automatic links of the last check blind (calls the model; answers are cached,
+    so unchanged links cost nothing). Verified links cascade; links every check rejects are
+    shown as rejected by the checks; the rest stay suggested."""
+    from texclaim.config import ConfigError
+    from texclaim.deps import service as ls
+
+    try:
+        st = ls.detect(folder.resolve(), verify=True, model=model, checks=checks)
+    except ConfigError as e:
+        raise _fail(str(e)) from e
+    _links_summary(st)
 
 
 # ---- clean --------------------------------------------------------------------------------

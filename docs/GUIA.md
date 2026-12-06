@@ -126,22 +126,37 @@ llega. Luego:
 Una conclusión suele apoyarse en un resultado, y una oración del resumen a menudo repite una del
 cuerpo. texclaim registra estos vínculos en tres tipos: **repite** (la misma afirmación),
 **reformula** (el mismo hecho con otras palabras o cifras) y **se deduce de** (se sigue de ella;
-las premisas del mismo *grupo* son alternativas y basta una). Los vínculos se buscan en cada
-verificación sin llamadas extra al modelo:
+las premisas del mismo *grupo* son alternativas y basta una). Los vínculos se proponen en cada
+verificación a partir de:
 
-- oraciones repetidas palabra por palabra (activos);
-- las citas de su propio texto que usaron las verificaciones internas (activos si el modelo es uno
-  cuya exactitud medida es del 85 % o más, como `cli:claude`, Claude Haiku o Codex; sugeridos si
-  no);
-- palabras como "por lo tanto", "therefore", "Tabla 2", un `\ref` o la misma cifra con su unidad
-  (siempre sugeridos).
+- oraciones repetidas palabra por palabra;
+- las citas de su propio texto que usaron las verificaciones internas;
+- palabras como "por lo tanto", "therefore", "Tabla 2", un `\ref` o la misma cifra con su unidad;
+- opcionalmente, el modelo (*Vínculos de dependencia* en **Avanzado**: una llamada por cada ocho
+  afirmaciones, guardada en caché).
 
-En **Avanzado**, *Vínculos de dependencia* también puede preguntar al modelo (una llamada por cada
-ocho afirmaciones, guardada en caché) o desactivar la búsqueda. Los vínculos sugeridos (con borde
-discontinuo) no hacen nada hasta que usted los confirma. En el panel puede confirmarlos,
-rechazarlos, cambiar su tipo o añadir uno eligiendo la afirmación en la que se apoya. Un vínculo
-rechazado no se vuelve a sugerir. Sus vínculos se guardan en `.texclaim/verdicts.json` y siguen a
-una oración reescrita igual que los veredictos.
+**Comprobación de vínculos.** Un vínculo propuesto solo transmite veredictos después de que el
+modelo lo haya comprobado *a ciegas* dos veces: cada comprobación ve solo las dos oraciones (con
+los títulos de sus secciones y la oración anterior y la siguiente de cada una), no cómo se
+encontró el vínculo; la segunda las ve en el orden inverso y con otra formulación de la pregunta.
+Si ambas dicen que la misma oración se apoya en la otra, el vínculo queda **activo** y el panel
+dice *comprobado por 2 comprobaciones independientes* (pulse para ver el motivo de cada una). Su
+tipo es el más débil de las dos respuestas, de modo que una oración solo se trata como copia exacta
+si ambas lo dicen. Si ninguna encuentra vínculo, queda *rechazado por las comprobaciones*: se
+muestra tras el botón de rechazados y usted aún puede confirmarlo. En cualquier otro caso queda
+sugerido. Las respuestas se guardan en caché, así que un vínculo que no cambia no cuesta nada la
+vez siguiente; `--dry-run` cuenta las comprobaciones que haría falta hacer y se pagan dentro del
+costo máximo de la verificación. Con la demo o sin modelo no se comprueba nada y los vínculos
+automáticos quedan sugeridos. *Comprobación de vínculos* y *Comprobaciones por vínculo* (1–3)
+están en **Avanzado**; con la comprobación desactivada deciden los detectores como antes (las
+oraciones repetidas y las citas de modelos cuya exactitud se midió son activas). La evaluación
+que justifica el valor predeterminado está en `evals/deps/RESULTS.md`.
+
+Los vínculos sugeridos (con borde discontinuo) no hacen nada hasta que usted los confirma. En el
+panel puede confirmarlos, rechazarlos, cambiar su tipo o añadir uno eligiendo la afirmación en la
+que se apoya. Un vínculo que usted rechaza no se vuelve a sugerir, digan lo que digan las
+comprobaciones. Sus vínculos se guardan en `.texclaim/verdicts.json` y siguen a una oración
+reescrita igual que los veredictos.
 
 ### Cuando una premisa es incorrecta
 
@@ -202,6 +217,7 @@ texclaim reanchor K-anterior confirm|attach|delete ARTICULO [--to K-nueva]
 texclaim links list ARTICULO [--claim L88] [--status active|suggested|rejected] [--json]
 texclaim links add|confirm|reject|clear DEPENDIENTE PREMISA ARTICULO [--kind derives|restates|repeats] [--group A]
 texclaim links detect ARTICULO [--llm]
+texclaim links verify ARTICULO [--model MODELO] [--checks 2]
 texclaim cascade explain L90 ARTICULO [--json]               # por qué una afirmación tiene su veredicto
 texclaim cascade preview L52 false ARTICULO                  # qué cambiaría (no se guarda nada)
 texclaim kind L52 assumption ARTICULO                        # fact, result, assumption, definition, opinion, forecast, obligation, procedure, clear

@@ -50,7 +50,14 @@ LABELS: dict[str, dict] = {
         "deps": "Dependencies",
         "deps_intro": "{a} active and {s} suggested links between statements ({r} rejected). "
         "Active links pass a failed statement on to the statements that rest on it; suggested "
-        "links are not used until you confirm them (`texclaim links confirm`).",
+        "links are not used until you confirm them (`texclaim links confirm`). Automatic links "
+        "are active only when independent blind checks by a model agree.",
+        "link_checks": {"verified": "checked by {n} independent checks",
+                        "split": "the {n} independent checks disagree",
+                        "reversed": "the {n} independent checks say it runs the other way",
+                        "incomplete": "not checked yet"},
+        "rejected_by_checks": "Rejected by the checks ({n}); `texclaim links confirm` keeps "
+        "one anyway:",
         "relies_on": "relies on",
         "kinds": {"repeats": "repeats", "restates": "restates", "derives": "derives from",
                   "basis": "is checked against"},
@@ -116,7 +123,15 @@ LABELS: dict[str, dict] = {
         "deps": "Dependencias",
         "deps_intro": "{a} vínculos activos y {s} sugeridos entre afirmaciones ({r} rechazados). "
         "Los activos transmiten una afirmación fallida a las que se apoyan en ella; los "
-        "sugeridos no se usan hasta que usted los confirme (`texclaim links confirm`).",
+        "sugeridos no se usan hasta que usted los confirme (`texclaim links confirm`). Un "
+        "vínculo automático solo es activo cuando lo confirman comprobaciones ciegas e "
+        "independientes de un modelo.",
+        "link_checks": {"verified": "comprobado por {n} comprobaciones independientes",
+                        "split": "las {n} comprobaciones independientes no coinciden",
+                        "reversed": "las {n} comprobaciones independientes lo ven al revés",
+                        "incomplete": "aún sin comprobar"},
+        "rejected_by_checks": "Rechazados por las comprobaciones ({n}); `texclaim links confirm` "
+        "conserva uno de todos modos:",
         "relies_on": "se apoya en",
         "kinds": {"repeats": "repite", "restates": "reformula", "derives": "se deduce de",
                   "basis": "se contrasta con"},
@@ -430,13 +445,24 @@ def _dependency_section(rep: dict, L: dict) -> list[str]:
         for x in items:
             p = x["premise_at"]
             method = "human" if x["origin"] == "human" else x["method"]
-            how = " · ".join([L["kinds"].get(x["kind"], x["kind"]),
-                              L["link_status"].get(x["status"], x["status"]),
-                              L["methods"].get(method, method)])  # fmt: skip
-            lines.append(f"  - {L['relies_on']} `{p.get('file')}:{p.get('line')}` ({how}): "
-                         f"{esc(p.get('text', '')[:140])}")  # fmt: skip
+            parts = [L["kinds"].get(x["kind"], x["kind"]),
+                     L["link_status"].get(x["status"], x["status"]),
+                     L["methods"].get(method, method)]  # fmt: skip
+            ch = x.get("checks") or {}
+            if ch.get("outcome") in L["link_checks"]:
+                parts.append(L["link_checks"][ch["outcome"]].format(n=len(ch.get("items") or [])))
+            lines.append(f"  - {L['relies_on']} `{p.get('file')}:{p.get('line')}` "
+                         f"({' · '.join(parts)}): {esc(p.get('text', '')[:140])}")  # fmt: skip
     for c in removed:
         lines.append(f"- `{c['file']}:{c['line']}` `{c['key']}`: {L['premise_removed']}")
+    by_checks = [x for x in rep.get("links") or []
+                 if x["status"] == "rejected" and x["origin"] != "human"]  # fmt: skip
+    if by_checks:
+        lines += ["", L["rejected_by_checks"].format(n=len(by_checks))]
+        for x in by_checks:
+            d, p = x["dependent_at"], x["premise_at"]
+            lines.append(f"- `{d.get('file')}:{d.get('line')}` {L['relies_on']} "
+                         f"`{p.get('file')}:{p.get('line')}`?")  # fmt: skip
     lines.append("")
     return lines
 

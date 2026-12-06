@@ -534,6 +534,7 @@ def test_links_api(client):
     amb = {"dependent": "L7", "premise": res["key"]}
     assert client.put(url, json={"action": "add", **amb}).status_code == 409
     assert client.put(url, json={"action": "fly", **pair}).status_code == 422
+    _wait(client, pid)  # the edits may start an automatic re-check (cascade.recheck = auto)
     st = client.post(f"/api/projects/{pid}/links/detect", json={})
     assert st.status_code == 200 and st.json()["model_calls"] == 0
     rep = client.get(f"/api/projects/{pid}/report").json()

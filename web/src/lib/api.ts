@@ -36,6 +36,8 @@ export interface GlobalConfig {
     screening: string;
     links_detect: string;
     evidence_links: string;
+    links_verify?: string;
+    links_verify_checks?: number;
   };
 }
 
@@ -85,6 +87,9 @@ export interface WebSettings {
   screening?: string | null;
   links_detect?: string | null;
   evidence_links?: string | null;
+  links_verify?: string | null;
+  links_verify_model?: string | null;
+  links_verify_checks?: number | null;
   cascade_recheck?: "ask" | "auto" | "never" | null;
   watch?: boolean;
 }
@@ -294,6 +299,23 @@ export interface WatchStatus {
 export type LinkKind = "repeats" | "restates" | "derives" | "basis";
 export const LINK_KINDS: Exclude<LinkKind, "basis">[] = ["derives", "restates", "repeats"];
 
+/** One blind check of an automatic link: did the dependent rest on the premise? */
+export interface LinkCheck {
+  direction: "forward" | "reverse" | "none";
+  kind: Exclude<LinkKind, "basis"> | null;
+  reason: string;
+  confidence: "high" | "medium" | "low";
+  framing: string;
+  model: string;
+}
+
+/** The checks of a link: verified (all agree), rejected (all say no link), split, reversed,
+ * incomplete (not checked yet). */
+export interface LinkChecks {
+  outcome: "verified" | "rejected" | "split" | "reversed" | "incomplete";
+  items: (LinkCheck | null)[];
+}
+
 /** `dependent` rests on `premise` (PLAN_V4 §4). */
 export interface ClaimLink {
   id: string;
@@ -308,6 +330,7 @@ export interface ClaimLink {
   note: string | null;
   by: string | null;
   carried: { from: string } | null;
+  checks?: LinkChecks | null;
   human?: "added" | "confirmed";
   dependent_at: { file?: string; line?: number; text?: string };
   premise_at: { file?: string; line?: number; text?: string };
@@ -584,6 +607,8 @@ export const api = {
     req<LinkChange>(`/api/projects/${id}/links`, json("PUT", body)),
   detectLinks: (id: string) =>
     req<{ links: number; active: number; suggested: number }>(`/api/projects/${id}/links/detect`, json("POST", {})),
+  verifyLinks: (id: string, body: { model?: string; checks?: number } = {}) =>
+    req<{ links: number; active: number; suggested: number; rejected: number; model_calls: number }>(`/api/projects/${id}/links/verify`, json("POST", body)),
   previewVerdict: (id: string, body: { claim: string; label: VerdictLabel | "clear"; source?: string | null }) =>
     req<CascadePreview>(`/api/projects/${id}/cascade/preview`, json("POST", body)),
   recheckEstimate: (id: string) => req<RecheckEstimate>(`/api/projects/${id}/cascade/recheck`),

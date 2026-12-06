@@ -78,6 +78,14 @@ class DependencySettings(BaseModel):
     evidence_links: Literal["auto", "active", "suggested"] = "auto"
     # more models to treat as measured (their evidence links are active under auto)
     trusted_models: list[str] = Field(default_factory=list)
+    # blind link checks (texclaim.deps.verify): model = every automatic link is checked by
+    # independent model calls and cascades only when they agree; with no usable model (none,
+    # demo) automatic links stay suggested. off = the detectors' own statuses (phase 24 rule).
+    verify: Literal["model", "off"] = "model"
+    verify_model: str | None = None  # default: the main model
+    verify_models: list[str] = Field(default_factory=list)  # one model per check, by position
+    verify_checks: int = Field(default=2, ge=1, le=3)  # independent checks per link
+    verify_batch: int = Field(default=8, ge=1, le=20)  # links per request (8: evals/deps)
 
 
 class CascadeSettings(BaseModel):

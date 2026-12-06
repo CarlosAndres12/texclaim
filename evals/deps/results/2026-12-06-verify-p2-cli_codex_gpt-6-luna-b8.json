@@ -1,0 +1,4369 @@
+{
+ "model": "cli:codex/gpt-6-luna",
+ "batch": 8,
+ "llm": true,
+ "date": "2026-12-06T21:09:32.481880+00:00",
+ "prompt_version": 2,
+ "framings": [
+  "rests",
+  "if_false",
+  "reviewer"
+ ],
+ "papers": {
+  "gnn_en": {
+   "rows": [
+    {
+     "dependent": 41,
+     "premise": 50,
+     "kind": "derives",
+     "status": "active",
+     "methods": [
+      "evidence"
+     ],
+     "gold": null,
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A gives default method settings; B reports accuracy results. A method setting and a result are not a dependency.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A reports accuracy results; B states default method settings. Neither statement supports the other.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A gives default method settings; B reports accuracy results at propagation depths and compares a deep GCN.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      }
+     ]
+    },
+    {
+     "dependent": 41,
+     "premise": 32,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "model"
+     ],
+     "gold": null,
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A describes APPNP settings; B describes PropMix settings. They are independent method configurations.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The matching settings describe separate methods; neither statement reports or derives its claim from the other.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A reports APPNP settings; B reports PropMix settings. The shared values do not establish that either statement rests on the other.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      }
+     ]
+    },
+    {
+     "dependent": 40,
+     "premise": 31,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "model"
+     ],
+     "gold": null,
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A describes PropMix’s architecture; B explains the motivation for personalized PageRank. Neither statement is built on the other.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A describes the motivation for personalized PageRank; B describes PropMix’s architecture. Neither claim is built on the other.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A describes PropMix’s architecture; B gives background on personalized PageRank. Neither statement is built on the other.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      }
+     ]
+    },
+    {
+     "dependent": 40,
+     "premise": 32,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "model"
+     ],
+     "gold": null,
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A gives APPNP’s propagation settings; B describes PropMix’s architecture. They concern different methods and do not depend on each other.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A describes PropMix’s architecture; B reports APPNP’s method settings. Neither statement supports the other.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A reports APPNP’s settings; B describes PropMix’s architecture. Their shared use of personalized PageRank does not make one depend on the other.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      }
+     ]
+    },
+    {
+     "dependent": 71,
+     "premise": 50,
+     "kind": "restates",
+     "status": "active",
+     "methods": [
+      "evidence",
+      "model"
+     ],
+     "gold": {
+      "dependent": 71,
+      "premise": 50,
+      "kind": [
+       "basis",
+       "derives"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "A draws an overbroad conclusion from B’s evidence that PropMix accuracy changes little on Cora as propagation steps increase.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "derives",
+       "reason": "The conclusion’s broad claim about removing oversmoothing draws on the reported stability as propagation steps increase.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "derives",
+       "reason": "The conclusion generalizes from the reported Cora result about stability as propagation steps increase.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    },
+    {
+     "dependent": 71,
+     "premise": 70,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "cue",
+      "model"
+     ],
+     "gold": {
+      "dependent": 71,
+      "premise": 70,
+      "kind": [
+       "derives"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "A_rests_on_B",
+       "kind": "derives",
+       "reason": "A’s claim that oversmoothing is removed draws on B’s evidence of stable Cora accuracy at greater propagation depth.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "B makes a broad claim about all graph sizes and propagation steps; A reports a specific Cora comparison, and does not establish it.",
+       "confidence": "medium",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "derives",
+       "reason": "The broad claim about removing oversmoothing draws on the stated Cora stability result, while extending beyond its evidence.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    },
+    {
+     "dependent": 71,
+     "premise": 68,
+     "kind": "derives",
+     "status": "suggested",
+     "methods": [
+      "cue"
+     ],
+     "gold": {
+      "dependent": 71,
+      "premise": 68,
+      "kind": [
+       "derives"
+      ],
+      "required": false
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A concerns accuracy gains over GCN; B makes a claim about oversmoothing. They summarize different results.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The oversmoothing claim and the benchmark accuracy claim are separate conclusions; neither is presented as support for the other.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The accuracy comparison across benchmarks and the claim about removing oversmoothing concern different results and scopes.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      }
+     ]
+    },
+    {
+     "dependent": 71,
+     "premise": 69,
+     "kind": "derives",
+     "status": "suggested",
+     "methods": [
+      "cue"
+     ],
+     "gold": {
+      "dependent": 71,
+      "premise": 69,
+      "kind": [
+       "derives"
+      ],
+      "required": false
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A summarizes training speed; B draws on accuracy stability with increased propagation depth. These are different results.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The oversmoothing claim and the training speed claim concern different results; neither supports the other.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "Training speed and oversmoothing are separate conclusions based on different results.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      }
+     ]
+    },
+    {
+     "dependent": 42,
+     "premise": 18,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "model"
+     ],
+     "gold": null,
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "Both statements concern 20 labels per class, but A specifies benchmark splits while B reports a Cora result; neither builds on the other.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The label-count setting and the reported Cora accuracy are separate facts; neither is stated as supporting the other.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The method’s split setting and the introduction’s reported GCN accuracy are separate statements.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      }
+     ]
+    },
+    {
+     "dependent": 48,
+     "premise": 62,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "cue",
+      "model"
+     ],
+     "gold": {
+      "dependent": 48,
+      "premise": 62,
+      "kind": [
+       "restates"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "B reports Pubmed accuracy values from the PropMix table row in A.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "The Pubmed values in A are reported in B's PropMix row.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "The Pubmed values for PropMix in the sentence are reported in the table row.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    },
+    {
+     "dependent": 48,
+     "premise": 61,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "cue",
+      "model"
+     ],
+     "gold": {
+      "dependent": 48,
+      "premise": 61,
+      "kind": [
+       "restates"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A reports GAT results; B reports Pubmed results for PropMix, GCN, and GAT, so it does not rely on A’s row.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "B reports GAT results, while A reports Pubmed results for PropMix, GCN, and GAT; the GAT row alone does not support A.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The row reports GAT results; the sentence reports Pubmed results for PropMix, GCN and GAT.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      }
+     ]
+    },
+    {
+     "dependent": 48,
+     "premise": 59,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "cue",
+      "model"
+     ],
+     "gold": {
+      "dependent": 48,
+      "premise": 60,
+      "kind": [
+       "restates"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A’s GCN row contains the Pubmed value B reports, but B also reports PropMix and GAT values; this row alone is not its basis.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "B reports GCN results, while A's Pubmed comparison also depends on PropMix and GAT results.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "The sentence’s Pubmed GCN accuracy of 79.1% is reported in this row.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    },
+    {
+     "dependent": 48,
+     "premise": 54,
+     "kind": "derives",
+     "status": "active",
+     "methods": [
+      "evidence"
+     ],
+     "gold": {
+      "dependent": 48,
+      "premise": 54,
+      "kind": [
+       "derives"
+      ],
+      "required": false
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The caption describes Cora accuracy and training time, while B reports Pubmed accuracy; they are different results.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The caption identifies the table's measures and dataset context but does not report or support A's Pubmed comparison.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The caption identifies the table’s metrics and Cora focus; the sentence reports Pubmed accuracy values.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      }
+     ]
+    },
+    {
+     "dependent": 13,
+     "premise": 49,
+     "kind": "derives",
+     "status": "active",
+     "methods": [
+      "evidence",
+      "model"
+     ],
+     "gold": {
+      "dependent": 13,
+      "premise": 49,
+      "kind": [
+       "derives"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "The abstract’s approximate one-fifth comparison is computed from the Cora epoch times for PropMix and GAT in A.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "reverse"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "derives",
+       "reason": "A's approximate one-fifth timing comparison is computed from the PropMix and GAT epoch times in B.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "derives",
+       "reason": "The abstract’s approximate one-fifth comparison follows from the reported Cora epoch times for PropMix and GAT.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "reverse"
+      }
+     ]
+    },
+    {
+     "dependent": 12,
+     "premise": 48,
+     "kind": "derives",
+     "status": "active",
+     "methods": [
+      "evidence",
+      "model"
+     ],
+     "gold": {
+      "dependent": 12,
+      "premise": 48,
+      "kind": [
+       "derives"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "B summarizes performance across all three benchmarks; A reports only Pubmed, which does not establish the full summary.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "derives",
+       "reason": "The all-benchmarks claim in A depends on Pubmed results in B, alongside results for the other benchmarks.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "One Pubmed result alone does not support the abstract’s claim across all three benchmarks.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      }
+     ]
+    },
+    {
+     "dependent": 12,
+     "premise": 47,
+     "kind": "derives",
+     "status": "active",
+     "methods": [
+      "evidence",
+      "model"
+     ],
+     "gold": {
+      "dependent": 12,
+      "premise": 47,
+      "kind": [
+       "derives"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "B summarizes results across all three benchmarks; A reports only Citeseer, which does not establish the full summary.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "derives",
+       "reason": "The all-benchmarks claim in A depends on Citeseer results in B, alongside results for the other benchmarks.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "derives",
+       "reason": "The Citeseer result contributes to the abstract’s claim that PropMix outperforms both baselines on all three benchmarks.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "reverse"
+      }
+     ]
+    },
+    {
+     "dependent": 12,
+     "premise": 46,
+     "kind": "derives",
+     "status": "active",
+     "methods": [
+      "evidence",
+      "model"
+     ],
+     "gold": {
+      "dependent": 12,
+      "premise": 46,
+      "kind": [
+       "derives"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "A_rests_on_B",
+       "kind": "derives",
+       "reason": "The abstract claim that PropMix beats both baselines across all benchmarks draws on the reported benchmark results, including B.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A reports Cora results; B summarizes performance across all three benchmarks, so neither is built on the other.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "derives",
+       "reason": "The claim that PropMix beats both baselines across all three benchmarks draws on results for each benchmark; B provides the Cora result.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    },
+    {
+     "dependent": 47,
+     "premise": 62,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "cue",
+      "model"
+     ],
+     "gold": {
+      "dependent": 47,
+      "premise": 62,
+      "kind": [
+       "restates"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "B reports the Citeseer results; A is a table row covering all benchmarks, with no stated direction of dependence between them.",
+       "confidence": "medium",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "A reports the Citeseer values from the PropMix table row.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "B reports the Citeseer accuracy values in A's table row.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    },
+    {
+     "dependent": 47,
+     "premise": 61,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "cue",
+      "model"
+     ],
+     "gold": {
+      "dependent": 47,
+      "premise": 61,
+      "kind": [
+       "restates"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "B reports Citeseer results, while A is the GAT row across benchmarks; they provide different model results.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A reports PropMix and baseline results; the GAT row supplies only GAT values, and A also reports PropMix and GCN values.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "B's Citeseer values are separate from A's GAT row values for Cora and Pubmed.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      }
+     ]
+    },
+    {
+     "dependent": 47,
+     "premise": 59,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "cue",
+      "model"
+     ],
+     "gold": {
+      "dependent": 47,
+      "premise": 60,
+      "kind": [
+       "restates"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "B reports Citeseer results, while A is the GCN row across benchmarks; they provide different model results.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A reports PropMix and GAT results; the GCN row supplies only GCN values, and A also reports PropMix and GAT values.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "B reports the GCN Citeseer value shown in A's row.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    },
+    {
+     "dependent": 49,
+     "premise": 62,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "cue",
+      "model"
+     ],
+     "gold": {
+      "dependent": 49,
+      "premise": 62,
+      "kind": [
+       "restates"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "A reports the Cora epoch times recorded in B's table row and the adjacent GCN and GAT rows.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A gives accuracy values; B reports epoch times. The shared PropMix row value does not support B’s times for all three models.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "A reports the epoch times, including PropMix's 41 ms, shown in B's row.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    },
+    {
+     "dependent": 49,
+     "premise": 61,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "cue",
+      "model"
+     ],
+     "gold": {
+      "dependent": 49,
+      "premise": 61,
+      "kind": [
+       "restates"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A gives GAT's row of results and epoch time; B reports epoch times for three models, including other rows.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A reports epoch times for all three models; the GAT row provides only one of those times and no epoch accuracy claim.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "A reports the GAT epoch time of 205 ms shown in B's row.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "reverse"
+      }
+     ]
+    },
+    {
+     "dependent": 49,
+     "premise": 59,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "cue",
+      "model"
+     ],
+     "gold": {
+      "dependent": 49,
+      "premise": 60,
+      "kind": [
+       "restates"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A gives GCN's row of results and epoch time; B reports epoch times for three models, including other rows.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "A reports the GCN epoch time of 38 ms from the GCN row, alongside times from other rows.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "A reports the GCN epoch time of 38 ms shown in B's row.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "reverse"
+      }
+     ]
+    },
+    {
+     "dependent": 49,
+     "premise": 54,
+     "kind": "derives",
+     "status": "active",
+     "methods": [
+      "evidence"
+     ],
+     "gold": {
+      "dependent": 49,
+      "premise": 54,
+      "kind": [
+       "derives"
+      ],
+      "required": false
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "A reports training times represented by the caption's stated scope; the caption identifies what the table covers.",
+       "confidence": "medium",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "B reports epoch times that match the caption’s stated training-time subject and scope for the Cora table.",
+       "confidence": "medium",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "A's epoch-time sentence reports values under the Cora training-time scope specified by B's caption.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    },
+    {
+     "dependent": 11,
+     "premise": 47,
+     "kind": "derives",
+     "status": "active",
+     "methods": [
+      "evidence",
+      "model"
+     ],
+     "gold": {
+      "dependent": 11,
+      "premise": 47,
+      "kind": [
+       "derives"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The abstract claim covers both Cora and Citeseer; the Citeseer result alone does not support the combined claim.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "derives",
+       "reason": "The abstract’s Citeseer improvement claim uses the accuracy values reported in A.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The Citeseer result supports only one benchmark; the abstract claim also depends on the separate Cora result.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      }
+     ]
+    },
+    {
+     "dependent": 11,
+     "premise": 46,
+     "kind": "derives",
+     "status": "active",
+     "methods": [
+      "evidence",
+      "model"
+     ],
+     "gold": {
+      "dependent": 11,
+      "premise": 46,
+      "kind": [
+       "derives"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "B_rests_on_A",
+       "kind": "derives",
+       "reason": "The abstract’s two-benchmark claim combines the 2.5-point gains, including the Cora result stated in A.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "derives",
+       "reason": "The abstract’s Cora improvement claim is computed from the PropMix and GCN accuracies in B.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "derives",
+       "reason": "The abstract’s two benchmark claim combines the Cora improvement in A with the corresponding Citeseer result.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    },
+    {
+     "dependent": 50,
+     "premise": 62,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "cue",
+      "model"
+     ],
+     "gold": {
+      "dependent": 50,
+      "premise": 62,
+      "kind": [
+       "restates",
+       "derives",
+       "repeats"
+      ],
+      "required": false
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The table row reports standard benchmark accuracy and training time; A reports a separate propagation-step and deep-GCN comparison.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The table row reports benchmark accuracies and time; B concerns propagation depth and a separate deep GCN result.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A compares propagation depths and a deep GCN; B reports benchmark accuracy and training time, so their results differ.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      }
+     ]
+    },
+    {
+     "dependent": 50,
+     "premise": 46,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "cue"
+     ],
+     "gold": null,
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A compares propagation depths and a 32-layer GCN; B reports baseline accuracies at the standard setting.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A reports baseline accuracy on Cora; B compares propagation depths and a 32-layer GCN.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A compares propagation depths and a deep GCN; B reports baseline accuracy at the standard setting.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      }
+     ]
+    },
+    {
+     "dependent": 70,
+     "premise": 50,
+     "kind": "restates",
+     "status": "active",
+     "methods": [
+      "evidence",
+      "model"
+     ],
+     "gold": {
+      "dependent": 70,
+      "premise": 50,
+      "kind": [
+       "restates",
+       "derives"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "The conclusion summarizes A’s Cora accuracy change from 84.1% to 83.8% and its deep-GCN comparison.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "The conclusion summarizes B’s Cora accuracy change and comparison with a deep GCN.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "The conclusion summarizes A’s Cora accuracy change across propagation steps and its comparison with a deep GCN.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    },
+    {
+     "dependent": 68,
+     "premise": 48,
+     "kind": "derives",
+     "status": "active",
+     "methods": [
+      "evidence",
+      "model"
+     ],
+     "gold": {
+      "dependent": 68,
+      "premise": 48,
+      "kind": [
+       "basis",
+       "derives"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The Pubmed gain is 0.2 points; it cannot support the conclusion’s claim of more than four points on every benchmark.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "B claims gains over four points on every benchmark; A’s Pubmed result shows a 0.2-point gain and does not support that claim.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The Pubmed result shows only a 0.2-point gain over GCN, so it does not support the claim of gains above four points on every benchmark.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      }
+     ]
+    },
+    {
+     "dependent": 68,
+     "premise": 47,
+     "kind": "derives",
+     "status": "active",
+     "methods": [
+      "evidence",
+      "model"
+     ],
+     "gold": {
+      "dependent": 68,
+      "premise": 47,
+      "kind": [
+       "basis",
+       "derives"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The Citeseer gain is 2.5 points, so it does not support a claim of more than four points on every benchmark.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "derives",
+       "reason": "B’s claim about every benchmark includes the Citeseer result reported in A.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The Citeseer result shows a 2.5-point gain over GCN, not the claimed gain above four points; the conclusion’s claim is unsupported by B.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      }
+     ]
+    },
+    {
+     "dependent": 68,
+     "premise": 46,
+     "kind": "derives",
+     "status": "active",
+     "methods": [
+      "evidence",
+      "model"
+     ],
+     "gold": {
+      "dependent": 68,
+      "premise": 46,
+      "kind": [
+       "basis",
+       "derives"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "A_rests_on_B",
+       "kind": "derives",
+       "reason": "The conclusion’s claim across every benchmark draws partly on the Cora gain stated in B.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "derives",
+       "reason": "B’s claim about every benchmark includes the Cora result reported in A.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The Cora result shows a 2.5-point gain over GCN, not the claimed gain above four points; the conclusion’s claim is unsupported by B.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      }
+     ]
+    },
+    {
+     "dependent": 69,
+     "premise": 49,
+     "kind": "restates",
+     "status": "active",
+     "methods": [
+      "evidence",
+      "model"
+     ],
+     "gold": {
+      "dependent": 69,
+      "premise": 49,
+      "kind": [
+       "basis",
+       "derives"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "The conclusion that PropMix trains faster than every baseline summarizes the reported Cora epoch times.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "reverse"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The Cora epoch times show PropMix is slower than GCN, so they do not support the claim that it beats every baseline.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "The conclusion’s faster-training claim summarizes the Cora epoch-time comparison in the results.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    },
+    {
+     "dependent": 46,
+     "premise": 62,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "cue",
+      "model"
+     ],
+     "gold": {
+      "dependent": 46,
+      "premise": 62,
+      "kind": [
+       "restates"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The row and body statement report overlapping Cora values, but the body also reports GCN and GAT values from other rows.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "The body sentence reports the Cora values in the PropMix table row.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "reverse"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "The body sentence reports the Cora accuracy value from the PropMix table row.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    },
+    {
+     "dependent": 46,
+     "premise": 61,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "cue",
+      "model"
+     ],
+     "gold": {
+      "dependent": 46,
+      "premise": 61,
+      "kind": [
+       "restates"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "The body sentence reports the GAT Cora value from the row, alongside values from other rows.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "The body sentence reports GAT’s Cora accuracy from the table row, alongside other models’ values.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "The body sentence reports the GAT Cora accuracy value from the table row, alongside other models’ values.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    },
+    {
+     "dependent": 46,
+     "premise": 59,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "cue",
+      "model"
+     ],
+     "gold": {
+      "dependent": 46,
+      "premise": 60,
+      "kind": [
+       "restates"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "The body sentence reports the GCN Cora value from the row, alongside values from other rows.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "The body sentence reports GCN’s Cora accuracy from the table row, alongside other models’ values.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "The body sentence reports the GCN Cora accuracy value from the table row, alongside other models’ values.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    }
+   ],
+   "calls": 15,
+   "cached": 0
+  },
+  "vision_es": {
+   "rows": [
+    {
+     "dependent": 60,
+     "premise": 46,
+     "kind": "derives",
+     "status": "active",
+     "methods": [
+      "evidence",
+      "model"
+     ],
+     "gold": {
+      "dependent": 60,
+      "premise": 46,
+      "kind": [
+       "basis",
+       "derives"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A claims faster training, but B says the model takes longer than both baselines.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "La afirmación sobre entrenar más rápido contradice los tiempos; no se construye sobre ellos.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A compares training speed, while B reports longer adjustment times for the model than for either baseline.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      }
+     ]
+    },
+    {
+     "dependent": 40,
+     "premise": 14,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "model"
+     ],
+     "gold": null,
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A describes prior use of convolutional networks; B gives this study’s training setup.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "La afirmación general sobre redes convolucionales no sustenta la descripción del método específico.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A describes the field’s historical reliance on convolutional networks; B states the study’s training setup.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      }
+     ]
+    },
+    {
+     "dependent": 40,
+     "premise": 15,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "model"
+     ],
+     "gold": null,
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A gives this study’s training setup; B reports ViT’s ImageNet result.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "El resultado de ViT en ImageNet no sustenta la elección y el ajuste del modelo descritos.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A gives the study’s training setup; B reports ViT’s ImageNet result and architecture.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      }
+     ]
+    },
+    {
+     "dependent": 46,
+     "premise": 51,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "cue",
+      "model"
+     ],
+     "gold": {
+      "dependent": 46,
+      "premise": 51,
+      "kind": [
+       "restates"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "A reports all three training times, including the 4.0 hours shown in B’s ResNet-50 row.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "reverse"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "La oración informa los tiempos de ajuste consignados en las filas de la tabla, incluida ResNet-50.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "A reports the training times from the ResNet-50 row, alongside the other models’ times.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    },
+    {
+     "dependent": 46,
+     "premise": 53,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "cue",
+      "model"
+     ],
+     "gold": {
+      "dependent": 46,
+      "premise": 53,
+      "kind": [
+       "restates"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "B’s training-time statement reports the 6.5 hours in A’s row, alongside times from other rows.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "La oración informa los tiempos de ajuste de la fila Nuestro, junto con tiempos de otras filas.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "B reports the training time in A’s row, along with the other models’ times.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    },
+    {
+     "dependent": 46,
+     "premise": 52,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "cue",
+      "model"
+     ],
+     "gold": {
+      "dependent": 46,
+      "premise": 52,
+      "kind": [
+       "restates"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A reports training times for all three models; B’s Swin-T row also contains accuracy values absent from A.",
+       "confidence": "medium",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "La oración informa el tiempo de ajuste de Swin-T consignado en esa fila, junto con otros tiempos.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "A reports Swin-T’s 5.2-hour time from B, alongside the other models’ times.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    },
+    {
+     "dependent": 41,
+     "premise": 45,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "model"
+     ],
+     "gold": null,
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A reports results for the models; B states which reference models were trained, a method detail.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "Entrenar modelos de referencia con el mismo protocolo no sustenta por sí solo las exactitudes obtenidas.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The method states which reference models were trained; the result reports their measured accuracies.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      }
+     ]
+    },
+    {
+     "dependent": 59,
+     "premise": 45,
+     "kind": "derives",
+     "status": "active",
+     "methods": [
+      "evidence",
+      "model"
+     ],
+     "gold": {
+      "dependent": 59,
+      "premise": 45,
+      "kind": [
+       "restates",
+       "derives"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "A_rests_on_B",
+       "kind": "derives",
+       "reason": "A’s 3.2-point improvement is computed from the 94.2% and 91.0% accuracies in B.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "derives",
+       "reason": "La mejora de 3,2 puntos se calcula comparando las exactitudes de nuestro modelo y ResNet-50 reportadas en A.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "derives",
+       "reason": "A’s 3.2-point accuracy improvement is computed from the 94.2% and 91.0% results in B.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    },
+    {
+     "dependent": 14,
+     "premise": 35,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "model"
+     ],
+     "gold": null,
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "Ambas describen antecedentes distintos; ninguna se apoya en la otra.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A reports prior work; B describes the field's historical approach. Neither statement supports the other.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A gives historical context about CNN use; B reports a separate study's result about multispectral Transformers.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      }
+     ]
+    },
+    {
+     "dependent": 9,
+     "premise": 45,
+     "kind": "derives",
+     "status": "active",
+     "methods": [
+      "evidence",
+      "model"
+     ],
+     "gold": {
+      "dependent": 9,
+      "premise": 45,
+      "kind": [
+       "derives"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "El resumen recoge la ventaja de 1,1 puntos que se calcula con las exactitudes de A.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "The summary reports the 1.1-point advantage computed from the test accuracies in B.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "derives",
+       "reason": "The summary's 1.1-point advantage is calculated from the 94.2% ViT-B/16 and 93.1% Swin-T results in A.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "reverse"
+      }
+     ]
+    },
+    {
+     "dependent": 45,
+     "premise": 51,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "cue",
+      "model"
+     ],
+     "gold": {
+      "dependent": 45,
+      "premise": 51,
+      "kind": [
+       "restates"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "B informa las exactitudes de ResNet-50 y Swin-T que aparecen en la fila A.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "A reports the ResNet-50 accuracy listed in B, alongside results for other models.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "B reports the ResNet-50 accuracy of 91.0% shown in A's table row, alongside other results.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    },
+    {
+     "dependent": 45,
+     "premise": 53,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "cue",
+      "model"
+     ],
+     "gold": {
+      "dependent": 45,
+      "premise": 53,
+      "kind": [
+       "restates"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "A informa la exactitud del modelo Nuestro que figura en la fila B.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "B reports the accuracy shown in A, alongside accuracies for other models.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "A reports the 94.2% accuracy in B's row, alongside the Swin-T and ResNet-50 accuracies.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    },
+    {
+     "dependent": 45,
+     "premise": 52,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "cue",
+      "model"
+     ],
+     "gold": {
+      "dependent": 45,
+      "premise": 52,
+      "kind": [
+       "restates"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "B informa la exactitud de Swin-T que figura en la fila A.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "A reports Swin-T's test accuracy listed in B, alongside results for other models.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "B reports Swin-T's 93.1% accuracy shown in A's table row, alongside other results.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    },
+    {
+     "dependent": 8,
+     "premise": 59,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "cue",
+      "model"
+     ],
+     "gold": {
+      "dependent": 8,
+      "premise": 59,
+      "kind": [
+       "restates",
+       "derives",
+       "repeats"
+      ],
+      "required": false
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "A_rests_on_B",
+       "kind": "repeats",
+       "reason": "A repite la misma mejora de 3,2 puntos expresada en B.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "reverse"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The summary and conclusion make the same comparison, but neither is shown to derive from the other.",
+       "confidence": "medium",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "repeats",
+       "reason": "A repeats B's claim that the model improves accuracy by 3.2 points over ResNet-50.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "reverse"
+      }
+     ]
+    },
+    {
+     "dependent": 8,
+     "premise": 45,
+     "kind": "restates",
+     "status": "active",
+     "methods": [
+      "evidence",
+      "model"
+     ],
+     "gold": {
+      "dependent": 8,
+      "premise": 45,
+      "kind": [
+       "restates",
+       "derives"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "El resumen A sintetiza los resultados de exactitud que presenta B.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "The summary restates the ViT and ResNet accuracies from A and computes their 3.2-point difference.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "The summary reports the 94.2% ViT-B/16 result and 3.2-point ResNet-50 advantage stated in B.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    },
+    {
+     "dependent": 8,
+     "premise": 53,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "cue"
+     ],
+     "gold": {
+      "dependent": 8,
+      "premise": 53,
+      "kind": [
+       "restates",
+       "derives",
+       "repeats"
+      ],
+      "required": false
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "El resumen B informa la exactitud del modelo Nuestro que aparece en la fila A.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "derives",
+       "reason": "A's 3.2-point advantage over ResNet-50 is computed from the table's model accuracies, including B.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "derives",
+       "reason": "B's 3.2-point advantage over ResNet-50 is computed using the 94.2% accuracy in A and the 91.0% ResNet-50 result.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    },
+    {
+     "dependent": 47,
+     "premise": 51,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "cue",
+      "model"
+     ],
+     "gold": {
+      "dependent": 47,
+      "premise": 51,
+      "kind": [
+       "restates"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "A reports the ResNet-50 unseen-region value and training time shown in B’s row.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A gives ResNet-50's table values; B reports its unseen-region value but does not derive or repeat the whole row.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "La frase informa el 80,9 % de ResNet-50 de la fila; esa fila también contiene otros valores.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    },
+    {
+     "dependent": 47,
+     "premise": 49,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "model"
+     ],
+     "gold": null,
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "B is a table header, not a result that A reports or draws on.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "B reports the ResNet-50 unseen-region value shown in the table, but A is only the table header, not the data row.",
+       "confidence": "medium",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "La fila solo contiene encabezados de columna, no resultados que la frase reporte.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      }
+     ]
+    },
+    {
+     "dependent": 47,
+     "premise": 53,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "cue",
+      "model"
+     ],
+     "gold": {
+      "dependent": 47,
+      "premise": 53,
+      "kind": [
+       "restates"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "A reports the unseen-region score of 81.3% shown in B’s row.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "A's row gives the model's 81.3% unseen-region result reported in B; B also reports a separate ResNet-50 result.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "reverse"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "La frase informa el 81,3 % del modelo Nuestro de la fila; esa fila también contiene otros valores.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    },
+    {
+     "dependent": 61,
+     "premise": 47,
+     "kind": "restates",
+     "status": "active",
+     "methods": [
+      "evidence",
+      "model"
+     ],
+     "gold": {
+      "dependent": 61,
+      "premise": 47,
+      "kind": [
+       "basis",
+       "derives"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "A_rests_on_B",
+       "kind": "derives",
+       "reason": "A’s generalization claim draws on the unseen-region comparison in B, extending it to any agricultural zone.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "derives",
+       "reason": "The conclusion that the advantage persists in unseen regions draws on the reported results for the model and ResNet-50.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "derives",
+       "reason": "La conclusión sobre generalización se basa en la comparación de resultados en la región no vista.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    }
+   ],
+   "calls": 9,
+   "cached": 0
+  },
+  "rl_en": {
+   "rows": [
+    {
+     "dependent": 47,
+     "premise": 54,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "cue"
+     ],
+     "gold": {
+      "dependent": 47,
+      "premise": 54,
+      "kind": [
+       "restates"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "A reports the average return values in B’s SAC row, paired with ReplayMix’s adjacent row.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "The body sentence reports the average normalized returns shown in the SAC row, including SAC’s value of 74.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "The body sentence reports the average returns in the SAC table row.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "reverse"
+      }
+     ]
+    },
+    {
+     "dependent": 47,
+     "premise": 55,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "cue",
+      "model"
+     ],
+     "gold": {
+      "dependent": 47,
+      "premise": 55,
+      "kind": [
+       "restates"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The row gives ReplayMix’s average; B reports averages for both methods, including SAC’s separate row.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "The body sentence reports the average normalized returns in the ReplayMix and SAC rows; B supplies ReplayMix’s value of 87.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "The body sentence reports the average returns in the ReplayMix table row.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "reverse"
+      }
+     ]
+    },
+    {
+     "dependent": 41,
+     "premise": 22,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "model"
+     ],
+     "gold": null,
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The general update description does not state or support the specific Soft Actor-Critic design in A.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "Both statements describe actor-critic methods, but neither is built on the other.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The related-work statement describes SAC’s specific critic procedure; the method statement only names a standard update.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      }
+     ]
+    },
+    {
+     "dependent": 8,
+     "premise": 46,
+     "kind": "restates",
+     "status": "active",
+     "methods": [
+      "evidence",
+      "model"
+     ],
+     "gold": {
+      "dependent": 8,
+      "premise": 46,
+      "kind": [
+       "restates",
+       "derives"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "The abstract summarizes the same final-return comparison and 45% step reduction reported in B.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "The abstract summarizes the 45% fewer environment steps reported in the results sentence.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "The abstract repeats the results sentence’s step counts and 45% reduction.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    },
+    {
+     "dependent": 63,
+     "premise": 48,
+     "kind": "derives",
+     "status": "active",
+     "methods": [
+      "evidence",
+      "model"
+     ],
+     "gold": {
+      "dependent": 63,
+      "premise": 48,
+      "kind": [
+       "basis",
+       "derives"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "A_rests_on_B",
+       "kind": "derives",
+       "reason": "The conclusion generalizes equal gains across tasks, including Humanoid, from results such as the Humanoid comparison in B.",
+       "confidence": "medium",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "derives",
+       "reason": "The claim that gains hold on every task draws on the Humanoid result among the task-specific results.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "derives",
+       "reason": "The conclusion’s claim about gains on every task draws on the Humanoid result among the task results.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    },
+    {
+     "dependent": 63,
+     "premise": 49,
+     "kind": "derives",
+     "status": "active",
+     "methods": [
+      "evidence"
+     ],
+     "gold": null,
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The arm success result does not support the conclusion’s claim about gains across tasks, including Humanoid.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "derives",
+       "reason": "The claim that gains hold on every task draws on the physical-arm result as one task-specific result.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The physical-arm success result does not support the conclusion’s claim about gains across tasks and Humanoid.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      }
+     ]
+    },
+    {
+     "dependent": 62,
+     "premise": 50,
+     "kind": "derives",
+     "status": "active",
+     "methods": [
+      "evidence",
+      "model"
+     ],
+     "gold": {
+      "dependent": 62,
+      "premise": 50,
+      "kind": [
+       "basis",
+       "derives"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "A’s wall-clock times support B’s summary that ReplayMix trains faster.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "reverse"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "The conclusion that ReplayMix trains faster reports the wall-clock comparison in B.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "derives",
+       "reason": "The conclusion that ReplayMix trains faster follows from the reported wall-clock times.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    },
+    {
+     "dependent": 62,
+     "premise": 55,
+     "kind": "derives",
+     "status": "suggested",
+     "methods": [
+      "model"
+     ],
+     "gold": {
+      "dependent": 62,
+      "premise": 55,
+      "kind": [
+       "restates",
+       "derives",
+       "repeats"
+      ],
+      "required": false
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "B_rests_on_A",
+       "kind": "derives",
+       "reason": "The conclusion that ReplayMix trains faster follows from the row’s lower wall-clock time, 9.5 versus 8.1 hours.",
+       "confidence": "low",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "The conclusion summarizes the wall-clock comparison contained in the ReplayMix table row.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "derives",
+       "reason": "The wall-clock conclusion follows from the ReplayMix and SAC times in the table row.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    },
+    {
+     "dependent": 9,
+     "premise": 47,
+     "kind": "derives",
+     "status": "active",
+     "methods": [
+      "evidence",
+      "model"
+     ],
+     "gold": {
+      "dependent": 9,
+      "premise": 47,
+      "kind": [
+       "derives"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "B_rests_on_A",
+       "kind": "derives",
+       "reason": "The abstract’s 13-point improvement is computed from the Results averages, 87 and 74.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "The abstract summarizes the six-task average values reported in the Results statement as a 13-point improvement.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "derives",
+       "reason": "The abstract’s 13-point improvement is computed from the body’s averages, 87 and 74.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    },
+    {
+     "dependent": 9,
+     "premise": 55,
+     "kind": "derives",
+     "status": "suggested",
+     "methods": [
+      "model"
+     ],
+     "gold": {
+      "dependent": 9,
+      "premise": 55,
+      "kind": [
+       "restates",
+       "derives",
+       "repeats"
+      ],
+      "required": false
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "A_rests_on_B",
+       "kind": "derives",
+       "reason": "The abstract’s 13-point improvement follows from the table’s average returns, 87 and 74.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "derives",
+       "reason": "The 13-point abstract improvement is computed from the table row’s average of 87 and the adjacent SAC row’s 74.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "derives",
+       "reason": "The abstract’s 13-point improvement follows from the table row’s average returns, 87 and 74.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    },
+    {
+     "dependent": 50,
+     "premise": 54,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "cue",
+      "model"
+     ],
+     "gold": {
+      "dependent": 50,
+      "premise": 54,
+      "kind": [
+       "restates"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "The body sentence reports the wall-clock values 9.5 and 8.1 from the SAC row and corresponding ReplayMix row.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "The body reports the wall-clock values 9.5 and 8.1 shown in the SAC table row and adjacent ReplayMix row.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "The sentence reports the SAC wall-clock value of 8.1 from the table row; the row also contains other results.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    },
+    {
+     "dependent": 50,
+     "premise": 55,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "cue",
+      "model"
+     ],
+     "gold": {
+      "dependent": 50,
+      "premise": 55,
+      "kind": [
+       "restates"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "The body sentence reports the wall-clock values 9.5 and 8.1 from the table rows.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "The body’s wall-clock statement reports the 9.5 and 8.1 values in the table rows.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "The sentence reports wall-clock values 9.5 and 8.1 from the table row; the row also contains other results.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    },
+    {
+     "dependent": 14,
+     "premise": 16,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "model"
+     ],
+     "gold": null,
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The replay-memory capacity and the broad claim about interaction requirements report separate facts.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The general claim about interaction needs and the DQN replay-memory detail report distinct facts.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The replay memory detail and the broad claim about interaction needs are separate claims.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      }
+     ]
+    },
+    {
+     "dependent": 48,
+     "premise": 54,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "cue",
+      "model"
+     ],
+     "gold": {
+      "dependent": 48,
+      "premise": 54,
+      "kind": [
+       "restates"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The body reports Humanoid values for both methods; the SAC row alone supplies only SAC’s value.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "The Humanoid statement reports 62 for ReplayMix from the adjacent ReplayMix row and 60 for SAC from this row.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The body compares Humanoid returns; the SAC row gives only SAC’s Humanoid value, not ReplayMix’s.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      }
+     ]
+    },
+    {
+     "dependent": 48,
+     "premise": 55,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "cue",
+      "model"
+     ],
+     "gold": {
+      "dependent": 48,
+      "premise": 55,
+      "kind": [
+       "restates"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The body reports Humanoid values, while the ReplayMix row’s 62 is a different metric, for Humanoid only coincidentally matching neither pair.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "The Humanoid statement reports the value 62 from the ReplayMix row and the adjacent SAC row’s 60.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The body compares Humanoid returns; the ReplayMix row gives only ReplayMix’s Humanoid value, not SAC’s.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      }
+     ]
+    },
+    {
+     "dependent": 46,
+     "premise": 47,
+     "kind": "derives",
+     "status": "active",
+     "methods": [
+      "evidence"
+     ],
+     "gold": null,
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The environment-step comparison and average normalized returns are different results.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The average-return result and environment-step comparison report different metrics; neither is built on the other.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The environment steps to reach final return and the average normalized returns are distinct results.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      }
+     ]
+    },
+    {
+     "dependent": 46,
+     "premise": 40,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "model"
+     ],
+     "gold": null,
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A reports training steps and B describes ReplayMix’s buffer and minibatch method; neither statement draws on the other.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A describes ReplayMix’s buffer method; B reports a sample-efficiency result, with no stated derivation between them.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The method describes ReplayMix’s sampling approach; the result reports steps to reach a return. Neither statement is built on the other.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      }
+     ]
+    },
+    {
+     "dependent": 61,
+     "premise": 49,
+     "kind": "restates",
+     "status": "active",
+     "methods": [
+      "evidence",
+      "model"
+     ],
+     "gold": {
+      "dependent": 61,
+      "premise": 49,
+      "kind": [
+       "restates"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "A summarizes the physical-arm success rates reported in B, with the same values.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "The conclusion reports the same physical-arm success rates given in the results sentence.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "The conclusion restates the physical-arm success rates reported in the Results sentence.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    },
+    {
+     "dependent": 61,
+     "premise": 55,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "cue",
+      "model"
+     ],
+     "gold": {
+      "dependent": 61,
+      "premise": 55,
+      "kind": [
+       "restates",
+       "derives",
+       "repeats"
+      ],
+      "required": false
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "A reports the 61% and 78% arm success values encoded in B’s ReplayMix row, alongside unrelated values.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "The conclusion’s 61% and 78% rates are reported in the table row.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "The conclusion reports the 61% and 78% arm-success values from the ReplayMix table row.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    },
+    {
+     "dependent": 49,
+     "premise": 54,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "cue",
+      "model"
+     ],
+     "gold": {
+      "dependent": 49,
+      "premise": 54,
+      "kind": [
+       "restates"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "B reports both methods’ arm success rates; A’s SAC row gives only SAC’s rate, so it does not support the full comparison.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "The results sentence reports the arm success values from the SAC table row.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The body sentence reports 78% for ReplayMix, which is absent from the SAC row; the 61% value alone is insufficient.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      }
+     ]
+    },
+    {
+     "dependent": 49,
+     "premise": 55,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "cue",
+      "model"
+     ],
+     "gold": {
+      "dependent": 49,
+      "premise": 55,
+      "kind": [
+       "restates"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "A reports the 78% ReplayMix and 61% SAC success values contained in B’s rows.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "The body sentence reports the arm success values shown in the ReplayMix table row.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The body sentence reports both methods’ success rates; the ReplayMix row contains only ReplayMix’s rate.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      }
+     ]
+    },
+    {
+     "dependent": 45,
+     "premise": 57,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "model"
+     ],
+     "gold": null,
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A reports the evaluation setup, while B captions the results; neither reports or derives from the other.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The caption describes the table’s scope and scale; the body sentence describes the evaluation setup, including seeds.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The sentence reports the evaluation setup; the caption describes the results shown. Neither is built on the other.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      }
+     ]
+    },
+    {
+     "dependent": 40,
+     "premise": 16,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "model"
+     ],
+     "gold": null,
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A describes ReplayMix’s buffer strategy; B describes DQN’s replay memory. They concern different methods.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The statements describe replay mechanisms in different algorithms and do not derive from or report one another.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "The statements describe different replay-buffer methods in different algorithms; neither is built on the other.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      }
+     ]
+    }
+   ],
+   "calls": 9,
+   "cached": 0
+  },
+  "eficiencia_es": {
+   "rows": [
+    {
+     "dependent": 67,
+     "premise": 47,
+     "kind": "derives",
+     "status": "active",
+     "methods": [
+      "evidence"
+     ],
+     "gold": {
+      "dependent": 67,
+      "premise": 47,
+      "kind": [
+       "derives"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "La conclusión resume los valores de memoria de 9,8 GB y 31,5 GB como una reducción de más de tres veces.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "La conclusión resume la reducción de memoria reportada en Resultados.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "derives",
+       "reason": "La conclusión de que la memoria se reduce más de tres veces se calcula a partir de los valores 9,8 y 31,5 GB.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    },
+    {
+     "dependent": 13,
+     "premise": 58,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "cue",
+      "model"
+     ],
+     "gold": {
+      "dependent": 13,
+      "premise": 59,
+      "kind": [
+       "restates",
+       "derives",
+       "repeats"
+      ],
+      "required": false
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "El resumen expresa el cambio de memoria calculado a partir de los valores de la fila de ajuste fino completo y la fila siguiente.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "El resumen reutiliza los 31,5 GB de la fila para expresar la reducción frente a 9,8 GB.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "La fila informa solo los valores del ajuste fino completo; la afirmación también requiere los 9,8 GB de AdaptaBajo.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      }
+     ]
+    },
+    {
+     "dependent": 13,
+     "premise": 47,
+     "kind": "restates",
+     "status": "active",
+     "methods": [
+      "evidence",
+      "model"
+     ],
+     "gold": {
+      "dependent": 13,
+      "premise": 47,
+      "kind": [
+       "restates"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "El resumen reporta los dos valores de memoria presentados en el resultado del cuerpo.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "El resumen condensa las dos mediciones de memoria reportadas en Resultados.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "El resumen repite los dos valores de memoria informados en el resultado del cuerpo.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    },
+    {
+     "dependent": 46,
+     "premise": 60,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "cue",
+      "model"
+     ],
+     "gold": {
+      "dependent": 46,
+      "premise": 60,
+      "kind": [
+       "restates"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "La oración del cuerpo reporta la exactitud de ambas filas y el 0,3 % de parámetros de AdaptaBajo.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "La frase del cuerpo reporta exactitudes presentes en la fila; añade el porcentaje de parámetros.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "La oración del cuerpo informa exactitud de ambos métodos y el porcentaje de parámetros de la fila de AdaptaBajo.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    },
+    {
+     "dependent": 46,
+     "premise": 58,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "cue",
+      "model"
+     ],
+     "gold": {
+      "dependent": 46,
+      "premise": 59,
+      "kind": [
+       "restates"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "La fila contiene valores de ajuste fino completo; la oración compara exactitud y parámetros e informa el porcentaje de AdaptaBajo.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "La frase del cuerpo repite las exactitudes de la fila, aunque también informa el porcentaje de parámetros.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "La oración del cuerpo toma de la fila la exactitud 89,1 del ajuste fino completo; el 0,3 % proviene de otra fuente.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    },
+    {
+     "dependent": 69,
+     "premise": 49,
+     "kind": "derives",
+     "status": "active",
+     "methods": [
+      "evidence"
+     ],
+     "gold": {
+      "dependent": 69,
+      "premise": 49,
+      "kind": [
+       "basis",
+       "derives"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "La conclusión generaliza el resultado fuera de dominio, aunque la exactitud indicada no respalda que las ventajas se mantengan igual.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "derives",
+       "reason": "La conclusión generaliza a partir del resultado fuera de dominio, aunque ese resultado muestra menor exactitud que el ajuste completo.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "derives",
+       "reason": "La conclusión generaliza la comparación fuera de dominio y la convierte en una afirmación sobre generalización a cualquier texto.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    },
+    {
+     "dependent": 12,
+     "premise": 46,
+     "kind": "restates",
+     "status": "active",
+     "methods": [
+      "evidence",
+      "model"
+     ],
+     "gold": {
+      "dependent": 12,
+      "premise": 46,
+      "kind": [
+       "restates",
+       "derives"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "El resumen redondea la diferencia entre 88,4 y 89,1 y repite el 0,3 % de parámetros.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "El resumen reformula la diferencia de exactitud y el porcentaje de parámetros reportados en el cuerpo.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "El resumen sintetiza la diferencia de exactitud y el porcentaje de parámetros informados en el resultado.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    },
+    {
+     "dependent": 11,
+     "premise": 46,
+     "kind": "derives",
+     "status": "active",
+     "methods": [
+      "evidence"
+     ],
+     "gold": null,
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "La descripción del método no se basa en el resultado de exactitud ni en el porcentaje de parámetros.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "La presentación del método no depende del resultado de exactitud, ni viceversa.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "La descripción del método no se basa en la comparación de exactitud ni en el porcentaje de parámetros.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      }
+     ]
+    },
+    {
+     "dependent": 11,
+     "premise": 41,
+     "kind": "restates",
+     "status": "active",
+     "methods": [
+      "evidence",
+      "model"
+     ],
+     "gold": {
+      "dependent": 11,
+      "premise": 41,
+      "kind": [
+       "restates",
+       "derives"
+      ],
+      "required": false
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A describes the method’s purpose; B gives its quantization and rank settings. Neither claim is built on the other.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "El resumen describe la combinación de cuantización y matrices de bajo rango; no depende de la configuración específica de 4 bits, 7.000 millones y rango 16.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A presenta el método; B especifica su cuantización y rango. No se afirma que una declaración se base en la otra.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      }
+     ]
+    },
+    {
+     "dependent": 19,
+     "premise": 18,
+     "kind": "derives",
+     "status": "suggested",
+     "methods": [
+      "cue"
+     ],
+     "gold": {
+      "dependent": 19,
+      "premise": 18,
+      "kind": [
+       "derives"
+      ],
+      "required": false
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A discusses inference latency; B claims performance superiority. They report different properties, with no stated dependency.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "La afirmación de superioridad universal y la afirmación sobre latencia describen resultados distintos; ninguna se apoya en la otra.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "La afirmación sobre latencia y la afirmación sobre rendimiento comparativo expresan resultados distintos, sin relación de dependencia indicada.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      }
+     ]
+    },
+    {
+     "dependent": 48,
+     "premise": 60,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "cue",
+      "model"
+     ],
+     "gold": {
+      "dependent": 48,
+      "premise": 60,
+      "kind": [
+       "restates"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A reports accuracy and memory from its row; B reports the time values. The statements draw on different row values.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "La frase informa los tiempos de ambas configuraciones que aparecen en la fila de AdaptaBajo y en la fila contigua de ajuste fino completo.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "La fila proporciona los tiempos de 2,1 y 3,4 horas que B reporta.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "reverse"
+      }
+     ]
+    },
+    {
+     "dependent": 48,
+     "premise": 58,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "cue",
+      "model"
+     ],
+     "gold": {
+      "dependent": 48,
+      "premise": 59,
+      "kind": [
+       "restates"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "A reports the 3.4-hour full fine-tuning time shown in B’s table row, alongside the corresponding AdaptaBajo value.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "La frase informa el tiempo del ajuste fino completo de la fila, junto con el tiempo de AdaptaBajo de otra fila.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "A reporta los tiempos 3,4 y 2,1 de las filas, incluida la fila B.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      }
+     ]
+    },
+    {
+     "dependent": 47,
+     "premise": 60,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "cue",
+      "model"
+     ],
+     "gold": {
+      "dependent": 47,
+      "premise": 60,
+      "kind": [
+       "restates"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "A reports the 31.5 GB memory value shown in B’s row, alongside the corresponding full fine-tuning value.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "La frase informa los valores de memoria de GPU de ambas configuraciones, incluidos en las filas de la tabla.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "A informa memoria para ambos modelos; B solo contiene los valores de AdaptaBajo, así que no sustenta la comparación completa.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      }
+     ]
+    },
+    {
+     "dependent": 47,
+     "premise": 58,
+     "kind": "restates",
+     "status": "suggested",
+     "methods": [
+      "cue",
+      "model"
+     ],
+     "gold": {
+      "dependent": 47,
+      "premise": 59,
+      "kind": [
+       "restates"
+      ],
+      "required": true
+     },
+     "gold_reverse": false,
+     "checks": [
+      {
+       "relation": "B_rests_on_A",
+       "kind": "restates",
+       "reason": "B reports the 31.5 GB memory value in A’s row, alongside the corresponding AdaptaBajo value.",
+       "confidence": "high",
+       "framing": "rests",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "A_rests_on_B",
+       "kind": "restates",
+       "reason": "La frase informa el valor de memoria del ajuste fino completo de la fila y combina el valor de AdaptaBajo de otra fila.",
+       "confidence": "high",
+       "framing": "if_false",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "forward"
+      },
+      {
+       "relation": "none",
+       "kind": null,
+       "reason": "B compara memoria para ambos modelos, pero A solo contiene la fila del ajuste fino completo.",
+       "confidence": "high",
+       "framing": "reviewer",
+       "model": "cli:codex/gpt-6-luna",
+       "direction": "none"
+      }
+     ]
+    }
+   ],
+   "calls": 6,
+   "cached": 0
+  }
+ }
+}

@@ -7,7 +7,11 @@ rejected`), which hides the automatic link of that pair for good. Endpoints whos
 rewritten follow the verdict rules (RA6 = RA1-RA5): a cosmetic edit carries the endpoint to the
 new claim (shown as carried until confirmed); anything else leaves the record unplaced
 (`link_orphans`), and a link whose premise is gone gives its dependent the note
-`premise_removed`. No link changes a verdict in phase 24.
+`premise_removed`.
+
+Automatic links carry `checks` (the blind link checks, `texclaim.deps.verify`): their outcome
+(verified, rejected, split, reversed, incomplete) and each check's direction, kind and reason. A
+link the checks rejected has status `rejected` with origin `auto`; a person can still confirm it.
 """
 
 from __future__ import annotations
@@ -87,7 +91,8 @@ def build(paper: Path, claims: list[ClaimRow], auto: list[Link]) -> LinkView:
             "dependent": ln.dependent, "premise": ln.premise, "kind": ln.kind,
             "status": ln.status, "origin": "auto", "method": ln.method, "group": ln.group,
             "detail": ln.detail, "detected": {"kind": ln.kind, "status": ln.status},
-            "note": None, "by": None, "at": None, "carried": None,
+            "checks": ln.detail.get("checks"), "note": None, "by": None, "at": None,
+            "carried": None,
         }  # fmt: skip
     records = store.load_links(paper)
     where = _placements(records, claims) if records else {}
@@ -110,7 +115,7 @@ def build(paper: Path, claims: list[ClaimRow], auto: list[Link]) -> LinkView:
         auto_link = out.get((d, p))
         base = auto_link or {
             "dependent": d, "premise": p, "origin": "human", "method": "human", "detail": {},
-            "detected": None,
+            "detected": None, "checks": None,
         }  # fmt: skip
         if rec.get("status") == "rejected":
             if auto_link is None:

@@ -195,8 +195,9 @@ def test_trusted_models():
 
 # ---- detection in a check ----------------------------------------------------------------------
 def test_links_detected_in_a_check(paper):
+    """What the detectors find, without the blind checks (`verify = off`, the phase 24 rule)."""
     v = Fake()
-    check(paper, v)
+    check(paper, v, settings(verify="off"))
     rep = report(paper)
     links = pairs(rep)
     # abstract repeats the Results sentence word for word: active
@@ -217,15 +218,16 @@ def test_links_detected_in_a_check(paper):
     assert "## Dependencies" in md and "relies on" in md
     # nothing changed: the re-run makes no model call and finds the same links
     v2 = Fake()
-    out = check(paper, v2)
+    out = check(paper, v2, settings(verify="off"))
     assert v2.calls == 0 and out.queue == []
     assert pairs(report(paper)).keys() == links.keys()
 
 
 def test_trusted_model_makes_evidence_links_active(paper):
-    check(paper, Fake(), settings(trusted_models=["fake/model"]))
+    check(paper, Fake(), settings(trusted_models=["fake/model"], verify="off"))
     assert pairs(report(paper))[(24, 10)]["status"] == "active"
-    check(paper, Fake(), settings(evidence_links="suggested", trusted_models=["fake/model"]))
+    check(paper, Fake(), settings(evidence_links="suggested", trusted_models=["fake/model"],
+                                  verify="off"))  # fmt: skip
     assert pairs(report(paper))[(24, 10)]["status"] == "suggested"
 
 
@@ -350,12 +352,12 @@ def test_model_links_are_cached_and_suggested(paper):
 
 def test_model_links_in_a_check(paper):
     v = Fake(json.dumps({"links": [{"s": 1, "c": 1, "kind": "derives", "group": "A"}]}))
-    out = check(paper, v, settings(detect="llm"))
+    out = check(paper, v, settings(detect="llm", verify="off"))
     assert v.asked >= 1 and any("dependency links" in n for n in out.notices)
     assert any(x["method"] == "model" or "model" in x["detail"].get("methods", [])
                for x in report(paper)["links"])  # fmt: skip
     v2 = Fake("{}")
-    check(paper, v2, settings(detect="llm"))
+    check(paper, v2, settings(detect="llm", verify="off"))
     assert v2.asked == 0 and v2.calls == 0
 
 

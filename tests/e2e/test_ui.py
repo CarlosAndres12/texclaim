@@ -579,6 +579,90 @@ def test_dependency_links_confirm_reject_add_and_reload(server, page: Page):
     expect(page.get_by_test_id("graph-deps")).to_be_visible()
 
 
+class _LinkChecker:
+    """A fake model for the blind link checks: the sentence about 91.2% rests on the "Ours" row
+    of the table; nothing else rests on anything."""
+
+    def __init__(self, model: str) -> None:
+        self.model = model
+
+    async def ask(self, messages, max_tokens=2000):
+        import json
+
+        out, n, a = [], 0, ""
+        lines = messages[-1]["content"].splitlines()
+        for i, ln in enumerate(lines):
+            if ln.startswith("ITEM "):
+                n = int(ln[5:])
+            elif ln.startswith("Statement A "):
+                a = lines[i + 1].strip()
+            elif ln.startswith("Statement B "):
+                b = lines[i + 1].strip()
+                rel, kind, why = "none", None, "They report different things."
+                if a.startswith("Our compact model reaches 91.2") and b.startswith("Ours |"):
+                    rel, kind, why = "A_rests_on_B", "restates", "Both give 91.2 for our model."
+                elif b.startswith("Our compact model reaches 91.2") and a.startswith("Ours |"):
+                    rel, kind, why = "B_rests_on_A", "restates", "Both give 91.2 for our model."
+                out.append({"item": n, "relation": rel, "kind": kind, "reason": why,
+                            "confidence": "high"})  # fmt: skip
+        return json.dumps({"items": out}), 0.0
+
+
+def test_link_checks_verified_with_reasons_and_rejected_by_the_checks(
+    server, page: Page, monkeypatch
+):
+    import httpx
+
+    pid = _checked_project(server)
+    monkeypatch.setattr("texclaim.check.make_verifier",
+                        lambda s, api_key=None: _LinkChecker(s.model))  # fmt: skip
+    r = httpx.post(f"{server}/api/projects/{pid}/links/verify", json={"model": "fake/links"},
+                   timeout=60)  # fmt: skip
+    assert r.status_code == 200, r.text
+    v = r.json()["verify"]
+    assert v["verified"] >= 1 and v["rejected"] >= 1 and v["checks"] == 2
+    # the demo model cannot check links
+    assert httpx.post(f"{server}/api/projects/{pid}/links/verify", json={}).status_code == 400
+
+    page.goto(f"{server}/projects/{pid}/claims?lang=en")
+    page.get_by_test_id("claims-search").fill("compact model reaches 91.2")
+    page.get_by_test_id("claim-row").first.locator("button").first.click()
+    panel = page.get_by_test_id("claim-detail").get_by_test_id("dependency-panel")
+    relies = panel.get_by_test_id("relies-on").get_by_test_id("link-row")
+    ours = relies.filter(has_text="Ours | 91.2")
+    expect(ours).to_have_attribute("data-status", "active")
+    expect(ours).to_have_attribute("data-kind", "restates")
+    checks = ours.get_by_test_id("link-checks")
+    expect(checks).to_have_attribute("data-outcome", "verified")
+    expect(checks).to_contain_text("checked by 2 independent checks")
+    checks.get_by_test_id("link-checks-toggle").click()
+    reasons = ours.get_by_test_id("link-check-reasons")
+    expect(reasons.locator("li")).to_have_count(2)
+    expect(reasons).to_contain_text("Check 1:")
+    expect(reasons).to_contain_text("Both give 91.2 for our model.")
+    expect(reasons).to_contain_text("fake/links")
+
+    # the Baseline row was rejected by the checks: hidden, shown behind the toggle, confirmable
+    expect(relies.filter(has_text="Baseline | 88.0")).to_have_count(0)
+    panel.get_by_test_id("links-rejected-toggle").click()
+    rejected = panel.get_by_test_id("rejected-links").get_by_test_id("link-row")
+    base = rejected.filter(has_text="Baseline | 88.0")
+    expect(base).to_contain_text("rejected by the checks")
+    expect(base.get_by_test_id("link-checks")).to_have_attribute("data-outcome", "rejected")
+    base.get_by_test_id("link-confirm").click()
+    confirmed = relies.filter(has_text="Baseline | 88.0")
+    expect(confirmed).to_have_attribute("data-status", "active")
+    expect(confirmed).to_have_attribute("data-origin", "human")
+
+    # the CLI-facing report agrees
+    rep = httpx.get(f"{server}/api/projects/{pid}/report.json").json()
+    link = next(x for x in rep["links"] if x["premise_at"]["text"].startswith("Ours | 91.2")
+                and "91.2%" in x["dependent_at"]["text"])  # fmt: skip
+    assert link["checks"]["outcome"] == "verified" and link["status"] == "active"
+    assert "checked by 2 independent checks" in httpx.get(
+        f"{server}/api/projects/{pid}/report.md").text  # fmt: skip
+
+
 def _checked_project(server: str) -> str:
     import httpx
 
