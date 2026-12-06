@@ -97,6 +97,15 @@ def test_cant_tell_is_neutral_but_capped():
     assert out["D"].effective == N and out["D"].source == "cascade"
 
 
+def test_an_unchecked_claim_never_inherits_a_positive_verdict():
+    """A cap is an upper bound, not evidence: a premise that is partly true does not make an
+    unchecked claim 'partly true'; a failed premise still marks it not supported."""
+    out = compute(["D", "Q"], {"D": [U], "Q": [P]}, [("D", "Q", "restates")], {})
+    assert out["D"].effective == U
+    out = compute(["D", "Q"], {"D": [], "Q": [N]}, [("D", "Q", "derives")], {})
+    assert out["D"].effective == N and out["D"].source == "cascade"
+
+
 # ---- R9 groups only on derives -------------------------------------------------------------------
 def test_groups_only_on_derives():
     links = [LinkIn("D", "A", "restates", "g"), LinkIn("D", "B", "restates", "g")]

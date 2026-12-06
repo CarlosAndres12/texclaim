@@ -205,7 +205,8 @@ CONTRADICTED; U = neutral (UNCHECKABLE or not checked); ⊤ = no cap.
   become ⊤ with `premise_conflict` (needs review), and `restates`/`repeats` caps from a premise
   whose root has no human verdict become max(cap, P) with `SOURCES_DISAGREE`.
 - **R11 Combine.** E(c) = H(c) if ranked; else the value from R13; if that is U and every cap is
-  ⊤, E(c) = O(c).
+  ⊤, E(c) = O(c). A cap is an upper bound, not evidence: a claim with no ranked result of its own
+  takes a cap only when it is N or C (a premise failed), never P (changed after phase 25 review).
 - **R12 Never upward.** E(c) ≤ O_plain(c), except a ranked human verdict and an exact-context
   re-check (R13). Only a person or a model check raises a claim.
 - **R13 Context results (`@self` only).** The context of c = its direct premises with v(p) ≠ S,

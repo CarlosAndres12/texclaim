@@ -364,7 +364,9 @@ def _evaluate(ctx: _Ctx, key: str, vals: Mapping[str, _Val], skip: frozenset = f
     else:
         base_rank = None if neutral_own else rank(o_plain)
         cands = [(base_rank, "model"), *[(v, "model") for v in o_ks]]
-        if cap_all < TOP:
+        # A cap is an upper bound, not evidence: an unchecked claim takes it only when a premise
+        # failed (NOT_FOUND or worse), never a "partly true" it was not checked for.
+        if cap_all < TOP and (base_rank is not None or o_ks or cap_all <= rank("NOT_FOUND")):
             cands.append((cap_all, "cascade"))
     ranked = [(v, s) for v, s in cands if v is not None and v < TOP]
     computed: int | None = None
