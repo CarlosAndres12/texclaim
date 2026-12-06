@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "roles": {
+    "writer": "gemini-4-carbon-high",
+    "labeler_1": "gemini-4-neon-high",
+    "labeler_2": "gemini-4-hydrogen-medium",
+    "adjudicator": "gemini-4-hydrogen-high"
+  },
+  "format_notes": {
+    "latex_en": "Files: main.tex, a complete LaTeX article (\\documentclass{article}; an abstract environment; tables with tabular and booktabs; citations with \\cite{key}; the last section titled Conclusions), and refs.bib with the cited works. The cited works are fictitious and every entry says so in a note field.",
+    "latex_es": "Files: main.tex, a complete LaTeX article (\\documentclass{article}; an abstract environment; tables with tabular and booktabs; citations with \\cite{key}; the last section titled Conclusiones), and refs.bib with the cited works. The cited works are fictitious and every entry says so in a note field.",
+    "markdown_en": "Files: main.md in Pandoc Markdown (a YAML header with title, an abstract field and `bibliography: refs.bib`; # headings; pipe tables; citations as [@key]; the last section titled Conclusions), and refs.bib with the cited works. The cited works are fictitious and every entry says so in a note field.",
+    "word_es": "File: main.md in Pandoc Markdown; it will be converted to a Word document without changes. A YAML header with the title only; the first section headed Resumen and the last Conclusiones; # headings; pipe tables. Cite works in author-year form in the text and list them under Referencias at the end; the works are fictitious and the list says so.",
+    "word_en_report": "File: main.md in Pandoc Markdown; it will be converted to a Word document without changes. A YAML header with the title only; the first section headed Summary and the last Conclusions; # headings; pipe tables. If you cite other documents, cite them in the text and list them under References at the end; they are fictitious and the list says so.",
+    "markdown_es_report": "File: main.md in Pandoc Markdown; a YAML header with the title only; the first section headed Resumen and the last Conclusiones; # headings; pipe tables. Do not cite other works.",
+    "markdown_en_report": "File: main.md in Pandoc Markdown; a YAML header with the title only; the first section headed Summary and the last Conclusions; # headings; pipe tables. Do not cite other works.",
+    "latex_es_plain": "Files: main.tex, a complete LaTeX document (\\documentclass{article}; tables with tabular and booktabs; citations with \\cite{key} if any) and refs.bib with the cited works, fictitious and marked so in a note field (an empty refs.bib if none).",
+    "markdown_en_plain": "File: main.md in Pandoc Markdown; a YAML header with the title only; # headings; pipe tables if needed. Do not cite works with a citation syntax.",
+    "word_es_plain": "File: main.md in Pandoc Markdown; it will be converted to a Word document without changes. A YAML header with the title only; # headings; pipe tables if needed."
+  },
+  "documents": [
+    {"id": "nat-en-latex", "stratum": "natural", "genre": "empirical research article", "topic": "the effect of a reduced bus fare on public transport ridership in a medium-sized city", "language": "English", "format": "LaTeX", "length": "about 2,500 words", "note": "latex_en", "convert": null},
+    {"id": "nat-es-latex", "stratum": "natural", "genre": "artículo de investigación empírico", "topic": "eficiencia del riego por goteo en cultivos de aguacate", "language": "Spanish", "format": "LaTeX", "length": "about 2,500 words", "note": "latex_es", "convert": null},
+    {"id": "nat-en-md-long", "stratum": "natural", "genre": "empirical research article", "topic": "a randomised trial of text-message reminders for routine vaccination appointments in primary care", "language": "English", "format": "Markdown", "length": "about 7,500 words (a long article)", "note": "markdown_en", "convert": null},
+    {"id": "nat-es-word", "stratum": "natural", "genre": "artículo de investigación empírico", "topic": "uso de tutorías entre pares y rendimiento académico en una universidad pública", "language": "Spanish", "format": "Word", "length": "about 2,500 words", "note": "word_es", "convert": "docx"},
+    {"id": "nat-en-report", "stratum": "natural", "genre": "executive summary and findings report of an internal evaluation", "topic": "a regional hospital network's switch from paper to electronic discharge summaries", "language": "English", "format": "Word", "length": "about 3,000 words", "note": "word_en_report", "convert": "docx"},
+    {"id": "nat-es-stats", "stratum": "natural", "genre": "nota estadística breve de una oficina de estadística, con variaciones interanuales calculadas a partir de dos filas de una tabla", "topic": "pernoctaciones en alojamientos turísticos por comunidad autónoma, 2024 y 2025", "language": "Spanish", "format": "Markdown", "length": "about 1,800 words", "note": "markdown_es_report", "convert": null},
+    {"id": "str-en-latex", "stratum": "stress", "genre": "empirical research article", "topic": "a lightweight model for detecting crop disease in leaf photographs", "language": "English", "format": "LaTeX", "length": "about 2,500 words", "note": "latex_en", "convert": null, "stress": true},
+    {"id": "str-es-md", "stratum": "stress", "genre": "informe técnico de evaluación", "topic": "calidad del aire en tres ciudades antes y después de una zona de bajas emisiones", "language": "Spanish", "format": "Markdown", "length": "about 2,500 words", "note": "markdown_es_report", "convert": null, "stress": true},
+    {"id": "str-en-report", "stratum": "stress", "genre": "annual performance report of a public water utility", "topic": "leakage, supply interruptions and customer complaints by district", "language": "English", "format": "Markdown", "length": "about 2,500 words", "note": "markdown_en_report", "convert": null, "stress": true},
+    {"id": "str-es-latex", "stratum": "stress", "genre": "artículo de investigación empírico", "topic": "predicción de la demanda eléctrica horaria con modelos de aprendizaje automático", "language": "Spanish", "format": "LaTeX", "length": "about 2,500 words", "note": "latex_es", "convert": null, "stress": true},
+    {"id": "b-news", "stratum": "tranche-b", "genre": "news article in a regional newspaper", "topic": "a city council's report on the first year of a bicycle-lane network", "language": "English", "format": "Markdown", "length": "about 1,200 words", "note": "markdown_en_plain", "convert": null},
+    {"id": "b-contract-memo", "stratum": "tranche-b", "genre": "memorando interno que resume un contrato de servicios", "topic": "contrato de mantenimiento de ascensores de un edificio de oficinas públicas", "language": "Spanish", "format": "Word", "length": "about 1,500 words", "note": "word_es_plain", "convert": "docx"},
+    {"id": "b-policy", "stratum": "tranche-b", "genre": "public policy document with a summary of the evidence behind it", "topic": "a school-meals policy that adds a free breakfast in primary schools", "language": "English", "format": "Markdown", "length": "about 2,000 words", "note": "markdown_en_plain", "convert": null},
+    {"id": "b-grant", "stratum": "tranche-b", "genre": "propuesta de proyecto para una convocatoria de financiación de investigación", "topic": "sensores de bajo coste para vigilar deslizamientos de tierra en laderas andinas", "language": "Spanish", "format": "LaTeX", "length": "about 2,000 words", "note": "latex_es_plain", "convert": null}
+  ]
+}

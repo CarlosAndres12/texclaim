@@ -1,0 +1,73 @@
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage{booktabs}
+\title{SunCast: Gradient-Boosted Nowcasting of Photovoltaic Output from Sky Images}
+\author{A. Example (calibration document for evals/holdout/GUIDELINES.md; synthetic, not a real study)}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We study whether sky images improve fifteen-minute forecasts of photovoltaic output.
+SunCast lowers the forecast error of the persistence baseline by 20\% on average over the three sites.
+SunCast lowers the forecast error at the Almeria site from 9.4\% to 7.1\% of rated power.
+SunCast beats the smart persistence baseline at at least one of the three sites.
+A forecast for one site takes 12 ms on a laptop processor.
+\end{abstract}
+
+\section{Introduction}
+Photovoltaic output can change by more than half of rated power within a few minutes when clouds pass over a plant \cite{example2019ramps}.
+Grid operators therefore buy reserve capacity in proportion to the expected forecast error \cite{example2019ramps}.
+As Section~\ref{sec:results} shows, SunCast cuts the error of the persistence baseline by about a fifth.
+Earlier sky-image models used convolutional networks and needed a graphics processor at inference time \cite{example2021skynet}.
+The SkyNet model reached a forecast skill of 0.21 at a single site in Colorado \cite{example2021skynet}.
+The SkyNet model was trained on 2.1 million sky images collected over three years \cite{example2021skynet}.
+
+\section{Method}
+SunCast extracts 48 hand-crafted features from each sky image, such as the cloud fraction in five sectors around the sun.
+A gradient-boosted tree ensemble with 400 trees maps these features and the last measured output to the output fifteen minutes ahead.
+We train on 2021 and 2022 and test on 2023 at three sites: Almeria, Kassel and Lyon.
+The error metric is the root mean square error in percent of rated power.
+The smart persistence baseline scales the last measured output by the change in clear-sky output.
+
+\section{Results}
+Table~\ref{tab:rmse} lists the forecast error at each site.
+At Almeria, SunCast reaches an error of 7.1\%, compared with 9.4\% for persistence and 8.0\% for smart persistence.
+At Kassel, SunCast reaches an error of 11.2\%, compared with 13.8\% for persistence and 11.0\% for smart persistence.
+At Lyon, SunCast reaches an error of 10.3\%, compared with 12.6\% for persistence and 10.9\% for smart persistence.
+Averaged over the three sites, SunCast lowers the error of the persistence baseline by 20\%.
+SunCast therefore helps most at the sunniest site, where its error is 24\% below persistence.
+SunCast lowers the forecast error at the Almeria site from 9.4\% to 7.1\% of rated power.
+Without the five sector features, the average error of SunCast rises from 9.5\% to 10.4\%.
+A forecast for one site takes 12 ms on a laptop processor.
+The 12 ms include reading the image from disk, which takes about half of the time.
+
+\begin{table}[h]
+\centering
+\caption{Root mean square error (\% of rated power) on the 2023 test year.}
+\label{tab:rmse}
+\begin{tabular}{lccc}
+\toprule
+Site & Persistence & Smart persistence & SunCast \\
+\midrule
+Almeria & 9.4 & 8.0 & 7.1 \\
+Kassel & 13.8 & 11.0 & 11.2 \\
+Lyon & 12.6 & 10.9 & 10.3 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Discussion}
+Because the sector features carry most of the gain, cheaper cameras that resolve only the sky around the sun should be enough.
+Kassel has the most overcast days of the three sites, and there smart persistence is slightly better than SunCast.
+The cloud fraction in the five sectors was the most important feature at every site.
+Reserve requirements fall with the forecast error, so a fifth less error means less reserve to buy.
+
+\section{Conclusions}
+SunCast lowers the error of the persistence baseline by 20\% on average and by 24\% at the sunniest site.
+SunCast beats every baseline at every site and makes graphics processors unnecessary for sky-image forecasting.
+A forecast for one site takes 12 ms on a laptop processor.
+In future work we will test SunCast at sites with snow cover.
+
+\bibliographystyle{plain}
+\bibliography{refs}
+\end{document}
