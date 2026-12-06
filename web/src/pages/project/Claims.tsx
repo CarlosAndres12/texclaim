@@ -49,7 +49,7 @@ function RecheckOffer({ pid }: { pid: string }) {
 
 /** "Check links": the blind link checks as a background job, with the estimate shown first
  * (PLAN_LINKS C9). Disabled while another run is going. */
-function CheckLinks({ project }: { project: Project }) {
+export function CheckLinks({ project }: { project: Project }) {
   const { t } = useTranslation();
   const run = useRun();
   const [open, setOpen] = React.useState(false);
@@ -119,7 +119,7 @@ function CheckLinks({ project }: { project: Project }) {
 }
 
 /** Why an inherited verdict: the chain from this claim to the statement the failure comes from. */
-function Why({ c, labels, byKey }: { c: ClaimRow; labels: Record<string, string>; byKey: Record<string, ClaimRow> }) {
+export function Why({ c, labels, byKey }: { c: ClaimRow; labels: Record<string, string>; byKey: Record<string, ClaimRow> }) {
   const { t } = useTranslation();
   // "L90 ← L88 ← L52 (False, set by you)", in the interface language
   const rootText = (k: string) => {
@@ -243,8 +243,13 @@ function ClaimDetail({ c, project, labels, byKey }: { c: ClaimRow; project: Proj
           {sources.map(([k, h]) => <li key={k}>{t("claims.sourceVerdict", { source: k, label: t(`verdicts.label.${h.label}`) })}{h.note ? ` — ${h.note}` : ""}</li>)}
         </ul>
       )}
-      {c.units.length > 0 && (
+      {(c.units.length > 0 || (c.premises?.length ?? 0) + (c.dependents?.length ?? 0) > 0) && (
         <div className="flex flex-wrap gap-2">
+          {(c.premises?.length ?? 0) + (c.dependents?.length ?? 0) > 0 && (
+            <Button variant="link" size="sm" className="h-auto p-0 text-xs" asChild>
+              <Link to={`/projects/${project.id}/dependencies?c=${encodeURIComponent(c.key)}`} data-testid="claim-show-deps">{t("deps.showInDeps")}</Link>
+            </Button>
+          )}
           {c.units.map((id) => (
             <Button key={id} variant="link" size="sm" className="h-auto p-0 text-xs" asChild>
               <Link to={`/projects/${project.id}/findings?all=1&f=${id}`}>{t("claims.openCheck", { id })}</Link>

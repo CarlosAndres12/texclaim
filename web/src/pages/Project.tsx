@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
-  ArrowLeft, BookMarked, Eye, FileSearch, FileText, LayoutDashboard, ListChecks, Loader2, Network, Pencil, Play, Settings2, Square, Zap,
+  ArrowLeft, BookMarked, Eye, FileSearch, FileText, LayoutDashboard, ListChecks, Loader2, Network, Pencil, Play, Settings2, Square, Workflow, Zap,
 } from "lucide-react";
 import { api, ApiError, urls, type RunEvent } from "@/lib/api";
 import { friendlyError } from "@/lib/errors";
@@ -19,12 +19,13 @@ import OverviewTab from "./project/Overview";
 import RunTab from "./project/Run";
 import FindingsTab from "./project/Findings";
 import ClaimsTab from "./project/Claims";
+import DependenciesTab from "./project/Dependencies";
 import DocumentTab from "./project/Document";
 import SourcesTab from "./project/Sources";
 import GraphTab from "./project/Graph";
 import SettingsTab from "./project/Settings";
 
-const TABS = ["overview", "run", "findings", "claims", "document", "sources", "graph", "settings"] as const;
+const TABS = ["overview", "run", "findings", "claims", "dependencies", "document", "sources", "graph", "settings"] as const;
 export type TabName = (typeof TABS)[number];
 
 export interface RunState {
@@ -188,7 +189,7 @@ export default function ProjectPage() {
   if (tab !== "overview" && !(TABS as readonly string[]).includes(tab)) return <NotFound />;
 
   const icons: Record<TabName, React.ReactNode> = {
-    overview: <LayoutDashboard />, run: <Zap />, findings: <FileSearch />, claims: <ListChecks />, document: <FileText />,
+    overview: <LayoutDashboard />, run: <Zap />, findings: <FileSearch />, claims: <ListChecks />, dependencies: <Workflow />, document: <FileText />,
     sources: <BookMarked />, graph: <Network />, settings: <Settings2 />,
   };
   return (
@@ -235,6 +236,7 @@ export default function ProjectPage() {
           {active === "run" && <RunTab project={project} />}
           {active === "findings" && <FindingsTab project={project} />}
           {active === "claims" && <ClaimsTab project={project} />}
+          {active === "dependencies" && <DependenciesTab project={project} />}
           {active === "document" && <DocumentTab project={project} />}
           {active === "sources" && <SourcesTab project={project} />}
           {active === "graph" && <GraphTab project={project} />}
