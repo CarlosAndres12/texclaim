@@ -667,7 +667,9 @@ def demo_state(paper: str, dst: Path) -> Path:
     return folder
 
 
-def claim_lines(db: Path) -> dict[str, set[int]]:
+def claim_lines(db: Path) -> dict[str, tuple[set[int], set[int]]]:
+    """claim key -> (its own lines, plus a slack line after a table row: the parser places some
+    rows on the line before)."""
     conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
     try:
         rows = conn.execute("SELECT claim_key, line_start, line_end, unit_kind FROM claims "
@@ -676,11 +678,15 @@ def claim_lines(db: Path) -> dict[str, set[int]]:
         conn.close()
     out = {}
     for key, a, b, kind in rows:
-        lines = set(range(a, max(a, b or a) + 1))
-        if kind == "table_row":
-            lines.add(a + 1)
-        out[key] = lines
+        own = set(range(a, max(a, b or a) + 1))
+        out[key] = (own, own | ({a + 1} if kind == "table_row" else set()))
     return out
+
+
+def key_at(by_line: dict[str, tuple[set[int], set[int]]], line: int) -> str | None:
+    """The claim on a line: one whose own lines hold it, else one whose slack line does."""
+    exact = next((k for k, (own, _s) in by_line.items() if line in own), None)
+    return exact or next((k for k, (_o, slack) in by_line.items() if line in slack), None)
 
 
 def dev_gold(paper: str, db: Path) -> tuple[set, set]:
@@ -691,8 +697,7 @@ def dev_gold(paper: str, db: Path) -> tuple[set, set]:
         if not ln.strip() or ln.startswith("#"):
             continue
         g = json.loads(ln)
-        d = next((k for k, ls in lines.items() if g["dependent"] in ls), None)
-        p = next((k for k, ls in lines.items() if g["premise"] in ls), None)
+        d, p = key_at(lines, g["dependent"]), key_at(lines, g["premise"])
         if d and p and d != p:
             gold_all.add((d, p))
             if g["required"]:

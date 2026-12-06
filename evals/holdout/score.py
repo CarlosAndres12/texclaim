@@ -154,7 +154,10 @@ def documents(root: Path, strata: tuple[str, ...]) -> list[tuple[str, str]]:
     out = []
     for p in sorted((root / "meta").glob("*.json")):
         m = json.loads(p.read_text(encoding="utf-8"))
-        if m.get("stratum") in strata and (root / "work" / p.stem / "texclaim_report.json").exists():
+        if (
+            m.get("stratum") in strata
+            and (root / "work" / p.stem / "texclaim_report.json").exists()
+        ):
             out.append((p.stem, m["stratum"]))
     return out
 
@@ -191,7 +194,7 @@ def one_hop(pairs: list[tuple[str, str]], sources: set[str]) -> set[str]:
     return {d for d, p in pairs if p in sources}
 
 
-# ---- one document in one run ----------------------------------------------------------------------
+# ---- one document in one run --------------------------------------------------------------
 def score_doc(root: Path, doc: str, run_dir: Path, cfg: dict, cache: Path,
               recheck_sample: int, seed: int) -> tuple[dict, list[dict]]:  # fmt: skip
     from texclaim.check import make_verifier
@@ -284,7 +287,8 @@ def score_doc(root: Path, doc: str, run_dir: Path, cfg: dict, cache: Path,
     found_req = len(req & set(cpairs))
     rep_links = [x for x in casc if x["kind"] == "repeats"]
     rep_ok = sum(1 for x in rep_links
-                 if gold.get((x["dependent"], x["premise"]), {}).get("kind") == "repeats")  # fmt: skip
+                 if (gold.get((x["dependent"], x["premise"])) or {}).get("kind") == "repeats"
+                 )  # fmt: skip
     confusion = Counter()
     for x in casc:
         g = gold.get((x["dependent"], x["premise"]))
@@ -359,7 +363,6 @@ def recheck_after(folder: Path, premise: str, cfg: dict, cache: Path) -> tuple[s
     try:
         vs.set_verdict(tmp, premise, "false")
         before = json.loads((tmp / "texclaim_report.json").read_text(encoding="utf-8"))
-        calls0 = (before.get("run") or {}).get("llm_calls") or 0
         env = {**os.environ, "TEXCLAIM_CACHE_DIR": str(cache), "PYTHONPATH": str(REPO / "src")}
         cmd = [sys.executable, "-c", "from texclaim.cli import app; app()", "check", str(tmp),
                "--model", cfg["model"], "--internal", "--offline", "--fail-on", "none",
@@ -369,16 +372,16 @@ def recheck_after(folder: Path, premise: str, cfg: dict, cache: Path) -> tuple[s
         calls = (rep.get("run") or {}).get("llm_calls") or 0
         if (rep.get("run") or {}).get("run_id") == (before.get("run") or {}).get("run_id"):
             calls = 0
-        out = {c["key"] for c in rep.get("claims", [])
-               if c["key"] != premise and c.get("cap") and premise in (c.get("root") or [])}  # fmt: skip
-        return out, max(0, calls if calls != calls0 else calls)
+        out = {c["key"] for c in rep.get("claims", []) if c["key"] != premise
+               and c.get("cap") and premise in (c.get("root") or [])}  # fmt: skip
+        return out, calls
     except (OSError, ValueError, KeyError):
         return None, 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-# ---- aggregation ----------------------------------------------------------------------------------
+# ---- aggregation ---------------------------------------------------------------------------
 def metrics(per: dict[str, dict]) -> dict:
     """Pooled metrics with document intervals for one run over the given documents."""
 
@@ -461,7 +464,8 @@ def table(runs: list[dict], title: str) -> str:
             wil = w.get("wilson95")
             rng = w.get("range")
             worst = [stats.fmt(w), f"[{_f(wil[0])}, {_f(wil[1])}]" if wil else "n/a",
-                     f"{_f(rng[0])}-{_f(rng[1])}" if rng else "n/a", _f(w.get("loo_min"))]  # fmt: skip
+                     f"{_f(rng[0])}-{_f(rng[1])}" if rng else "n/a",
+                     _f(w.get("loo_min"))]  # fmt: skip
         else:
             worst = ["n/a"] * 4
         out.append(f"| {label} | " + " | ".join(cells + worst) + " |")
