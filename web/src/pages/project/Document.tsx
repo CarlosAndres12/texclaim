@@ -11,7 +11,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/misc";
-import { EmptyState, ErrorState, VerdictBadge, VerdictLegend } from "@/components/common";
+import { VerdictMark, EmptyState, ErrorState, VerdictBadge, VerdictLegend } from "@/components/common";
 import { useReport } from "./hooks";
 
 const worst = (vs: Verdict[]) => VERDICTS.find((v) => vs.includes(v));
@@ -80,7 +80,7 @@ export default function DocumentTab({ project }: { project: Project }) {
       <p className="text-xs text-muted-foreground">{t("document.legend")}</p>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
         <Card className="min-w-0 overflow-hidden">
-          <div className="border-b bg-muted/40 px-4 py-2 font-mono text-xs text-muted-foreground">{file.path}</div>
+          <div className="border-b bg-well px-4 py-2 font-mono text-xs text-muted-foreground">{file.path}</div>
           <div className="max-h-[calc(100vh-300px)] overflow-auto font-mono text-[13px] leading-6 scrollbar-thin" data-testid="document-view">
             {file.lines.map((text, i) => {
               const n = i + 1;
@@ -88,13 +88,14 @@ export default function DocumentTab({ project }: { project: Project }) {
               const w = us ? worst(us.map((u) => u.verdict)) : undefined;
               return (
                 <div key={n} ref={(el) => { lineRefs.current[n] = el; }}
-                  className={cn("group grid grid-cols-[56px_1fr]", w && "cursor-pointer", openLine === n && "ring-2 ring-inset ring-primary/50")}
-                  style={w ? { background: `color-mix(in oklch, ${VERDICT_COLOR[w]} ${openLine === n ? 22 : 11}%, transparent)` } : undefined}
+                  className={cn("group grid grid-cols-[72px_1fr]", w && "cursor-pointer", openLine === n && "ring-1 ring-inset ring-foreground/35")}
+                  style={w ? { background: `color-mix(in oklab, ${VERDICT_COLOR[w]} ${openLine === n ? 16 : 7}%, transparent)` } : undefined}
                   onClick={() => w && setOpenLine(n)} data-line={n} data-verdict={w}>
-                  <span className="sticky left-0 border-r bg-card/90 pr-3 text-right text-xs leading-6 text-muted-foreground select-none" style={w ? { boxShadow: `inset 3px 0 0 ${VERDICT_COLOR[w]}` } : undefined}>
-                    {file.unit === "paragraph" ? `¶${n}` : n}
+                  <span className="sticky left-0 flex items-start justify-between gap-1 border-r bg-card pr-3 pl-2 text-right text-xs leading-6 text-faint select-none" style={w ? { boxShadow: `inset 2px 0 0 ${VERDICT_COLOR[w]}` } : undefined}>
+                    <span className="flex h-6 items-center">{w && <VerdictMark verdict={w} className="size-4 text-[11px]" />}</span>
+                    <span>{file.unit === "paragraph" ? `¶${n}` : n}</span>
                   </span>
-                  <span className={cn("px-3 break-words whitespace-pre-wrap", file.unit === "paragraph" && "py-1.5 font-sans")}>{text || " "}</span>
+                  <span className={cn("px-3 break-words whitespace-pre-wrap", file.unit === "paragraph" && "py-1.5 font-serif text-[15px]")}>{text || " "}</span>
                 </div>
               );
             })}
@@ -105,13 +106,13 @@ export default function DocumentTab({ project }: { project: Project }) {
             <Card><CardContent className="space-y-4 pt-5">
               <p className="font-mono text-xs text-muted-foreground">{file.path}:{openLine}</p>
               {opened.filter((u) => !seen.has(u.unit_key) && seen.add(u.unit_key)).map((u) => (
-                <div key={u.unit_key} className="space-y-2 rounded-lg border p-3">
+                <div key={u.unit_key} className="margin-note space-y-2" style={{ ["--note" as string]: VERDICT_COLOR[u.verdict] }}>
                   <div className="flex items-center justify-between gap-2">
                     <VerdictBadge verdict={u.verdict} />
                     <span className="font-mono text-xs text-muted-foreground">{u.bib_key === "@self" ? t("findings.selfSource") : u.bib_key}</span>
                   </div>
-                  <p className="text-sm">{cleanClaim(u.claim_text)}</p>
-                  {(u.what_is_wrong || u.analysis) && <p className="text-xs text-muted-foreground">{u.what_is_wrong || u.analysis}</p>}
+                  <p className="font-serif text-[15px] leading-snug">{cleanClaim(u.claim_text)}</p>
+                  {(u.what_is_wrong || u.analysis) && <p className="text-xs text-ink-2">{u.what_is_wrong || u.analysis}</p>}
                   <Button variant="link" size="sm" className="h-auto p-0" asChild><Link to={`/projects/${project.id}/findings?f=${u.id}&all=1`}>{t("findings.detail")} →</Link></Button>
                 </div>
               ))}

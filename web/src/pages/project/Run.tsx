@@ -91,12 +91,12 @@ export default function RunTab({ project }: { project: Project }) {
                 <Button variant="outline" onClick={run.cancel}><Square />{t("run.cancel")}</Button>
               ) : (
                 <>
-                  <Button onClick={() => run.start()} disabled={run.starting || noModel} data-testid="run-start"><Play />{t("run.start")}</Button>
+                  <Button variant="outline" onClick={() => run.start()} disabled={run.starting || noModel} data-testid="run-start"><Play />{t("run.start")}</Button>
                   <Button variant="outline" onClick={() => (project.summary ? setConfirm(true) : run.start({ force: true }))} disabled={run.starting || noModel} data-testid="recheck-all"><RefreshCw />{t("project.recheckAll")}</Button>
                   <Button variant="ghost" onClick={() => run.start({ dry_run: true })} disabled={run.starting}><Calculator />{t("project.estimate")}</Button>
                 </>
               )}
-              {done && !done.dry_run && <Button variant="secondary" asChild><Link to={`/projects/${project.id}/findings`} data-testid="view-results">{t("run.viewResults")}<ArrowRight /></Link></Button>}
+              {done && !done.dry_run && <Button variant="ghost" asChild><Link to={`/projects/${project.id}/findings`} data-testid="view-results">{t("run.viewResults")}<ArrowRight /></Link></Button>}
             </div>
           </CardContent>
         </Card>
@@ -124,7 +124,7 @@ export default function RunTab({ project }: { project: Project }) {
         <CardContent className="min-h-0 flex-1">
           <ol ref={logRef} className="max-h-[560px] space-y-1 overflow-auto pr-1 scrollbar-thin" aria-live="polite" data-testid="run-log">
             {ev.map((e: RunEvent) => (
-              <li key={e.seq} className="flex min-w-0 items-start gap-3 rounded-md px-2 py-1.5 text-sm odd:bg-muted/40">
+              <li key={e.seq} className="flex min-w-0 items-start gap-3 rounded-md px-2 py-1.5 text-sm odd:bg-well/70">
                 <span className="w-12 shrink-0 pt-0.5 text-[11px] text-muted-foreground tabular-nums">{startEv ? `+${Math.max(0, Math.round(e.t - startEv.t))}s` : ""}</span>
                 {e.type === "unit" ? (
                   <div className="flex min-w-0 flex-1 items-start gap-2">

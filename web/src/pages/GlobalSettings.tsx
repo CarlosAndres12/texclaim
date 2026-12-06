@@ -140,7 +140,7 @@ function SecretRow({ name, info, testTarget, testModel, provider, saved, onUse }
           <form className="flex min-w-0 flex-1 gap-2" onSubmit={(e) => { e.preventDefault(); if (value.trim()) save.mutate({ [name]: value.trim() }, { onSuccess: () => setValue("") }); }}>
             <Input type="password" autoComplete="off" value={value} onChange={(e) => setValue(e.target.value)}
               placeholder={info.set ? t("config.replacePlaceholder") : t("config.pastePlaceholder")} aria-label={`${info.label} ${name}`} className="min-w-0 font-mono" />
-            <Button type="submit" size="sm" disabled={!value.trim() || save.isPending}><Save />{t("app.save")}</Button>
+            <Button type="submit" size="sm" variant="outline" disabled={!value.trim() || save.isPending}><Save />{t("app.save")}</Button>
           </form>
           {info.set && !info.from_environment && (
             <Button variant="ghost" size="sm" onClick={() => save.mutate({ [name]: null })} aria-label={`${t("config.remove")} ${name}`}><Trash2 />{t("config.remove")}</Button>
@@ -183,7 +183,7 @@ function PlainInput({ name, value, placeholder, type = "text", className, onSave
   return (
     <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); onSave(v.trim()); }}>
       <Input type={type} value={v} placeholder={placeholder} onChange={(e) => setV(e.target.value)} aria-label={name} className={cn("min-w-0 font-mono", className)} />
-      <Button type="submit" size="sm" disabled={v.trim() === value}><Save />{t("app.save")}</Button>
+      <Button type="submit" size="sm" variant="outline" disabled={v.trim() === value}><Save />{t("app.save")}</Button>
       {value && <Button type="button" variant="ghost" size="sm" onClick={() => onSave("")} aria-label={`${t("config.remove")} ${name}`}><Trash2 /></Button>}
     </form>
   );
@@ -381,7 +381,7 @@ export default function GlobalSettingsPage() {
           <Field label={t("config.email")} hint={t("config.emailHint")}>
             <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); save.mutate({ TEXCLAIM_CONTACT_EMAIL: email || null }); }}>
               <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@university.edu" aria-label={t("config.email")} />
-              <Button type="submit" size="sm" disabled={email === plain("TEXCLAIM_CONTACT_EMAIL") || save.isPending}><Save />{t("app.save")}</Button>
+              <Button type="submit" size="sm" variant="outline" disabled={email === plain("TEXCLAIM_CONTACT_EMAIL") || save.isPending}><Save />{t("app.save")}</Button>
             </form>
           </Field>
         </CardContent>
@@ -420,7 +420,7 @@ function BudgetInput({ value, onSave }: { value: string; onSave: (v: string) => 
   return (
     <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); onSave(v); }}>
       <Input type="number" min={0} max={1000} step={0.5} className="w-40" value={v} placeholder="5" onChange={(e) => setV(e.target.value)} aria-label={t("settings.budget")} />
-      <Button type="submit" size="sm" disabled={v === value}><Save />{t("app.save")}</Button>
+      <Button type="submit" size="sm" variant="outline" disabled={v === value}><Save />{t("app.save")}</Button>
     </form>
   );
 }

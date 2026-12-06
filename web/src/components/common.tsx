@@ -7,21 +7,32 @@ import { friendlyError } from "@/lib/errors";
 import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/misc";
 
+/** The proofreader's mark for each verdict: the glyph a reviewer would write in the margin. */
+export const VERDICT_MARK: Record<Verdict, string> = {
+  SUPPORTED: "✓", PARTIALLY_SUPPORTED: "≈", CONTRADICTED: "✗", NOT_FOUND: "?", UNCHECKABLE: "–",
+};
+
 export function VerdictDot({ verdict, className }: { verdict: Verdict | "PENDING"; className?: string }) {
-  const color = verdict === "PENDING" ? "var(--muted-foreground)" : VERDICT_COLOR[verdict];
+  const color = verdict === "PENDING" ? "var(--faint)" : VERDICT_COLOR[verdict];
   return <span aria-hidden className={cn("inline-block size-2 shrink-0 rounded-full", className)} style={{ background: color }} />;
+}
+
+/** A verdict glyph in a small square, like a mark in the margin of a proof. */
+export function VerdictMark({ verdict, className }: { verdict: Verdict; className?: string }) {
+  const color = VERDICT_COLOR[verdict];
+  return (
+    <span aria-hidden className={cn("inline-flex size-[18px] shrink-0 items-center justify-center rounded-sm font-serif text-[13px] font-bold leading-none", className)}
+      style={{ color, background: `color-mix(in oklab, ${color} 11%, transparent)`, boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${color} 30%, transparent)` }}>
+      {VERDICT_MARK[verdict]}
+    </span>
+  );
 }
 
 export function VerdictBadge({ verdict, className, withHelp = false }: { verdict: Verdict; className?: string; withHelp?: boolean }) {
   const { t } = useTranslation();
-  const color = VERDICT_COLOR[verdict];
   const badge = (
-    <span
-      className={cn("inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap", className)}
-      style={{ color, borderColor: `color-mix(in oklch, ${color} 35%, transparent)`, background: `color-mix(in oklch, ${color} 10%, transparent)` }}
-      data-verdict={verdict}
-    >
-      <VerdictDot verdict={verdict} />
+    <span className={cn("inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap", className)} style={{ color: VERDICT_COLOR[verdict] }} data-verdict={verdict}>
+      <VerdictMark verdict={verdict} />
       {t(`verdict.${verdict}`)}
     </span>
   );
@@ -31,14 +42,14 @@ export function VerdictBadge({ verdict, className, withHelp = false }: { verdict
 export function VerdictBar({ counts, className }: { counts: Partial<Record<Verdict, number>>; className?: string }) {
   const { t } = useTranslation();
   const total = VERDICTS.reduce((s, v) => s + (counts[v] ?? 0), 0);
-  if (!total) return <div className={cn("h-2.5 rounded-full bg-muted", className)} />;
+  if (!total) return <div className={cn("h-1.5 rounded-full bg-muted", className)} />;
   return (
-    <div className={cn("flex h-2.5 w-full overflow-hidden rounded-full bg-muted", className)} role="img"
+    <div className={cn("flex h-1.5 w-full gap-px overflow-hidden rounded-full bg-muted", className)} role="img"
       aria-label={VERDICTS.filter((v) => counts[v]).map((v) => `${t(`verdict.${v}`)}: ${counts[v]}`).join(", ")}>
       {[...VERDICTS].reverse().map((v) =>
         counts[v] ? (
           <Tooltip key={v} content={`${t(`verdict.${v}`)}: ${counts[v]}`}>
-            <div style={{ width: `${((counts[v] ?? 0) / total) * 100}%`, background: VERDICT_COLOR[v] }} className="h-full transition-all first:rounded-l-full last:rounded-r-full" />
+            <div style={{ width: `${((counts[v] ?? 0) / total) * 100}%`, background: VERDICT_COLOR[v] }} className="h-full transition-[width] duration-300" />
           </Tooltip>
         ) : null,
       )}
@@ -52,7 +63,7 @@ export function VerdictLegend({ counts }: { counts?: Partial<Record<Verdict, num
     <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
       {VERDICTS.map((v) => (
         <li key={v} className="flex items-center gap-1.5">
-          <VerdictDot verdict={v} />
+          <VerdictMark verdict={v} className="size-4 text-[11px]" />
           {t(`verdict.${v}`)}
           {counts && <span className="font-medium text-foreground tabular-nums">{counts[v] ?? 0}</span>}
         </li>
@@ -63,10 +74,10 @@ export function VerdictLegend({ counts }: { counts?: Partial<Record<Verdict, num
 
 export function EmptyState({ icon, title, body, action, className }: { icon?: React.ReactNode; title: string; body?: React.ReactNode; action?: React.ReactNode; className?: string }) {
   return (
-    <div className={cn("flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-card/50 px-6 py-14 text-center", className)}>
-      {icon && <div className="flex size-12 items-center justify-center rounded-full bg-accent text-accent-foreground [&_svg]:size-6">{icon}</div>}
-      <h3 className="text-base font-semibold">{title}</h3>
-      {body && <p className="max-w-md text-sm text-muted-foreground">{body}</p>}
+    <div className={cn("flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-input px-6 py-14 text-center", className)}>
+      {icon && <div className="text-faint [&_svg]:size-7 [&_svg]:stroke-[1.5]">{icon}</div>}
+      <h3 className="font-serif text-lg font-semibold">{title}</h3>
+      {body && <p className="max-w-md text-sm text-ink-2">{body}</p>}
       {action}
     </div>
   );
@@ -86,13 +97,13 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
 
 export function StatCard({ label, value, hint, icon, accent }: { label: string; value: React.ReactNode; hint?: React.ReactNode; icon?: React.ReactNode; accent?: string }) {
   return (
-    <div className="relative overflow-hidden rounded-xl border bg-card p-4 shadow-xs">
-      <div className="flex items-center justify-between text-sm text-muted-foreground">
+    <div className="min-w-0">
+      <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+        {icon && <span className="[&_svg]:size-3.5" style={accent ? { color: accent } : undefined}>{icon}</span>}
         <span>{label}</span>
-        {icon && <span className="[&_svg]:size-4" style={accent ? { color: accent } : undefined}>{icon}</span>}
       </div>
-      <div className="mt-2 text-2xl font-semibold tracking-tight tabular-nums">{value}</div>
-      {hint && <div className="mt-1 text-xs text-muted-foreground">{hint}</div>}
+      <div className="mt-1 font-serif text-[28px] leading-tight font-semibold tracking-[-0.01em] tabular-nums">{value}</div>
+      {hint && <div className="mt-0.5 text-xs text-muted-foreground">{hint}</div>}
     </div>
   );
 }
@@ -101,8 +112,8 @@ export function PageHeader({ title, description, actions }: { title: React.React
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        <h1 className="truncate text-2xl font-semibold tracking-tight">{title}</h1>
-        {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
+        <h1 className="truncate font-serif text-[28px] leading-tight font-semibold tracking-[-0.015em]">{title}</h1>
+        {description && <p className="mt-1 text-sm text-ink-2">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -177,12 +188,12 @@ export function Dropzone({ files, onFiles, compact = false }: { files: File[]; o
         onDrop={onDrop}
         data-testid="dropzone"
         className={cn(
-          "flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed px-4 text-center transition-colors",
+          "flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed px-4 text-center transition-colors",
           compact ? "py-5" : "py-9",
-          active ? "border-primary bg-accent/60" : "border-border bg-muted/30",
+          active ? "border-foreground bg-accent" : "border-input bg-well",
         )}
       >
-        <div className="flex size-10 items-center justify-center rounded-full bg-accent text-accent-foreground"><Upload className="size-5" /></div>
+        <Upload className="size-6 stroke-[1.5] text-faint" />
         <p className="text-sm font-medium">{active ? t("newProject.dropActive") : t("newProject.drop")}</p>
         <div className="flex flex-wrap justify-center gap-2">
           <Button type="button" variant="outline" size="sm" onClick={() => fileRef.current?.click()}><Upload />{t("newProject.browseFiles")}</Button>
@@ -196,7 +207,7 @@ export function Dropzone({ files, onFiles, compact = false }: { files: File[]; o
           onChange={(e) => { onDir(e.target.files); e.target.value = ""; }} />
       </div>
       {files.length > 0 && (
-        <div className="rounded-lg border bg-card">
+        <div className="rounded-md border bg-card">
           <div className="flex items-center justify-between border-b px-3 py-2 text-xs text-muted-foreground">
             <span>{t("newProject.selected", { count: files.length })}</span>
             <Button variant="ghost" size="sm" onClick={() => onFiles([])}>{t("newProject.clear")}</Button>

@@ -10,7 +10,7 @@ export function Tooltip({ content, children, side = "top" }: { content: React.Re
         <TooltipPrimitive.Content
           side={side}
           sideOffset={6}
-          className="z-50 max-w-xs rounded-md bg-foreground px-2.5 py-1.5 text-xs text-background shadow-md"
+          className="z-50 max-w-xs rounded-md bg-foreground px-2.5 py-1.5 text-xs leading-snug text-background shadow-lift"
         >
           {content}
         </TooltipPrimitive.Content>
@@ -22,7 +22,7 @@ export const TooltipProvider = TooltipPrimitive.Provider;
 
 export function Progress({ className, value, indicatorClassName, ...props }: React.ComponentProps<typeof ProgressPrimitive.Root> & { indicatorClassName?: string }) {
   return (
-    <ProgressPrimitive.Root className={cn("relative h-2 w-full overflow-hidden rounded-full bg-muted", className)} value={value} {...props}>
+    <ProgressPrimitive.Root className={cn("relative h-1.5 w-full overflow-hidden rounded-full bg-muted", className)} value={value} {...props}>
       <ProgressPrimitive.Indicator
         className={cn("h-full bg-primary transition-all duration-500", indicatorClassName)}
         style={{ width: `${Math.max(0, Math.min(100, value ?? 0))}%` }}
@@ -48,9 +48,9 @@ export function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
 export function Alert({ className, variant = "default", ...props }: React.ComponentProps<"div"> & { variant?: "default" | "warning" | "destructive" | "info" }) {
   const styles = {
     default: "bg-card",
-    info: "border-primary/30 bg-accent/60 text-accent-foreground",
-    warning: "border-partial/40 bg-partial/10",
-    destructive: "border-destructive/40 bg-destructive/10 text-destructive",
+    info: "bg-well text-ink-2",
+    warning: "border-partial/35 bg-partial/8 text-foreground [&>svg]:text-partial",
+    destructive: "border-pencil/35 bg-pencil/6 text-pencil",
   }[variant];
   return <div role="alert" className={cn("flex gap-3 rounded-lg border p-4 text-sm [&>svg]:size-4 [&>svg]:mt-0.5 [&>svg]:shrink-0", styles, className)} {...props} />;
 }

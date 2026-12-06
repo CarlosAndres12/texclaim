@@ -113,12 +113,12 @@ function Title({ pid, name }: { pid: string; name: string }) {
   if (edit)
     return (
       <form onSubmit={(e) => { e.preventDefault(); save.mutate(); }} className="flex items-center gap-2">
-        <Input autoFocus value={value} onChange={(e) => setValue(e.target.value)} className="h-9 w-72 text-lg font-semibold" aria-label={t("project.rename")} onBlur={() => save.mutate()} />
+        <Input autoFocus value={value} onChange={(e) => setValue(e.target.value)} className="h-10 w-80 font-serif text-xl font-semibold" aria-label={t("project.rename")} onBlur={() => save.mutate()} />
       </form>
     );
   return (
     <button className="group flex min-w-0 items-center gap-2 text-left cursor-pointer" onClick={() => setEdit(true)} title={t("project.rename")}>
-      <h1 className="truncate text-2xl font-semibold tracking-tight">{name}</h1>
+      <h1 className="truncate font-serif text-[28px] leading-tight font-semibold tracking-[-0.015em]">{name}</h1>
       <Pencil className="size-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
     </button>
   );
@@ -147,12 +147,12 @@ export default function ProjectPage() {
   };
   return (
     <RunContext.Provider value={run}>
-      <div className="space-y-5">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div className="space-y-6">
+        <div className="flex flex-col gap-3 pt-1 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 items-center gap-2">
             <Button variant="ghost" size="icon" asChild><Link to="/" aria-label={t("app.back")}><ArrowLeft /></Link></Button>
             <Title pid={id} name={project.name} />
-            {project.external && <span className="hidden truncate rounded-md bg-muted px-2 py-0.5 font-mono text-[11px] text-muted-foreground md:inline" title={project.folder}>{project.folder.split("/").slice(-2).join("/")}</span>}
+            {project.external && <span className="hidden truncate rounded-sm bg-well px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground md:inline" title={project.folder}>{project.folder.split("/").slice(-2).join("/")}</span>}
           </div>
           <div className="flex items-center gap-2">
             {run.running ? (
@@ -165,15 +165,15 @@ export default function ProjectPage() {
           </div>
         </div>
         <Tabs value={active} onValueChange={(v) => nav(`/projects/${id}/${v === "overview" ? "" : v}`)}>
-          <div className="-mx-1 overflow-x-auto px-1 pb-1 scrollbar-thin">
+          <div className="-mx-1 -mt-2 overflow-x-auto border-b px-1 scrollbar-thin max-sm:[mask-image:linear-gradient(to_right,#000_85%,transparent)]">
             <TabsList>
               {TABS.map((k) => (
-                <TabsTrigger key={k} value={k} data-testid={`tab-${k}`} ref={(el) => { if (el && k === active) el.scrollIntoView({ block: "nearest", inline: "nearest" }); }}>
+                <TabsTrigger key={k} value={k} data-testid={`tab-${k}`} className="max-sm:[&>svg:first-child]:hidden" ref={(el) => { if (el && k === active) el.scrollIntoView({ block: "nearest", inline: "nearest" }); }}>
                   {icons[k]}
                   {t(`project.${k}`)}
                   {k === "run" && run.running && <Loader2 className="animate-spin text-primary" />}
                   {k === "findings" && project.summary?.findings ? (
-                    <span className="ml-0.5 rounded-full bg-contradicted/15 px-1.5 text-[10px] font-semibold text-contradicted tabular-nums">{project.summary.findings}</span>
+                    <span className="ml-0.5 font-serif text-[13px] font-bold text-pencil tabular-nums">{project.summary.findings}</span>
                   ) : null}
                 </TabsTrigger>
               ))}

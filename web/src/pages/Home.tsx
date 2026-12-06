@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { FileText, Folder, FolderOpen, Loader2, MoreHorizontal, Plus, Search, Trash2 } from "lucide-react";
+import { FileText, Folder, Loader2, MoreHorizontal, Plus, Search, Trash2 } from "lucide-react";
 import { api, type Project } from "@/lib/api";
 import { formatDate } from "@/lib/utils";
 import { friendlyError } from "@/lib/errors";
@@ -83,23 +83,18 @@ function ProjectCard({ p, onDelete }: { p: Project; onDelete: () => void }) {
   const { t, i18n } = useTranslation();
   const s = p.summary;
   return (
-    <div className="group relative flex flex-col gap-4 rounded-xl border bg-card p-5 shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-md focus-within:ring-2 focus-within:ring-ring/40" data-testid="project-card">
+    <div className="group relative flex flex-col gap-5 rounded-lg border bg-card p-5 transition-[border-color,background-color] duration-150 hover:border-foreground/25 focus-within:border-foreground/40" data-testid="project-card">
       <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
-            {p.external ? <FolderOpen className="size-5" /> : <FileText className="size-5" />}
-          </div>
-          <div className="min-w-0">
-            <Link to={`/projects/${p.id}`} className="block truncate font-semibold after:absolute after:inset-0 after:content-[''] focus:outline-none">{p.name}</Link>
-            <p className="truncate text-xs text-muted-foreground">
-              {p.running ? <span className="inline-flex items-center gap-1 text-primary"><Loader2 className="size-3 animate-spin" />{t("home.running")}</span>
-                : s?.finished ? t("home.lastCheck", { date: formatDate(s.finished, i18n.language) }) : t("home.notChecked")}
-            </p>
-          </div>
+        <div className="min-w-0">
+          <Link to={`/projects/${p.id}`} className="block truncate font-serif text-[19px] leading-tight font-semibold tracking-[-0.01em] after:absolute after:inset-0 after:content-[''] focus:outline-none">{p.name}</Link>
+          <p className="mt-1 truncate text-xs text-muted-foreground">
+            {p.running ? <span className="inline-flex items-center gap-1 text-foreground"><Loader2 className="size-3 animate-spin" />{t("home.running")}</span>
+              : s?.finished ? t("home.lastCheck", { date: formatDate(s.finished, i18n.language) }) : t("home.notChecked")}
+          </p>
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon-sm" className="relative z-10" aria-label={`${p.name}: ${t("app.delete")}`}><MoreHorizontal /></Button>
+            <Button variant="ghost" size="icon-sm" className="relative z-10 -mt-1 -mr-2" aria-label={`${p.name}: ${t("app.delete")}`}><MoreHorizontal /></Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem onSelect={onDelete} className="text-destructive data-[highlighted]:text-destructive"><Trash2 />{t("app.delete")}</DropdownMenuItem>
@@ -107,12 +102,14 @@ function ProjectCard({ p, onDelete }: { p: Project; onDelete: () => void }) {
         </DropdownMenu>
       </div>
       {s ? (
-        <div className="space-y-2">
-          <VerdictBar counts={s.verdicts} />
-          <div className="flex justify-between text-xs text-muted-foreground">
-            <span>{t("home.claims", { count: s.claims })}</span>
-            <span className={s.findings ? "font-medium text-contradicted" : ""}>{t("home.findings", { count: s.findings })}</span>
+        <div className="space-y-2.5">
+          <div className="flex items-baseline justify-between gap-3">
+            <span className={s.findings ? "font-serif text-[15px] font-semibold text-pencil" : "font-serif text-[15px] font-semibold text-supported"}>
+              {s.findings ? t("home.findings", { count: s.findings }) : `✓ ${t("home.findings", { count: 0 })}`}
+            </span>
+            <span className="text-xs text-muted-foreground tabular-nums">{t("home.claims", { count: s.claims })}</span>
           </div>
+          <VerdictBar counts={s.verdicts} />
         </div>
       ) : (
         <p className="text-xs text-muted-foreground">{t("home.notCheckedHint")}</p>

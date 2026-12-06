@@ -167,6 +167,7 @@ const en = {
     maxInternalHint: "Abstract and conclusions are checked first.",
   },
   status: {
+    projectModel: "This project: {{model}}",
     modelReady: "Model: {{model}}",
     noModel: "No default model",
     keys: "API keys",
@@ -273,6 +274,10 @@ const en = {
     diagnostics: "Parser notes",
     checksCount_one: "{{count}} check",
     checksCount_other: "{{count}} checks",
+    attention_one: "finding needs your attention",
+    attention_other: "findings need your attention",
+    allClear: "Every checked claim is supported",
+    checkedOn: "Checked {{date}}",
   },
   verdict: {
     SUPPORTED: "Supported",
@@ -412,6 +417,10 @@ const en = {
       suppressed: "suppressed",
       more: "Show {{n}} more",
       less: "Show fewer",
+      unverified_one: "{{count}} entry was not compared: not found in OpenAlex or Crossref",
+      unverified_other: "{{count}} entries were not compared: not found in OpenAlex or Crossref",
+      unverifiedOffline_one: "{{count}} entry was not compared: the project is offline",
+      unverifiedOffline_other: "{{count}} entries were not compared: the project is offline",
       code: {
         MISSING_BIB_ENTRY: "Missing .bib entry",
         MALFORMED_BIB_ENTRY: "Malformed entry",

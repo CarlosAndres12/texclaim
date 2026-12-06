@@ -105,7 +105,7 @@ export function PdfViewer({ url, page = 1, quote, className }: { url: string; pa
 
   const total = doc?.numPages ?? 0;
   return (
-    <div className={`flex min-h-0 scroll-mt-20 flex-col overflow-hidden rounded-xl border bg-muted/40 ${className ?? ""}`} data-testid="pdf-viewer">
+    <div className={`flex min-h-0 scroll-mt-20 flex-col overflow-hidden rounded-lg border bg-well ${className ?? ""}`} data-testid="pdf-viewer">
       <div className="flex items-center gap-1 border-b bg-card px-2 py-1.5">
         <Tooltip content={t("pdf.prev")}>
           <Button variant="ghost" size="icon-sm" aria-label={t("pdf.prev")} disabled={current <= 1} onClick={() => setCurrent((c) => c - 1)}><ChevronLeft /></Button>
@@ -115,7 +115,7 @@ export function PdfViewer({ url, page = 1, quote, className }: { url: string; pa
           <input
             type="number" min={1} max={total || 1} value={current}
             onChange={(e) => setCurrent(Number(e.target.value) || 1)}
-            className="h-7 w-12 rounded-md border bg-background px-1 text-center text-xs tabular-nums"
+            className="h-7 w-12 rounded-md border border-input bg-well px-1 text-center text-xs tabular-nums"
             aria-label={t("pdf.page")}
           />
           {t("pdf.of", { total: total || "…" })}
@@ -129,7 +129,7 @@ export function PdfViewer({ url, page = 1, quote, className }: { url: string; pa
         <Tooltip content={t("pdf.zoomIn")}><Button variant="ghost" size="icon-sm" aria-label={t("pdf.zoomIn")} onClick={() => setZoom((z) => Math.min(3, z + 0.2))}><ZoomIn /></Button></Tooltip>
         {rendering && <Loader2 className="ml-1 size-4 animate-spin text-muted-foreground" />}
         <div className="ml-auto flex items-center gap-2">
-          {quote && <span className="hidden items-center gap-1.5 text-xs text-muted-foreground lg:flex"><span className="size-2.5 rounded-sm bg-partial/60" />{t("pdf.highlight")}</span>}
+          {quote && <span className="hidden items-center gap-1.5 text-xs text-muted-foreground lg:flex"><span className="h-2.5 w-3.5 rounded-[1px] bg-marker" />{t("pdf.highlight")}</span>}
           <Tooltip content={t("pdf.openNew")}>
             <Button variant="ghost" size="icon-sm" asChild><a href={`${url}#page=${current}`} target="_blank" rel="noreferrer" aria-label={t("pdf.openNew")}><ExternalLink /></a></Button>
           </Tooltip>
@@ -141,7 +141,7 @@ export function PdfViewer({ url, page = 1, quote, className }: { url: string; pa
         ) : !doc ? (
           <div className="flex h-full items-center justify-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" />{t("pdf.loading")}</div>
         ) : null}
-        <div className="relative mx-auto w-fit shadow-lg" style={{ display: doc && !error ? "block" : "none" }}>
+        <div className="relative mx-auto w-fit shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_2px_8px_rgb(0_0_0/0.08)]" style={{ display: doc && !error ? "block" : "none" }}>
           <canvas ref={canvasRef} className="block bg-white" />
           <div ref={textRef} className="textLayer" />
         </div>

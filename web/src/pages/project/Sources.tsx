@@ -12,21 +12,22 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton, Tooltip } from "@/components/ui/misc";
-import { EmptyState, ErrorState, PageHeader, VerdictDot } from "@/components/common";
+import { EmptyState, ErrorState, PageHeader, VerdictMark } from "@/components/common";
 import { PdfViewer } from "@/components/PdfViewer";
 import { useReport } from "./hooks";
 
 const STATUS_TONE: Record<string, string> = {
-  FULL_TEXT: "text-supported border-supported/40 bg-supported/10",
-  ABSTRACT_ONLY: "text-partial border-partial/40 bg-partial/10",
+  FULL_TEXT: "text-foreground border-input bg-well",
+  ABSTRACT_ONLY: "text-ink-2 border-dashed border-input",
 };
 
 type Severity = "error" | "warning" | "info";
+const UNVERIFIED = "METADATA_UNVERIFIED";
 const SEVERITIES: Severity[] = ["error", "warning", "info"];
 const SEV_TONE: Record<Severity, string> = {
   error: "text-contradicted border-contradicted/40 bg-contradicted/10",
   warning: "text-partial border-partial/40 bg-partial/10",
-  info: "text-muted-foreground border-border bg-muted/40",
+  info: "text-muted-foreground border-border bg-well",
 };
 const SEV_ICON: Record<Severity, React.ReactNode> = {
   error: <AlertCircle className="size-3.5" />,
@@ -48,11 +49,13 @@ function IssueChip({ issue }: { issue: IntegrityIssue }) {
   );
 }
 
-function IntegrityPanel({ issues, onKey }: { issues: IntegrityIssue[] | undefined; onKey: (key: string) => void }) {
+function IntegrityPanel({ issues, onKey, offline }: { issues: IntegrityIssue[] | undefined; onKey: (key: string) => void; offline: boolean }) {
   const { t } = useTranslation();
   const [sev, setSev] = React.useState<Severity | "all">("all");
   const [open, setOpen] = React.useState(false);
-  const active = (issues ?? []).filter((i) => !i.suppressed);
+  // Entries nobody could compare are one line, not one row each
+  const unverified = (issues ?? []).filter((i) => !i.suppressed && i.code === UNVERIFIED);
+  const active = (issues ?? []).filter((i) => !i.suppressed && i.code !== UNVERIFIED);
   const counts = Object.fromEntries(SEVERITIES.map((s) => [s, active.filter((i) => sevOf(i.severity) === s).length])) as Record<Severity, number>;
   const list = active.filter((i) => sev === "all" || sevOf(i.severity) === sev);
   const shown = open ? list : list.slice(0, SHOWN);
@@ -60,7 +63,7 @@ function IntegrityPanel({ issues, onKey }: { issues: IntegrityIssue[] | undefine
     <Card className="p-4" data-testid="integrity-panel">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="flex items-center gap-2 font-semibold"><ListChecks className="size-4" />{t("sources.checks.title")}</h2>
+          <h2 className="flex items-center gap-2 font-serif text-[17px] font-semibold"><ListChecks className="size-4 text-muted-foreground" />{t("sources.checks.title")}</h2>
           <p className="mt-0.5 text-xs text-muted-foreground">{t("sources.checks.subtitle")}</p>
         </div>
         {issues && active.length > 0 && (
@@ -74,9 +77,19 @@ function IntegrityPanel({ issues, onKey }: { issues: IntegrityIssue[] | undefine
           </div>
         )}
       </div>
+      {unverified.length > 0 && (sev === "all" || sev === "info") && (
+        <p className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1 rounded-md bg-well px-3 py-2 text-sm text-ink-2" data-testid="unverified-summary">
+          <Info className="size-3.5 shrink-0 self-center text-muted-foreground" />
+          <span>{t(offline ? "sources.checks.unverifiedOffline" : "sources.checks.unverified", { count: unverified.length })}:</span>
+          {unverified.map((i) => (
+            <button key={i.id} type="button" className="font-mono text-xs underline decoration-border underline-offset-2 hover:decoration-foreground" onClick={() => onKey(i.bib_key!)}>{displayKey(i.bib_key, "")}</button>
+          ))}
+        </p>
+      )}
       {!issues ? (
         <p className="mt-3 text-sm text-muted-foreground">{t("sources.checks.noReport")}</p>
       ) : active.length === 0 ? (
+        unverified.length ? null :
         <p className="mt-3 text-sm text-muted-foreground">{t("sources.checks.none")}</p>
       ) : (
         <ul className="mt-3 divide-y text-sm">
@@ -85,7 +98,7 @@ function IntegrityPanel({ issues, onKey }: { issues: IntegrityIssue[] | undefine
               <IssueChip issue={i} />
               {i.bib_key && (
                 <Tooltip content={t("sources.checks.showKey")}>
-                  <button type="button" className="font-mono text-xs text-primary hover:underline" onClick={() => onKey(i.bib_key!)}>{displayKey(i.bib_key, "")}</button>
+                  <button type="button" className="font-mono text-xs text-foreground underline decoration-border underline-offset-2 hover:decoration-foreground" onClick={() => onKey(i.bib_key!)}>{displayKey(i.bib_key, "")}</button>
                 </Tooltip>
               )}
               <span className="min-w-0 flex-1 break-words text-muted-foreground">{i.detail}</span>
@@ -131,7 +144,7 @@ export default function SourcesTab({ project }: { project: Project }) {
   const { data: report } = useReport(project.id, !!project.summary);
   const byKey = React.useMemo(() => {
     const m = new Map<string, IntegrityIssue[]>();
-    for (const i of report?.integrity ?? []) if (i.bib_key && !i.suppressed) m.set(i.bib_key, [...(m.get(i.bib_key) ?? []), i]);
+    for (const i of report?.integrity ?? []) if (i.bib_key && !i.suppressed && i.code !== UNVERIFIED) m.set(i.bib_key, [...(m.get(i.bib_key) ?? []), i]);
     return m;
   }, [report]);
 
@@ -152,7 +165,7 @@ export default function SourcesTab({ project }: { project: Project }) {
     <div className="space-y-4">
       <PageHeader title={t("sources.title")} description={t("sources.subtitle")}
         actions={<Button variant="outline" asChild><a href={urls.sourcesZip(project.id)} download><FileArchive />{t("sources.downloadAll")}</a></Button>} />
-      <IntegrityPanel issues={report?.integrity} onKey={(k) => setFilter(k)} />
+      <IntegrityPanel issues={report?.integrity} onKey={(k) => setFilter(k)} offline={!!project.settings.offline} />
       <div className="relative max-w-sm">
         <Search className="absolute top-2.5 left-3 size-4 text-muted-foreground" />
         <Input className="pl-9" placeholder={t("sources.filter")} value={filter} onChange={(e) => setFilter(e.target.value)} aria-label={t("sources.filter")} />
@@ -160,7 +173,7 @@ export default function SourcesTab({ project }: { project: Project }) {
       <Card className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm" data-testid="sources-table">
-            <thead className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
+            <thead className="border-b bg-well text-left text-[11px] font-semibold tracking-[0.06em] uppercase text-muted-foreground">
               <tr>
                 <th className="px-4 py-2.5 font-medium">{t("sources.work")}</th>
                 <th className="px-4 py-2.5 font-medium">{t("sources.status")}</th>
@@ -170,7 +183,7 @@ export default function SourcesTab({ project }: { project: Project }) {
             </thead>
             <tbody className="divide-y">
               {rows.map((r) => (
-                <tr key={r.bib_key} className="hover:bg-muted/30">
+                <tr key={r.bib_key} className="hover:bg-accent/40">
                   <td className="max-w-[460px] px-4 py-3">
                     <div className="font-medium leading-snug">{r.title || displayKey(r.bib_key, "")}</div>
                     <div className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-muted-foreground">
@@ -191,7 +204,7 @@ export default function SourcesTab({ project }: { project: Project }) {
                   <td className="hidden px-4 py-3 md:table-cell">
                     <div className="flex flex-wrap gap-2">
                       {VERDICTS.filter((v) => r.verdicts[v]).map((v: Verdict) => (
-                        <Tooltip key={v} content={t(`verdict.${v}`)}><span className="flex items-center gap-1 text-xs tabular-nums"><VerdictDot verdict={v} />{r.verdicts[v]}</span></Tooltip>
+                        <Tooltip key={v} content={t(`verdict.${v}`)}><span className="flex items-center gap-1 text-xs tabular-nums"><VerdictMark verdict={v} className="size-4 text-[11px]" />{r.verdicts[v]}</span></Tooltip>
                       ))}
                     </div>
                   </td>

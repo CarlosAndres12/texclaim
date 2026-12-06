@@ -29,7 +29,7 @@ export default function HelpPage() {
           <ol className="space-y-4">
             {steps.map((s, i) => (
               <li key={i} className="flex gap-4">
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">{i + 1}</span>
+                <span className="w-6 shrink-0 text-right font-serif text-xl leading-6 font-semibold text-muted-foreground tabular-nums">{i + 1}</span>
                 <p className="pt-0.5 text-sm leading-relaxed">{s}</p>
               </li>
             ))}
@@ -46,7 +46,7 @@ export default function HelpPage() {
             {(t("help.setupSteps", { returnObjects: true }) as string[]).map((s, i) => <li key={i}>{s}</li>)}
           </ol>
           <Button asChild><Link to="/settings"><Settings />{t("config.title")}</Link></Button>
-          <div className="rounded-lg border bg-muted/40 p-3">
+          <div className="rounded-md bg-well p-3">
             <p className="flex items-center gap-2 text-sm font-medium"><Bot className="size-4" />{t("help.agentsTitle")}</p>
             <p className="mt-1 text-xs text-muted-foreground">{t("help.agentsBody")}</p>
             <pre className="mt-2 overflow-auto rounded-md bg-background p-3 font-mono text-xs leading-relaxed">{`texclaim config show --json          # what is configured (no secret values)

@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ChevronLeft, ChevronRight, Copy, ExternalLink, FileSearch, MapPin, Search, SearchX, Sparkles } from "lucide-react";
 import { api, urls, type Project, type Quote, type Unit, type Verdict } from "@/lib/api";
-import { cleanClaim, cn, displayKey, VERDICT_COLOR, VERDICTS } from "@/lib/utils";
+import { cleanClaim, cleanQuote, cn, displayKey, VERDICT_COLOR, VERDICTS } from "@/lib/utils";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Alert, Skeleton } from "@/components/ui/misc";
-import { EmptyState, ErrorState, VerdictBadge, VerdictDot } from "@/components/common";
+import { EmptyState, ErrorState, VerdictBadge, VerdictMark } from "@/components/common";
 import { PdfViewer } from "@/components/PdfViewer";
 import { isNotFound, useReport } from "./hooks";
 
@@ -22,8 +22,8 @@ type Origin = "all" | "cited" | "internal" | "conclusions";
 function Field({ label, children, tone }: { label: string; children: React.ReactNode; tone?: string }) {
   return (
     <div className="space-y-1">
-      <h4 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{label}</h4>
-      <div className="text-sm leading-relaxed" style={tone ? { color: tone } : undefined}>{children}</div>
+      <h4 className="text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">{label}</h4>
+      <div className="text-sm leading-relaxed text-ink-2" style={tone ? { color: tone } : undefined}>{children}</div>
     </div>
   );
 }
@@ -31,8 +31,8 @@ function Field({ label, children, tone }: { label: string; children: React.React
 function QuoteCard({ q, active, onShow, canShow, self = false }: { q: Quote; active: boolean; onShow: () => void; canShow: boolean; self?: boolean }) {
   const { t } = useTranslation();
   return (
-    <figure className={cn("scroll-mt-20 rounded-lg border-l-4 bg-muted/40 p-3 transition-colors", active ? "border-l-partial bg-partial/10" : "border-l-primary/40")}>
-      <blockquote className="text-sm italic leading-relaxed">“{q.text}”</blockquote>
+    <figure className={cn("scroll-mt-20 rounded-md p-3 transition-colors", active ? "bg-well" : "")}>
+      <blockquote className="quote text-[15px] leading-relaxed"><span className={cn(active && "mark")}>“{cleanQuote(q.text)}”</span></blockquote>
       <figcaption className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
         {self ? (q.page_label && <span>{q.page_label}</span>) : (<>
           {q.page != null && <span>{t("findings.page", { page: q.page })}{q.page_label && String(q.page_label) !== String(q.page) ? ` (${t("findings.printed", { label: q.page_label })})` : ""}</span>}
@@ -63,9 +63,9 @@ function Detail({ u, project, fileKind, index, total, onPrev, onNext }: {
   return (
     <div className="grid min-h-0 min-w-0 gap-4 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" data-testid="finding-detail">
       <Card className="min-h-0 min-w-0 overflow-hidden">
-        <div className="flex items-center justify-between gap-2 border-b px-4 py-2.5">
+        <div className="flex items-center justify-between gap-2 border-b px-5 py-3">
           <div className="flex items-center gap-2">
-            <VerdictBadge verdict={u.verdict} withHelp className="text-sm" />
+            <VerdictBadge verdict={u.verdict} withHelp className="text-[13px]" />
             {u.needs_review && <Badge variant="outline" className="border-partial/50 text-partial">{t("findings.needsReview")}</Badge>}
             {u.claim_origin === "internal" && <Badge variant="secondary">{u.role ? t(`findings.role.${u.role}`) : t("findings.internal")}</Badge>}
           </div>
@@ -75,21 +75,26 @@ function Detail({ u, project, fileKind, index, total, onPrev, onNext }: {
             <Button variant="ghost" size="icon-sm" onClick={onNext} disabled={index >= total - 1} aria-label={t("findings.next")}><ChevronRight /></Button>
           </div>
         </div>
-        <CardContent className="max-h-[calc(100vh-280px)] space-y-5 overflow-auto pt-4 scrollbar-thin">
-          <div className="space-y-2">
-            <p className="text-[15px] leading-relaxed font-medium">{cleanClaim(u.claim_text)}</p>
+        <CardContent className="max-h-[calc(100vh-280px)] space-y-6 overflow-auto px-6 pt-5 pb-6 scrollbar-thin">
+          <div className="margin-note space-y-2" style={{ ["--note" as string]: VERDICT_COLOR[u.verdict] }}>
+            <p className="font-serif text-[20px] leading-snug tracking-[-0.005em]">{cleanClaim(u.claim_text)}</p>
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
               <Link to={`/projects/${project.id}/document?line=${u.line}&file=${encodeURIComponent(u.file)}`} className="font-mono hover:underline">{u.file}:{u.line}</Link>
               {u.section && <span>{u.section}</span>}
               <span>{t("findings.key")}: <span className="font-mono">{displayKey(u.bib_key, t("findings.selfSource"))}</span></span>
             </p>
           </div>
-          {u.what_is_wrong && <Field label={t("findings.whatIsWrong")} tone={VERDICT_COLOR[u.verdict]}>{u.what_is_wrong}</Field>}
+          {u.what_is_wrong && (
+            <div className="space-y-1" data-testid="what-is-wrong">
+              <h4 className="text-[11px] font-semibold tracking-[0.06em] uppercase" style={{ color: VERDICT_COLOR[u.verdict] }}>{t("findings.whatIsWrong")}</h4>
+              <p className="font-serif text-[16px] leading-snug italic" style={{ color: VERDICT_COLOR[u.verdict] }}>{u.what_is_wrong}</p>
+            </div>
+          )}
           {u.what_source_says && <Field label={t("findings.whatSourceSays")}>{u.what_source_says}</Field>}
           {u.analysis && <Field label={t("findings.analysis")}>{u.analysis}</Field>}
           {u.suggested_fix && (
             <Field label={t("findings.suggestedFix")}>
-              <div className="relative rounded-lg border bg-supported/5 p-3 pr-10 font-mono text-xs leading-relaxed">
+              <div className="relative rounded-md border-l-2 border-supported bg-well py-2.5 pr-10 pl-3 font-serif text-[15px] leading-relaxed text-foreground">
                 {u.suggested_fix}
                 <Button variant="ghost" size="icon-sm" className="absolute top-1.5 right-1.5" onClick={() => copy(u.suggested_fix!)} aria-label={t("findings.copyFix")}><Copy /></Button>
               </div>
@@ -97,17 +102,17 @@ function Detail({ u, project, fileKind, index, total, onPrev, onNext }: {
           )}
           <Field label={t("findings.evidence")}>
             {u.quotes.length ? (
-              <div className="space-y-2">
+              <div className="-mx-3 space-y-1">
                 {u.quotes.map((qq, i) => <QuoteCard key={i} q={qq} self={isSelf} active={i === quoteIdx && hasPdf} canShow={hasPdf} onShow={() => showQuote(i)} />)}
               </div>
             ) : <p className="text-muted-foreground">{t("findings.noQuotes")}</p>}
           </Field>
-          <dl className="grid grid-cols-2 gap-3 rounded-lg bg-muted/40 p-3 text-xs">
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-3 border-t pt-4 text-xs sm:grid-cols-4">
             <div><dt className="text-muted-foreground">{t("findings.confidence")}</dt><dd className="font-medium">{u.confidence ? t(`values.confidence.${u.confidence}`, { defaultValue: u.confidence }) : "—"}</dd></div>
             <div><dt className="text-muted-foreground">{t("findings.scope")}</dt><dd className="font-medium">{t(`values.scope.${u.evidence_scope}`, { defaultValue: u.evidence_scope })}</dd></div>
             {!isSelf && <div><dt className="text-muted-foreground">{t("findings.citationFunction")}</dt><dd className="font-medium">{u.citation_function ? t(`values.citationFunction.${u.citation_function}`, { defaultValue: u.citation_function }) : "—"}</dd></div>}
             {u.reason_code !== "NONE" && <div><dt className="text-muted-foreground">{t("findings.reason")}</dt><dd className="font-medium">{t(`values.reason.${u.reason_code}`, { defaultValue: u.reason_code })}</dd></div>}
-            <div className="col-span-2"><dt className="text-muted-foreground">{t("overview.model")}</dt><dd className="font-medium">{u.model ?? "—"}</dd></div>
+            <div><dt className="text-muted-foreground">{t("overview.model")}</dt><dd className="font-medium">{u.model ?? "—"}</dd></div>
           </dl>
           {!isSelf && fileKind && fileKind !== "none" && (
             <Button variant="outline" size="sm" asChild>
@@ -116,13 +121,13 @@ function Detail({ u, project, fileKind, index, total, onPrev, onNext }: {
           )}
         </CardContent>
       </Card>
-      <div className="min-h-[520px] min-w-0 2xl:h-[calc(100vh-230px)]">
+      <div className="h-[calc(100vh-120px)] min-h-[520px] min-w-0 2xl:h-[calc(100vh-230px)]">
         {hasPdf ? (
           <PdfViewer url={urls.sourceFile(project.id, u.bib_key)} page={q?.page ?? 1} quote={q?.text} className="h-full min-h-[520px]" />
         ) : isSelf ? (
           <Card className="h-full"><CardContent className="space-y-3 pt-5 text-sm">
             <p className="text-muted-foreground">{t("findings.selfSource")}: {u.quotes.length ? "" : t("findings.noQuotes")}</p>
-            {u.quotes.map((qq, i) => <blockquote key={i} className="rounded-lg border-l-4 border-l-partial bg-partial/10 p-3 italic">“{qq.text}”</blockquote>)}
+            {u.quotes.map((qq, i) => <blockquote key={i} className="quote text-[15px] leading-relaxed"><span className="mark">“{cleanQuote(qq.text)}”</span></blockquote>)}
           </CardContent></Card>
         ) : (
           <EmptyState icon={<FileSearch />} title={t("sources.kind.none")} body={t("findings.noPdf")} className="h-full"
@@ -184,15 +189,15 @@ export default function FindingsTab({ project }: { project: Project }) {
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)]">
       <Card className="flex min-h-0 flex-col lg:h-[calc(100vh-230px)]">
-        <div className="space-y-3 border-b p-3">
+        <div className="space-y-3 border-b p-4">
           <div className="relative">
             <Search className="absolute top-2.5 left-3 size-4 text-muted-foreground" />
             <Input placeholder={t("findings.search")} value={query} onChange={(e) => setQuery(e.target.value)} className="pl-9" aria-label={t("findings.search")} data-testid="findings-search" />
           </div>
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("findings.origin")}>
+          <div className="flex flex-wrap gap-x-3.5 gap-y-1 border-b" role="group" aria-label={t("findings.origin")}>
             {(["all", "cited", "internal", "conclusions"] as Origin[]).map((o) => (
               <button key={o} onClick={() => setOrigin(o)} aria-pressed={origin === o} data-testid={`origin-${o}`}
-                className={cn("rounded-full border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer", origin === o ? "border-primary bg-primary text-primary-foreground" : "hover:bg-accent")}>
+                className={cn("-mb-px border-b-2 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer", origin === o ? "border-foreground text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>
                 {o === "all" ? t("app.all") : t(`findings.${o}`)}
               </button>
             ))}
@@ -200,8 +205,8 @@ export default function FindingsTab({ project }: { project: Project }) {
           <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("findings.verdict")}>
             {VERDICTS.map((v) => (
               <button key={v} onClick={() => toggle(v)} aria-pressed={verdicts.has(v)} disabled={!counts[v]}
-                className={cn("flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs transition-colors disabled:opacity-40 cursor-pointer", verdicts.has(v) ? "bg-accent font-medium ring-1 ring-primary/40" : "hover:bg-accent/60")}>
-                <VerdictDot verdict={v} />{t(`verdict.${v}`)}<span className="tabular-nums text-muted-foreground">{counts[v] ?? 0}</span>
+                className={cn("flex items-center gap-1.5 rounded-sm py-0.5 pr-2 pl-0.5 text-xs transition-colors disabled:opacity-40 cursor-pointer", verdicts.has(v) ? "bg-accent font-semibold text-foreground shadow-[inset_0_0_0_1px_var(--input)]" : "text-ink-2 hover:bg-accent/70")}>
+                <VerdictMark verdict={v} className="size-4 text-[11px]" />{t(`verdict.${v}`)}<span className="tabular-nums text-muted-foreground">{counts[v] ?? 0}</span>
               </button>
             ))}
           </div>
@@ -210,19 +215,20 @@ export default function FindingsTab({ project }: { project: Project }) {
             <span className="text-xs text-muted-foreground tabular-nums">{t("findings.count", { count: list.length })}</span>
           </div>
         </div>
-        <ul className="min-h-0 flex-1 overflow-auto p-1.5 scrollbar-thin" data-testid="findings-list" aria-label={t("findings.title")}>
+        <ul className="min-h-0 flex-1 divide-y overflow-auto scrollbar-thin" data-testid="findings-list" aria-label={t("findings.title")}>
           {list.length === 0 && <li className="flex flex-col items-center gap-2 p-8 text-center text-sm text-muted-foreground"><SearchX className="size-6" />{t("findings.empty")}</li>}
           {list.map((u, i) => (
             <li key={u.unit_key}>
               <button onClick={() => select(u.id)} aria-current={i === idx}
-                className={cn("w-full rounded-lg px-3 py-2.5 text-left transition-colors cursor-pointer", i === idx ? "bg-accent ring-1 ring-primary/30" : "hover:bg-muted/60")}>
+                className={cn("relative w-full px-4 py-3 text-left transition-colors cursor-pointer", i === idx ? "bg-accent" : "hover:bg-accent/50")}>
+                {i === idx && <span aria-hidden className="absolute inset-y-0 left-0 w-0.5" style={{ background: VERDICT_COLOR[u.verdict] }} />}
                 <div className="flex items-center gap-2">
-                  <VerdictDot verdict={u.verdict} className="size-2.5" />
-                  <span className="text-xs font-medium" style={{ color: VERDICT_COLOR[u.verdict] }}>{t(`verdict.${u.verdict}`)}</span>
+                  <VerdictMark verdict={u.verdict} className="size-4 text-[11px]" />
+                  <span className="text-xs font-semibold" style={{ color: VERDICT_COLOR[u.verdict] }}>{t(`verdict.${u.verdict}`)}</span>
                   {u.claim_origin === "internal" && <Sparkles className="size-3 text-muted-foreground" aria-label={t("findings.internal")} />}
                   <span className="ml-auto truncate font-mono text-[11px] text-muted-foreground">{displayKey(u.bib_key, t("findings.selfSource"))}</span>
                 </div>
-                <p className="mt-1 line-clamp-2 text-sm">{cleanClaim(u.claim_text)}</p>
+                <p className="mt-1.5 line-clamp-2 font-serif text-[15px] leading-snug">{cleanClaim(u.claim_text)}</p>
                 <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">{u.file}:{u.line}</p>
               </button>
             </li>

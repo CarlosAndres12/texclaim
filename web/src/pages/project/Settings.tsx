@@ -260,7 +260,7 @@ export default function SettingsTab({ project }: { project: Project }) {
             <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={t("settings.claimScope")}>
               {SCOPES.map((sc) => (
                 <button key={sc} role="radio" aria-checked={s.claim_scope === sc} onClick={() => set("claim_scope", sc)} data-testid={`scope-${sc}`}
-                  className={cn("rounded-lg border p-3 text-left transition-colors cursor-pointer", s.claim_scope === sc ? "border-primary bg-accent ring-1 ring-primary/40" : "hover:bg-muted/50")}>
+                  className={cn("rounded-lg border p-3 text-left transition-colors cursor-pointer", s.claim_scope === sc ? "border-foreground bg-accent" : "border-input hover:bg-accent/50")}>
                   <div className="text-sm font-medium">{t(`settings.scope.${sc}`)}</div>
                   <div className="mt-0.5 text-xs text-muted-foreground">{t(`settings.scopeHint.${sc}`)}</div>
                 </button>
@@ -285,7 +285,7 @@ export default function SettingsTab({ project }: { project: Project }) {
                       ))}
                     </div>
                   ) : <Skeleton className="h-16" />}
-                  <p className="pt-1 text-xs text-primary">{s.internal_sections.length ? s.internal_sections.join(", ") : t("settings.wholeDocument")}</p>
+                  <p className="pt-1 text-xs text-ink-2">{s.internal_sections.length ? s.internal_sections.join(", ") : t("settings.wholeDocument")}</p>
                 </div>
               )}
             </div>

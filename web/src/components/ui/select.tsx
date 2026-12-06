@@ -32,7 +32,7 @@ export function Select({
         id={id}
         aria-label={ariaLabel}
         className={cn(
-          "flex h-9 w-full items-center justify-between gap-2 rounded-md border bg-card px-3 text-sm shadow-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40 data-[placeholder]:text-muted-foreground cursor-pointer",
+          "flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-well px-3 text-sm outline-none hover:bg-accent focus-visible:border-ring data-[placeholder]:text-faint cursor-pointer",
           className,
         )}
       >
@@ -45,7 +45,7 @@ export function Select({
         <SelectPrimitive.Content
           position="popper"
           sideOffset={4}
-          className="z-50 max-h-80 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-lg"
+          className="z-50 max-h-80 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-lg bg-popover text-popover-foreground shadow-lift"
         >
           <SelectPrimitive.Viewport className="p-1">
             {options.map((o) => (

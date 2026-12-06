@@ -24,12 +24,12 @@ export const VERDICT_COLOR: Record<Verdict, string> = {
 
 /** Concrete colours for canvas/WebGL (CSS variables do not work there). */
 export const VERDICT_HEX: Record<Verdict | "PENDING", string> = {
-  SUPPORTED: "#16a34a",
-  PARTIALLY_SUPPORTED: "#f59e0b",
-  CONTRADICTED: "#e11d48",
-  NOT_FOUND: "#9333ea",
-  UNCHECKABLE: "#94a3b8",
-  PENDING: "#cbd5e1",
+  SUPPORTED: "#3f7d55",
+  PARTIALLY_SUPPORTED: "#b87816",
+  CONTRADICTED: "#c0392b",
+  NOT_FOUND: "#6a5ea6",
+  UNCHECKABLE: "#958e7b",
+  PENDING: "#c9c1ad",
 };
 
 export function formatCost(usd: number | null | undefined) {
@@ -60,4 +60,19 @@ export function displayKey(key: string | undefined | null, selfLabel: string) {
   if (key === "@self") return selfLabel;
   const m = key.match(/^ref(\d+)$/);
   return m ? `[${m[1]}]` : key;
+}
+
+const LIGATURES: Record<string, string> = { "ﬀ": "ff", "ﬁ": "fi", "ﬂ": "fl", "ﬃ": "ffi", "ﬄ": "ffl", "ﬅ": "st", "ﬆ": "st" };
+
+/** Text extracted from a PDF, for reading: ligatures expanded, line-break hyphens joined, spacing tidied. */
+export function cleanQuote(text: string) {
+  return text
+    .replace(/[ﬀ-ﬆ]/g, (c) => LIGATURES[c] ?? c)
+    .replace(/­/g, "")                                   // soft hyphens
+    .replace(/(\p{Ll})[-‐]\s*\n\s*(\p{Ll})/gu, "$1$2")        // "experi-\nment"
+    .replace(/(\p{Ll})- (?!(?:and|or|to|y|o|e|und|et)\b)(\p{Ll}{2,})/gu, "$1$2") // "experi- ment", not "pre- and post-"
+    .replace(/\s+([,.;:!?)\]])/g, "$1")
+    .replace(/([([])\s+/g, "$1")
+    .replace(/\s+/g, " ")
+    .trim();
 }

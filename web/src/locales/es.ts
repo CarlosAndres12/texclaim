@@ -169,6 +169,7 @@ const es: Messages = {
     maxInternalHint: "El resumen y las conclusiones se verifican primero.",
   },
   status: {
+    projectModel: "Este proyecto: {{model}}",
     modelReady: "Modelo: {{model}}",
     noModel: "Sin modelo por defecto",
     keys: "Claves de API",
@@ -275,6 +276,10 @@ const es: Messages = {
     diagnostics: "Notas del analizador",
     checksCount_one: "{{count}} verificación",
     checksCount_other: "{{count}} verificaciones",
+    attention_one: "hallazgo requiere su atención",
+    attention_other: "hallazgos requieren su atención",
+    allClear: "Todas las afirmaciones verificadas tienen respaldo",
+    checkedOn: "Verificado el {{date}}",
   },
   verdict: {
     SUPPORTED: "Respaldada",
@@ -414,6 +419,10 @@ const es: Messages = {
       suppressed: "suprimido",
       more: "Mostrar {{n}} más",
       less: "Mostrar menos",
+      unverified_one: "{{count}} entrada no se comparó: no está en OpenAlex ni en Crossref",
+      unverified_other: "{{count}} entradas no se compararon: no están en OpenAlex ni en Crossref",
+      unverifiedOffline_one: "{{count}} entrada no se comparó: el proyecto está sin conexión",
+      unverifiedOffline_other: "{{count}} entradas no se compararon: el proyecto está sin conexión",
       code: {
         MISSING_BIB_ENTRY: "Falta la entrada .bib",
         MALFORMED_BIB_ENTRY: "Entrada mal formada",

@@ -27,28 +27,34 @@ type ColorMode = "verdict" | "kind" | "community";
 type LayoutMode = "force" | "circular" | "section";
 
 const KIND_HEX: Record<Kind, string> = {
-  document: "#312e81",
-  section: "#6366f1",
-  claim: "#64748b",
-  work: "#0891b2",
-  entity: "#d97706",
+  document: "#a39a8a",
+  section: "#6e6556",
+  claim: "#8a8371",
+  work: "#3d6a8a",
+  entity: "#a3660f",
 };
 // Entity colours avoid the verdict hues (green, amber, red, purple, slate)
 const ETYPE_HEX: Record<string, string> = {
-  method: "#2563eb", dataset: "#0d9488", metric: "#a16207", task: "#0369a1", result: "#db2777", concept: "#78716c",
+  method: "#3d6a8a", dataset: "#2f6b62", metric: "#8a6a1f", task: "#4f5f87", result: "#9a3b5a", concept: "#77705f",
 };
-const ENTITY_IN_VERDICT_MODE = "#14b8a6";
-const COMMUNITY = ["#6366f1", "#0891b2", "#16a34a", "#d97706", "#db2777", "#7c3aed", "#0d9488", "#dc2626", "#4f46e5", "#65a30d"];
+const ENTITY_IN_VERDICT_MODE = "#7f95a3";
+const COMMUNITY = ["#3d6a8a", "#a3660f", "#2f6b45", "#9a3b5a", "#5b4f91", "#2f6b62", "#8a6a1f", "#b3261e", "#4f5f87", "#6b5d45"];
 
 function nodeColor(n: GraphNode, mode: ColorMode): string {
   if (mode === "community") return COMMUNITY[n.community % COMMUNITY.length];
   if (mode === "kind") return n.kind === "entity" ? ETYPE_HEX[n.etype || "concept"] ?? KIND_HEX.entity : KIND_HEX[n.kind];
   if (n.kind === "claim") return n.verdict ? VERDICT_HEX[n.verdict] : VERDICT_HEX.PENDING;
   if (n.kind === "work") {
-    return n.status === "FULL_TEXT" ? KIND_HEX.work : n.status === "ABSTRACT_ONLY" ? "#67e8f9" : "#cbd5e1";
+    return n.status === "FULL_TEXT" ? KIND_HEX.work : n.status === "ABSTRACT_ONLY" ? "#8fb0c6" : "#c9c1ad";
   }
   if (n.kind === "entity") return ENTITY_IN_VERDICT_MODE;
   return KIND_HEX[n.kind];
+}
+
+function shorten(text: string, max: number) {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max);
+  return cut.slice(0, Math.max(cut.lastIndexOf(" "), max - 8)).replace(/[\s,.:;-]+$/, "") + "…";
 }
 
 function buildGraph(data: GraphData, kinds: Set<Kind>, mode: ColorMode, layout: LayoutMode, dark: boolean): Graph {
@@ -59,7 +65,9 @@ function buildGraph(data: GraphData, kinds: Set<Kind>, mode: ColorMode, layout: 
     if (!kinds.has(n.kind)) continue;
     const base = n.kind === "document" ? 16 : n.kind === "section" ? 11 : n.kind === "work" ? 8 : n.kind === "claim" ? 6 : 5;
     g.addNode(n.id, {
-      label: n.kind === "claim" ? cleanClaim(n.label).slice(0, 60) + (n.label.length > 60 ? "…" : "") : n.label,
+      // Short labels: long titles and claims overlapped each other on dense layouts
+      label: shorten(n.kind === "claim" ? cleanClaim(n.label) : n.label, n.kind === "claim" ? 42 : n.kind === "work" ? 34 : 40),
+      fullLabel: n.label,
       size: base + 8 * Math.sqrt(n.degree / maxDeg),
       color: nodeColor(n, mode),
       x: Math.random(), y: Math.random(),
@@ -69,7 +77,7 @@ function buildGraph(data: GraphData, kinds: Set<Kind>, mode: ColorMode, layout: 
   }
   for (const e of data.edges) {
     if (!g.hasNode(e.source) || !g.hasNode(e.target)) continue;
-    const color = e.verdict && e.verdict in VERDICT_HEX ? VERDICT_HEX[e.verdict as Verdict] + "cc" : dark ? "#94a3b880" : "#47556999";
+    const color = e.verdict && e.verdict in VERDICT_HEX ? VERDICT_HEX[e.verdict as Verdict] + "cc" : dark ? "#8d877570" : "#4a463c70";
     g.addDirectedEdgeWithKey(e.id, e.source, e.target, {
       size: e.kind === "cites" || e.kind === "evidence" ? 1.6 : 0.8,
       color, kind: e.kind, type: "arrow",
@@ -127,12 +135,12 @@ export default function GraphTab({ project }: { project: Project }) {
     graphRef.current = g;
     const sigma = new Sigma(g, container.current, {
       renderLabels: labels,
-      labelDensity: 0.25,
-      labelGridCellSize: 160,
+      labelDensity: 0.12,
+      labelGridCellSize: 200,
       stagePadding: window.innerWidth < 640 ? 70 : 40,
-      labelRenderedSizeThreshold: layout === "section" ? 12 : 7,
-      labelColor: { color: dark ? "#e2e8f0" : "#1e293b" },
-      labelFont: "Inter, ui-sans-serif, system-ui, sans-serif",
+      labelRenderedSizeThreshold: layout === "section" ? 12 : 10,
+      labelColor: { color: dark ? "#ebe5d5" : "#1d1b16" },
+      labelFont: "IBM Plex Sans Variable, ui-sans-serif, system-ui, sans-serif",
       labelSize: 12,
       defaultEdgeType: "arrow",
       zIndex: true,
@@ -142,12 +150,12 @@ export default function GraphTab({ project }: { project: Project }) {
         const { selected: sel, hovered: hov, query: q } = stateRef.current;
         const focus = hov || sel;
         const res: Record<string, unknown> = { ...attrs };
-        if (q && !String(attrs.label).toLowerCase().includes(q.toLowerCase())) {
-          res.color = dark ? "#334155" : "#e2e8f0";
+        if (q && !String(attrs.fullLabel ?? attrs.label).toLowerCase().includes(q.toLowerCase())) {
+          res.color = dark ? "#2a2720" : "#e6dfcf";
           res.label = "";
         }
         if (focus && node !== focus && !g.areNeighbors(node, focus)) {
-          res.color = dark ? "#1e293b" : "#e5e7eb";
+          res.color = dark ? "#24221b" : "#ece6d8";
           res.label = "";
           res.zIndex = 0;
         } else if (focus) {
@@ -192,7 +200,7 @@ export default function GraphTab({ project }: { project: Project }) {
     const out = document.createElement("canvas");
     out.width = width * ratio; out.height = height * ratio;
     const ctx = out.getContext("2d")!;
-    ctx.fillStyle = document.documentElement.classList.contains("dark") ? "#0f172a" : "#ffffff";
+    ctx.fillStyle = document.documentElement.classList.contains("dark") ? "#14130f" : "#fffdf8";
     ctx.fillRect(0, 0, out.width, out.height);
     const canvases = s.getCanvases();
     for (const key of ["edges", "nodes", "labels", "hovers", "hoverNodes"]) if (canvases[key]) ctx.drawImage(canvases[key], 0, 0, out.width, out.height);
@@ -230,7 +238,7 @@ export default function GraphTab({ project }: { project: Project }) {
             <Search className="absolute top-2.5 left-3 size-4 text-muted-foreground" />
             <Input className="pl-9" placeholder={t("graph.search")} value={query} onChange={(e) => setQuery(e.target.value)} aria-label={t("graph.search")} data-testid="graph-search" />
             {matches.length > 0 && (
-              <ul className="absolute top-10 z-20 w-80 rounded-lg border bg-popover p-1 shadow-lg">
+              <ul className="absolute top-10 z-20 w-80 rounded-lg bg-popover p-1 shadow-lift">
                 {matches.map((n) => (
                   <li key={n.id}><button className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent cursor-pointer" onClick={() => { focusNode(n.id); setQuery(""); }}>
                     <span className="size-2 shrink-0 rounded-full" style={{ background: nodeColor(n, mode) }} /><span className="truncate">{cleanClaim(n.label)}</span><span className="ml-auto text-[10px] text-muted-foreground">{t(`graph.kindOne.${n.kind}`)}</span>
@@ -259,12 +267,12 @@ export default function GraphTab({ project }: { project: Project }) {
         </div>
         <div className="relative">
           <div ref={container} className="h-[calc(100vh-330px)] min-h-[520px] w-full bg-[radial-gradient(circle_at_1px_1px,var(--border)_1px,transparent_0)] [background-size:22px_22px]" data-testid="graph-canvas" />
-          <div className="absolute right-3 bottom-3 flex flex-col gap-1 rounded-lg border bg-card/90 p-1 shadow-sm backdrop-blur">
+          <div className="absolute right-3 bottom-3 flex flex-col gap-1 rounded-md border bg-card p-1">
             <Tooltip side="left" content={t("graph.zoomIn")}><Button variant="ghost" size="icon-sm" aria-label={t("graph.zoomIn")} onClick={() => sigmaRef.current?.getCamera().animatedZoom({ duration: 250 })}><Plus /></Button></Tooltip>
             <Tooltip side="left" content={t("graph.zoomOut")}><Button variant="ghost" size="icon-sm" aria-label={t("graph.zoomOut")} onClick={() => sigmaRef.current?.getCamera().animatedUnzoom({ duration: 250 })}><Minus /></Button></Tooltip>
             <Tooltip side="left" content={t("graph.reset")}><Button variant="ghost" size="icon-sm" aria-label={t("graph.reset")} onClick={() => { setSelected(null); sigmaRef.current?.getCamera().animatedReset({ duration: 300 }); }}><Maximize /></Button></Tooltip>
           </div>
-          <div className="pointer-events-none absolute bottom-3 left-3 max-w-[260px] rounded-lg border bg-card/85 p-2.5 text-[11px] shadow-sm backdrop-blur">
+          <div className="pointer-events-none absolute bottom-3 left-3 max-w-[260px] rounded-md border bg-card/95 p-2.5 text-[11px]">
             <p className="mb-1.5 font-medium">{t("graph.legend")}</p>
             {mode === "verdict" ? (
               <ul className="grid grid-cols-2 gap-x-3 gap-y-1">

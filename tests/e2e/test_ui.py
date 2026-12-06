@@ -147,7 +147,7 @@ def test_create_markdown_project_via_dialog(server, page: Page, tmp_path):
     expect(page).to_have_url(re.compile(r"/settings"))
     expect(page.get_by_text("Introducción").first).to_be_visible()
     page.get_by_test_id("tab-overview").click()
-    expect(page.get_by_text("markdown", exact=True)).to_be_visible()
+    expect(page.get_by_test_id("manuscript-kind")).to_have_attribute("data-kind", "markdown")
 
 
 def test_full_check_flow(server, page: Page):
@@ -192,7 +192,8 @@ def test_full_check_flow(server, page: Page):
     expect(page.get_by_test_id("sources-table")).to_contain_text("Attention Is All You Need")
     panel = page.get_by_test_id("integrity-panel")
     expect(panel).to_contain_text("Bibliography checks")
-    expect(panel.locator("li").first).to_be_visible()
+    # offline: no entry could be compared, so they are listed in one summary line
+    expect(panel.get_by_test_id("unverified-summary")).to_contain_text("offline")
     if shot := os.environ.get("TEXCLAIM_SHOT"):  # for looking at the page by hand
         page.screenshot(path=shot, full_page=True)
     page.get_by_test_id("view-he2016deep").click()
@@ -228,7 +229,7 @@ def test_word_project_outline(server, page: Page):
     )
     pid = r.json()["id"]
     page.goto(f"{server}/projects/{pid}?lang=en")
-    expect(page.get_by_text("docx", exact=True)).to_be_visible()
+    expect(page.get_by_test_id("manuscript-kind")).to_have_attribute("data-kind", "docx")
     expect(page.get_by_text("4 cited claims").or_(page.get_by_text("cited claims"))).to_be_visible()
     if shutil.which("pandoc") is None:
         pytest.skip("pandoc missing")
@@ -356,3 +357,23 @@ def test_project_advanced_settings(server, page: Page):
 
     s = httpx.get(f"{server}/api/projects/{pid}/settings").json()
     assert "arxiv" not in s["source_order"] and s["concurrency"] == 2
+
+
+def test_overview_hero_and_project_model_badge(server, page: Page):
+    import httpx
+
+    pid = _create_latex_project(server)
+    httpx.put(
+        f"{server}/api/projects/{pid}/settings", json={"model": "demo", "offline": True}
+    ).raise_for_status()
+    httpx.post(f"{server}/api/projects/{pid}/runs", json={}).raise_for_status()
+    for _ in range(300):
+        if httpx.get(f"{server}/api/projects/{pid}/runs/current").json().get("state") != "running":
+            break
+        time.sleep(0.2)
+    page.goto(f"{server}/projects/{pid}?lang=en")
+    expect(page.get_by_test_id("overview-hero")).to_contain_text("need your attention")
+    # The header names the model this project uses, not only the global default
+    expect(page.get_by_test_id("header-model")).to_have_text("This project: demo")
+    page.goto(f"{server}/?lang=en")
+    expect(page.get_by_test_id("header-model")).not_to_contain_text("This project")
