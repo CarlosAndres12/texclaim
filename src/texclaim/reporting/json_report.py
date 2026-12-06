@@ -10,6 +10,8 @@ from pathlib import Path
 import texclaim
 from texclaim.config import Settings
 from texclaim.deps import detect as dd
+from texclaim.deps import report as dr
+from texclaim.deps import state as ds
 from texclaim.deps import view as dv
 from texclaim.reporting import review as rv
 from texclaim.reporting import suppressions as sup
@@ -164,6 +166,8 @@ def build_report(
     for c in claims:
         c["premises"], c["dependents"] = links.for_claim(c["key"])
         c["link_notes"] = links.notes.get(c["key"], [])
+    cstate = ds.load_state(conn, paper, rows=crows, view=view, links=links.links)
+    dr.apply(cstate, claims, units_by_claim, run["run_id"] if run else None, links.notes)
     findings = compute_findings(unit_list, claims, crows, units_by_claim)
 
     issues = []
@@ -218,6 +222,7 @@ def build_report(
             + sum(len(c["source_verdicts"]) for c in claims),
             "links": {st: sum(1 for x in links.links if x["status"] == st)
                       for st in ("active", "suggested", "rejected")},
+            "cascade": dr.summary(cstate),
         },
         "source_coverage": cov,
         "notes": list(notes or []) + (["\\includeonly is ignored: every included file was checked"]
@@ -276,12 +281,15 @@ def compute_findings(
         if u["needs_review"] and u["verdict_source"] == "model" and u["verdict"] not in FLAGGED:
             findings.append({**u, "kind": "unit"})
     findings += vw.human_findings(claims)
+    findings += dr.findings(claims)
     return findings
 
 
 def fail_matches(report: dict, fail_on: list[str]) -> list[str]:
-    """Unsuppressed findings that match `--fail-on` (verdicts, claim flags, `human`, integrity
-    codes). Unit findings match on the unit's verdict (a person's source-scope verdict first)."""
+    """Unsuppressed findings that match `--fail-on`, by finding kind: verdicts (unit findings,
+    on the unit's verdict, a person's source-scope verdict first), claim flags, `human`,
+    `cascade` or a cascade code (premise_failed, premise_weak, premise_conflict,
+    restatement_contradicted), and integrity codes."""
     wanted = {x.strip().lower() for x in fail_on}
     hit = []
     for f in report["findings"]:
@@ -293,6 +301,9 @@ def fail_matches(report: dict, fail_on: list[str]) -> list[str]:
                 hit.append(f["id"])
         elif kind == "human":
             if "human" in wanted:
+                hit.append(f["id"])
+        elif kind == "cascade":
+            if "cascade" in wanted or f["code"] in wanted:
                 hit.append(f["id"])
         elif kind == "unit":
             verdict = f.get("effective_verdict") or f["verdict"]

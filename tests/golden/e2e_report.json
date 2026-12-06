@@ -9,7 +9,7 @@
     "models": [
       "fake/model"
     ],
-    "prompt_version": "1.5",
+    "prompt_version": "1.6",
     "report_language": "en",
     "llm_calls": 13,
     "llm_cost_usd": 0.013000000000000005,
@@ -25,6 +25,12 @@
         "active": 0,
         "suggested": 0,
         "rejected": 0
+      },
+      "cascade": {
+        "inherited": 0,
+        "offers": 0,
+        "offers_person": 0,
+        "cycles": 0
       }
     },
     "source_coverage": {
@@ -66,7 +72,7 @@
       "confidence": "high",
       "needs_review": false,
       "model": "fake/model",
-      "prompt_version": "1.5",
+      "prompt_version": "1.6",
       "source_version": null,
       "source_provider": "local",
       "quotes": [
@@ -128,7 +134,7 @@
       "confidence": "high",
       "needs_review": false,
       "model": "fake/model",
-      "prompt_version": "1.5",
+      "prompt_version": "1.6",
       "source_version": "publishedVersion",
       "source_provider": "oa_locations",
       "quotes": [
@@ -187,7 +193,7 @@
       "confidence": "high",
       "needs_review": false,
       "model": "fake/model",
-      "prompt_version": "1.5",
+      "prompt_version": "1.6",
       "source_version": "submittedVersion",
       "source_provider": "arxiv",
       "quotes": [
@@ -246,7 +252,7 @@
       "confidence": "high",
       "needs_review": false,
       "model": "fake/model",
-      "prompt_version": "1.5",
+      "prompt_version": "1.6",
       "source_version": null,
       "source_provider": "local",
       "quotes": [
@@ -305,7 +311,7 @@
       "confidence": "high",
       "needs_review": false,
       "model": "fake/model",
-      "prompt_version": "1.5",
+      "prompt_version": "1.6",
       "source_version": null,
       "source_provider": "abstract",
       "quotes": [
@@ -364,7 +370,7 @@
       "confidence": "high",
       "needs_review": false,
       "model": "fake/model",
-      "prompt_version": "1.5",
+      "prompt_version": "1.6",
       "source_version": "publishedVersion",
       "source_provider": "oa_locations",
       "quotes": [
@@ -423,7 +429,7 @@
       "confidence": "high",
       "needs_review": false,
       "model": "fake/model",
-      "prompt_version": "1.5",
+      "prompt_version": "1.6",
       "source_version": null,
       "source_provider": "local",
       "quotes": [
@@ -482,7 +488,7 @@
       "confidence": "high",
       "needs_review": false,
       "model": "fake/model",
-      "prompt_version": "1.5",
+      "prompt_version": "1.6",
       "source_version": "publishedVersion",
       "source_provider": "oa_locations",
       "quotes": [
@@ -541,7 +547,7 @@
       "confidence": null,
       "needs_review": false,
       "model": null,
-      "prompt_version": "1.5",
+      "prompt_version": "1.6",
       "source_version": null,
       "source_provider": null,
       "quotes": [],
@@ -587,7 +593,7 @@
       "confidence": "high",
       "needs_review": false,
       "model": "fake/model",
-      "prompt_version": "1.5",
+      "prompt_version": "1.6",
       "source_version": null,
       "source_provider": "local",
       "quotes": [
@@ -646,7 +652,7 @@
       "confidence": null,
       "needs_review": false,
       "model": null,
-      "prompt_version": "1.5",
+      "prompt_version": "1.6",
       "source_version": null,
       "source_provider": null,
       "quotes": [],
@@ -692,7 +698,7 @@
       "confidence": "high",
       "needs_review": false,
       "model": "fake/model",
-      "prompt_version": "1.5",
+      "prompt_version": "1.6",
       "source_version": "submittedVersion",
       "source_provider": "arxiv",
       "quotes": [
@@ -751,7 +757,7 @@
       "confidence": "high",
       "needs_review": false,
       "model": "fake/model",
-      "prompt_version": "1.5",
+      "prompt_version": "1.6",
       "source_version": null,
       "source_provider": "local",
       "quotes": [
@@ -810,7 +816,7 @@
       "confidence": null,
       "needs_review": false,
       "model": null,
-      "prompt_version": "1.5",
+      "prompt_version": "1.6",
       "source_version": null,
       "source_provider": null,
       "quotes": [],
@@ -856,7 +862,7 @@
       "confidence": null,
       "needs_review": false,
       "model": null,
-      "prompt_version": "1.5",
+      "prompt_version": "1.6",
       "source_version": null,
       "source_provider": null,
       "quotes": [],
@@ -902,7 +908,7 @@
       "confidence": "high",
       "needs_review": false,
       "model": "fake/model",
-      "prompt_version": "1.5",
+      "prompt_version": "1.6",
       "source_version": "submittedVersion",
       "source_provider": "arxiv",
       "quotes": [
@@ -961,7 +967,7 @@
       "confidence": "high",
       "needs_review": false,
       "model": "fake/model",
-      "prompt_version": "1.5",
+      "prompt_version": "1.6",
       "source_version": "publishedVersion",
       "source_provider": "oa_locations",
       "quotes": [
@@ -1020,7 +1026,7 @@
       "confidence": "high",
       "needs_review": false,
       "model": "fake/model",
-      "prompt_version": "1.5",
+      "prompt_version": "1.6",
       "source_version": null,
       "source_provider": "local",
       "quotes": [
@@ -1076,7 +1082,19 @@
       "verdict_source": "model",
       "premises": [],
       "dependents": [],
-      "link_notes": []
+      "link_notes": [],
+      "kind": null,
+      "cap": null,
+      "because": [],
+      "root": [],
+      "chain": [],
+      "chain_text": [],
+      "notes": [],
+      "context": {},
+      "context_hash": "",
+      "recheck": false,
+      "recheck_person": false,
+      "label": "main.tex:9"
     },
     {
       "key": "K-83f3e4c112",
@@ -1108,7 +1126,19 @@
       "verdict_source": "model",
       "premises": [],
       "dependents": [],
-      "link_notes": []
+      "link_notes": [],
+      "kind": null,
+      "cap": null,
+      "because": [],
+      "root": [],
+      "chain": [],
+      "chain_text": [],
+      "notes": [],
+      "context": {},
+      "context_hash": "",
+      "recheck": false,
+      "recheck_person": false,
+      "label": "sections/intro.tex:2"
     },
     {
       "key": "K-1f722bc596",
@@ -1138,7 +1168,19 @@
       "verdict_source": "model",
       "premises": [],
       "dependents": [],
-      "link_notes": []
+      "link_notes": [],
+      "kind": null,
+      "cap": null,
+      "because": [],
+      "root": [],
+      "chain": [],
+      "chain_text": [],
+      "notes": [],
+      "context": {},
+      "context_hash": "",
+      "recheck": false,
+      "recheck_person": false,
+      "label": "sections/intro.tex:3"
     },
     {
       "key": "K-698331a01f",
@@ -1168,7 +1210,19 @@
       "verdict_source": "model",
       "premises": [],
       "dependents": [],
-      "link_notes": []
+      "link_notes": [],
+      "kind": null,
+      "cap": null,
+      "because": [],
+      "root": [],
+      "chain": [],
+      "chain_text": [],
+      "notes": [],
+      "context": {},
+      "context_hash": "",
+      "recheck": false,
+      "recheck_person": false,
+      "label": "sections/intro.tex:4"
     },
     {
       "key": "K-7f70fe343a",
@@ -1196,7 +1250,19 @@
       "verdict_source": "model",
       "premises": [],
       "dependents": [],
-      "link_notes": []
+      "link_notes": [],
+      "kind": null,
+      "cap": null,
+      "because": [],
+      "root": [],
+      "chain": [],
+      "chain_text": [],
+      "notes": [],
+      "context": {},
+      "context_hash": "",
+      "recheck": false,
+      "recheck_person": false,
+      "label": "sections/intro.tex:7"
     },
     {
       "key": "K-d522c7d584",
@@ -1224,7 +1290,19 @@
       "verdict_source": "model",
       "premises": [],
       "dependents": [],
-      "link_notes": []
+      "link_notes": [],
+      "kind": null,
+      "cap": null,
+      "because": [],
+      "root": [],
+      "chain": [],
+      "chain_text": [],
+      "notes": [],
+      "context": {},
+      "context_hash": "",
+      "recheck": false,
+      "recheck_person": false,
+      "label": "sections/intro.tex:9"
     },
     {
       "key": "K-07e8d4fc98",
@@ -1254,7 +1332,19 @@
       "verdict_source": "model",
       "premises": [],
       "dependents": [],
-      "link_notes": []
+      "link_notes": [],
+      "kind": null,
+      "cap": null,
+      "because": [],
+      "root": [],
+      "chain": [],
+      "chain_text": [],
+      "notes": [],
+      "context": {},
+      "context_hash": "",
+      "recheck": false,
+      "recheck_person": false,
+      "label": "sections/sub/related.tex:2"
     },
     {
       "key": "K-93c0768d09",
@@ -1282,7 +1372,19 @@
       "verdict_source": "model",
       "premises": [],
       "dependents": [],
-      "link_notes": []
+      "link_notes": [],
+      "kind": null,
+      "cap": null,
+      "because": [],
+      "root": [],
+      "chain": [],
+      "chain_text": [],
+      "notes": [],
+      "context": {},
+      "context_hash": "",
+      "recheck": false,
+      "recheck_person": false,
+      "label": "sections/sub/related.tex:4"
     },
     {
       "key": "K-a908c7df81",
@@ -1306,7 +1408,19 @@
       "verdict_source": null,
       "premises": [],
       "dependents": [],
-      "link_notes": []
+      "link_notes": [],
+      "kind": null,
+      "cap": null,
+      "because": [],
+      "root": [],
+      "chain": [],
+      "chain_text": [],
+      "notes": [],
+      "context": {},
+      "context_hash": "",
+      "recheck": false,
+      "recheck_person": false,
+      "label": "sections/sub/related.tex:6"
     },
     {
       "key": "K-ea6b08efa4",
@@ -1334,7 +1448,19 @@
       "verdict_source": "model",
       "premises": [],
       "dependents": [],
-      "link_notes": []
+      "link_notes": [],
+      "kind": null,
+      "cap": null,
+      "because": [],
+      "root": [],
+      "chain": [],
+      "chain_text": [],
+      "notes": [],
+      "context": {},
+      "context_hash": "",
+      "recheck": false,
+      "recheck_person": false,
+      "label": "sections/sub/related.tex:7"
     },
     {
       "key": "K-4afc6a9c2c",
@@ -1362,7 +1488,19 @@
       "verdict_source": "model",
       "premises": [],
       "dependents": [],
-      "link_notes": []
+      "link_notes": [],
+      "kind": null,
+      "cap": null,
+      "because": [],
+      "root": [],
+      "chain": [],
+      "chain_text": [],
+      "notes": [],
+      "context": {},
+      "context_hash": "",
+      "recheck": false,
+      "recheck_person": false,
+      "label": "sections/sub/related.tex:10"
     },
     {
       "key": "K-4e8681252e",
@@ -1390,7 +1528,19 @@
       "verdict_source": "model",
       "premises": [],
       "dependents": [],
-      "link_notes": []
+      "link_notes": [],
+      "kind": null,
+      "cap": null,
+      "because": [],
+      "root": [],
+      "chain": [],
+      "chain_text": [],
+      "notes": [],
+      "context": {},
+      "context_hash": "",
+      "recheck": false,
+      "recheck_person": false,
+      "label": "sections/sub/related.tex:11"
     },
     {
       "key": "K-3b466a8758",
@@ -1418,7 +1568,19 @@
       "verdict_source": "model",
       "premises": [],
       "dependents": [],
-      "link_notes": []
+      "link_notes": [],
+      "kind": null,
+      "cap": null,
+      "because": [],
+      "root": [],
+      "chain": [],
+      "chain_text": [],
+      "notes": [],
+      "context": {},
+      "context_hash": "",
+      "recheck": false,
+      "recheck_person": false,
+      "label": "sections/sub/extra.tex:1"
     }
   ],
   "reanchor": [],

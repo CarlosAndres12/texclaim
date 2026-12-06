@@ -171,10 +171,16 @@ def build_evidence(
     prenote: str | None = None,
     postnote: str | None = None,
     passage_budget_tokens: int = 8000,
+    pages: list[int] | None = None,
+    chunk_ids: list[str] | None = None,
+    paras: list[list[int]] | None = None,
 ) -> Evidence:
+    """`pages` limits full text to those pages and `chunk_ids` fixes the passages: `@self`
+    checks are given the sections their selective key holds (texclaim.selfkeys)."""
     scope = SCOPES[strategy]
     if strategy == "none" or not text_sha256:
         return Evidence("none", "none", [])
+    pages_only = pages
     pages, starts = _pages(conn, text_sha256)
     labels = {r["page_index"]: r["page_label"] for r in pages}
 
@@ -199,7 +205,10 @@ def build_evidence(
             ]
         )
         blocks = []
+        keep = set(pages_only) if pages_only is not None else None
         for r, p0 in zip(pages, starts, strict=True):
+            if keep is not None and r["page_index"] not in keep:
+                continue
             p1 = p0 + len(r["text"])
             pieces, cur = [], p0
             for a, b in bib:
@@ -221,6 +230,20 @@ def build_evidence(
                     Block(f"P{r['page_index']}", f"[[{tag_page(r['page_index'])}]]", text,
                           r["page_index"], None, segs)
                 )  # fmt: skip
+        if paras:  # paragraphs of the summary sections chosen for a `@self` check
+            at = {r["page_index"]: (r, p0) for r, p0 in zip(pages, starts, strict=True)}
+            for page, j in paras:
+                if page not in at:
+                    continue
+                r, p0 = at[page]
+                parts = r["text"].split("\n\n")
+                if j >= len(parts):
+                    continue
+                off = p0 + sum(len(x) + 2 for x in parts[:j])
+                text = parts[j]
+                blocks.append(Block(f"P{page}.{j}", f"[[P{page}.{j}]]", text, page, None,
+                                    [(0, len(text), off)]))  # fmt: skip
+            blocks.sort(key=lambda b: b.segments[0][2] if b.segments else 0)
         return Evidence(strategy, scope, blocks, labels, starts)
 
     # passages
@@ -231,6 +254,9 @@ def build_evidence(
             (text_sha256,),
         )
     }
+    if chunk_ids is not None:
+        return Evidence(strategy, scope, [_chunk_block(chunks[c]) for c in chunk_ids
+                                          if c in chunks], labels, starts)  # fmt: skip
     names, page_nums = locator_hints(prenote, postnote)
     priority: list[str] = []
     first = next(iter(chunks), None)
@@ -249,16 +275,13 @@ def build_evidence(
         chosen.append(cid)
         used += cost
     chosen.sort(key=lambda c: chunks[c]["char_start"])
-    blocks = []
-    for cid in chosen:
-        r = chunks[cid]
-        pg = (
-            f"P{r['page_start']}"
-            if r["page_start"] == r["page_end"]
-            else f"P{r['page_start']}-{r['page_end']}"
-        )
-        blocks.append(
-            Block(cid, f"[[C {cid} · {pg}]]", r["text"], r["page_start"], cid,
-                  [(0, len(r["text"]), r["char_start"])])
-        )  # fmt: skip
+    blocks = [_chunk_block(chunks[cid]) for cid in chosen]
     return Evidence(strategy, scope, blocks, labels, starts)
+
+
+def _chunk_block(r) -> Block:
+    pg = f"P{r['page_start']}" if r["page_start"] == r["page_end"] else (
+        f"P{r['page_start']}-{r['page_end']}")  # fmt: skip
+    cid = r["chunk_id"]
+    return Block(cid, f"[[C {cid} · {pg}]]", r["text"], r["page_start"], cid,
+                 [(0, len(r["text"]), r["char_start"])])  # fmt: skip

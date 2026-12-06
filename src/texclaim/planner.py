@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+from pathlib import Path
 
 from texclaim.config import Settings
 from texclaim.models import Unit
@@ -39,6 +40,7 @@ def unit_key(
     strategy: str,
     claim_scope: str = "auto",
     scope_text: str = "",
+    kind: str | None = None,
 ) -> str:
     """Changes exactly when something the verifier would see changes (D1)."""
     payload = {
@@ -54,6 +56,8 @@ def unit_key(
     if claim_scope != "auto":  # auto keeps the original key so existing results stay valid
         payload["claim_scope"] = claim_scope
         payload["scope_text"] = hashlib.sha256(scope_text.encode()).hexdigest()
+    if kind and kind != "fact":  # a kind set by a person changes the prompt rules (R22 a)
+        payload["kind"] = kind
     blob = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(blob.encode()).hexdigest()
 
@@ -77,9 +81,28 @@ def load_units(
     settings: Settings,
     context_window: int | None = None,
     write_keys: bool = True,
+    paper: Path | None = None,
 ) -> list[Unit]:
-    """Distinct units in manuscript order, with unit keys and evidence strategy."""
+    """Distinct units in manuscript order, with unit keys and evidence strategy. `@self` units
+    are keyed by the sections and premises they are given (texclaim.selfkeys); `paper` gives
+    the claim kinds and the links a person added (from .texclaim/verdicts.json)."""
+    from texclaim import selfkeys
+    from texclaim.internal import top_section
+    from texclaim.verdicts.keys import key_text
+
     full_max = effective_full_max(settings.evidence.full_text_max_tokens, context_window)
+    kinds: dict[str, str] = {}
+    if paper is not None:
+        from texclaim.verdicts.store import kind_map
+
+        kinds = kind_map(paper)
+    claim_info = {
+        r["claim_key"]: (top_section(r["section_path"] or "", r["role"] or ""),
+                         key_text(r["text_norm"]))
+        for r in conn.execute("SELECT claim_key, section_path, role, text_norm FROM claims")
+    }  # fmt: skip
+    layouts: dict[str, selfkeys.SelfLayout | None] = {}
+    premises: dict[str, list[str]] | None = None
     rows = conn.execute(
         "SELECT c.citation_pk, c.bib_key, c.cite_command, c.prenote, c.postnote, c.group_keys,"
         " c.attributed_span, cl.claim_pk, cl.claim_hash, cl.text_norm, cl.context_norm,"
@@ -107,12 +130,36 @@ def load_units(
         )
         if sha is None:
             strategy = "none"
-        key = unit_key(
+        kind = kinds.get(r["claim_key"])
+        common = dict(
             claim_hash=r["claim_hash"], bib_key=r["bib_key"], prenote=r["prenote"],
             postnote=r["postnote"], group_keys=json.loads(r["group_keys"]),
-            attributed_span=r["attributed_span"], source=sha or status, strategy=strategy,
-            claim_scope=scope, scope_text=scope_text(scope, r),
+            attributed_span=r["attributed_span"], claim_scope=scope,
+            scope_text=scope_text(scope, r),
         )  # fmt: skip
+        choice = legacy = None
+        if r["bib_key"] == "@self" and sha:
+            if sha not in layouts:
+                layouts[sha] = selfkeys.layout(conn, sha)
+            lay = layouts[sha]
+            if lay is not None:
+                if premises is None:
+                    premises = selfkeys.key_premises(conn, paper)
+                prem = [p for p in premises.get(r["claim_key"], []) if p in claim_info]
+                query = " ".join(filter(None, [r["text_norm"], r["attributed_span"],
+                                               r["prenote"], r["postnote"]]))  # fmt: skip
+                choice = selfkeys.choose(
+                    conn, lay, claim_text=key_text(r["text_norm"]),
+                    own_title=claim_info.get(r["claim_key"], ("", ""))[0],
+                    premise_titles=[claim_info[p][0] for p in prem],
+                    premise_texts=[claim_info[p][1] for p in prem], full_max=full_max,
+                    strategy_setting=settings.evidence.strategy, query=query,
+                    passage_budget=settings.evidence.passage_budget_tokens,
+                )  # fmt: skip
+                legacy = unit_key(**common, source=sha, strategy=strategy)
+                strategy = choice.strategy
+        key = unit_key(**common, source=choice.source if choice else (sha or status),
+                       strategy=strategy, kind=kind)  # fmt: skip
         updates.append((key, r["citation_pk"]))
         if key in units:
             if r["claim_key"] and r["claim_key"] not in units[key].claim_keys:
@@ -133,6 +180,9 @@ def load_units(
             strategy=strategy, order=len(units), claim_scope=scope,
             prev_norm=r["prev_norm"], para_norm=r["para_norm"], origin=r["origin"],
             role=r["role"], claim_keys=[r["claim_key"]] if r["claim_key"] else [],
+            claim_kind=kind, self_pages=choice.pages if choice else None,
+            self_paras=choice.paras if choice else None,
+            self_chunks=choice.chunks if choice else None, legacy_key=legacy,
         )  # fmt: skip
     if write_keys:
         conn.executemany("UPDATE citations SET unit_key=? WHERE citation_pk=?", updates)

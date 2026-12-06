@@ -87,7 +87,8 @@ Per-project settings (`GET/PUT /api/projects/{id}/settings`) accept: `model`, `c
 `concurrency`, `source_order` (subset/order of local, cache, openalex_content, oa_locations,
 arxiv, asta, abstract), `openalex_max_usd`, `arxiv_max_downloads`, `pdf_dirs`,
 `extra_cite_commands`, `internal_max_claims`, `screening` (auto|llm|heuristic|none),
-`links_detect` (free|llm|off), `evidence_links` (auto|active|suggested).
+`links_detect` (free|llm|off), `evidence_links` (auto|active|suggested), `cascade_recheck`
+(ask|auto|never), `watch` (true only for local-folder projects: re-check when files change).
 `null` means the default.
 
 Other endpoints: `POST /api/projects` (multipart `files`, `name`), `POST /api/projects/local`
@@ -109,6 +110,15 @@ Dependency links (claim A rests on claim B): `GET /api/projects/{id}/links` (`li
 the response has `previous` for Undo and `warning` when the link closes a cycle), `POST
 /api/projects/{id}/links/detect` (`{"llm": false}`; no model calls unless `llm`). Add, confirm or
 reject a link only when the user decides it; a rejected pair is never suggested again.
+Cascade (verdicts passed along active links): `POST /api/projects/{id}/cascade/preview`
+(`{"claim": "L52", "label": "false", "source": null}`: `count` and `affected[]` that would change;
+nothing saved), `GET /api/projects/{id}/cascade/explain?claim=L90` (`because`, `root`,
+`chain_text`, `notes`), `GET /api/projects/{id}/cascade/recheck` (offered re-checks with
+`cost_usd`/`billing`), `POST /api/projects/{id}/runs` with `{"recheck": "cascaded"}` runs them,
+`PUT /api/projects/{id}/kinds` (`{"claim": "K-...", "kind": "assumption"}`; only when the user
+decides it), `GET /api/projects/{id}/stale` (statements changed since the report), `GET
+/api/projects/{id}/watch`. Verdict, link and kind responses include `cascade` (the offers) and
+`started` (true when `cascade_recheck` is auto and a run began).
 
 The server accepts only loopback names, IP addresses, the `--host` name, this machine's own names
 with `--host 0.0.0.0`, and names given with `--allow-host` / `TEXCLAIM_ALLOW_HOSTS`; requests
@@ -130,6 +140,11 @@ texclaim reanchor K-3fa9c2e1b0 confirm paper/   # a verdict whose sentence was r
 texclaim links list paper/ [--claim L88] [--status suggested] [--json]   # what rests on what
 texclaim links add L120 L88 paper/ --kind derives   # only when the user decides (also confirm, reject, clear)
 texclaim links detect paper/ [--llm]          # re-detect links; --llm asks the model (cached)
+texclaim cascade explain L90 paper/ [--json]  # why a claim has its effective verdict
+texclaim cascade preview L52 false paper/     # what-if: "will affect N claims"; nothing saved
+texclaim kind L52 assumption paper/           # only when the user decides it
+texclaim check paper/ --recheck cascaded      # re-check statements whose premises changed (calls the model)
+texclaim check paper/ --watch                 # re-check after each save; stops at the budget
 texclaim serve --open                      # web app
 texclaim mcp paper/                        # knowledge graph over MCP (stdio) for agents
 ```
@@ -143,9 +158,14 @@ schema 2 adds `claim_key`, `effective_verdict`, `human_verdict`, `verdict_source
 `verdict` is always the model's), `claims[]` (every statement, uncited ones too: `key`,
 `own_verdict`, `human`, `effective_verdict`, `premises`, `dependents`), `reanchor[]` (verdicts on
 rewritten text), `links[]` (`dependent`, `premise`, `kind` repeats|restates|derives|basis,
-`status` active|suggested|rejected, `origin` auto|human, `method`). Links do not change verdicts
-yet. The MCP server has a `claim_dependencies` tool. Findings
-of kind `human` are claims where the user's verdict differs from the checks (`--fail-on human`).
+`status` active|suggested|rejected, `origin` auto|human, `method`). Active links pass verdicts on
+(the cascade): claims carry `effective_verdict`, `verdict_source` model|human|cascade, `because`,
+`root`, `chain_text` ("L90 ← L88 ← L52 (False, set by you)"), `notes`, `kind`, `recheck`.
+Findings of kind `cascade` (codes `premise_failed`, `premise_weak`, `premise_conflict`,
+`restatement_contradicted`) are claims an inherited verdict flags; `--fail-on cascade` (or a code)
+fails on them, the default does not. The MCP server has `claim_dependencies` and `claim_status`
+tools. Findings of kind `human` are claims where the user's verdict differs from the checks
+(`--fail-on human`).
 `integrity[]` holds the bibliography checks and `bib_corrections[]` the suggested `.bib` values, also
 written to `texclaim_corrections.bib`. Show them to the user; never apply them to their `.bib`.
 

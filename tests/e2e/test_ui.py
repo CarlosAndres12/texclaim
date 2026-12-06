@@ -577,3 +577,95 @@ def test_dependency_links_confirm_reject_add_and_reload(server, page: Page):
     # the Graph page has a dependency layer
     page.goto(f"{server}/projects/{pid}/graph?lang=en")
     expect(page.get_by_test_id("graph-deps")).to_be_visible()
+
+
+def _checked_project(server: str) -> str:
+    import httpx
+
+    pid = _create_latex_project(server)
+    httpx.put(
+        f"{server}/api/projects/{pid}/settings", json={"model": "demo", "offline": True}
+    ).raise_for_status()
+    httpx.post(f"{server}/api/projects/{pid}/runs", json={}).raise_for_status()
+    for _ in range(300):
+        if httpx.get(f"{server}/api/projects/{pid}/runs/current").json().get("state") != "running":
+            break
+        time.sleep(0.2)
+    return pid
+
+
+def test_false_premise_cascades_with_preview_why_and_undo(server, page: Page):
+    import httpx
+
+    pid = _checked_project(server)
+    claims = httpx.get(f"{server}/api/projects/{pid}/claims").json()["claims"]
+    premise = next(c for c in claims if "2.1 hours" in c["text"])
+    dependent = next(
+        c for c in claims
+        if c["effective_verdict"] == "SUPPORTED" and c["key"] != premise["key"]
+        and c["origin"] != "cited"
+    )  # fmt: skip
+    httpx.put(f"{server}/api/projects/{pid}/links", json={
+        "action": "add", "dependent": dependent["key"], "premise": premise["key"],
+        "kind": "derives",
+    }).raise_for_status()  # fmt: skip
+
+    page.goto(f"{server}/projects/{pid}/claims?lang=en")
+    page.get_by_test_id("claims-search").fill("2.1 hours")
+    page.get_by_test_id("claim-row").first.locator("button").first.click()
+    detail = page.get_by_test_id("claim-detail")
+    # what-if: the count is shown before anything is saved
+    detail.get_by_test_id("verdict-false").hover()
+    preview = detail.get_by_test_id("verdict-preview")
+    expect(preview).to_have_attribute("data-count", "1")
+    expect(preview).to_contain_text("Will affect 1 claim")
+    saved = httpx.get(f"{server}/api/projects/{pid}/claims").json()["claims"]
+    assert not [c for c in saved if c["human"]]
+    detail.get_by_test_id("verdict-false").click()
+    expect(detail.get_by_test_id("verdict-picker")).to_have_attribute("data-label", "false")
+
+    # the dependent shows an inherited (hatched) mark and the Why chain
+    page.get_by_test_id("claims-search").fill("")
+    page.get_by_test_id("claims-inherited").click()
+    rows = page.get_by_test_id("claim-row")
+    expect(rows).to_have_count(1)
+    expect(rows.first).to_have_attribute("data-source", "cascade")
+    expect(rows.first.get_by_test_id("claim-inherited")).to_be_visible()
+    expect(rows.first.locator("[data-hatched='1']")).to_have_count(1)
+    rows.first.locator("button").first.click()
+    chain = page.get_by_test_id("claim-detail").get_by_test_id("cascade-chain")
+    expect(chain.first).to_contain_text("(False, set by you)")
+    expect(page.get_by_test_id("recheck-offer")).to_have_attribute("data-count", "1")
+
+    # Undo restores everything
+    page.get_by_role("button", name="Undo").first.click()
+    expect(rows).to_have_count(0)
+    rep = httpx.get(f"{server}/api/projects/{pid}/report.json").json()
+    dep = next(c for c in rep["claims"] if c["key"] == dependent["key"])
+    assert dep["effective_verdict"] == "SUPPORTED" and dep["verdict_source"] == "model"
+    expect(page.get_by_test_id("recheck-offer")).to_have_count(0)
+
+
+def test_watch_toggle_only_for_local_projects(server, page: Page, tmp_path):
+    import httpx
+
+    folder = tmp_path / "local"
+    shutil.copytree(EXAMPLES / "latex", folder)
+    pid = httpx.post(f"{server}/api/projects/local", json={"path": str(folder)}).json()["id"]
+    page.goto(f"{server}/projects/{pid}/settings?lang=en")
+    toggle = page.get_by_test_id("watch-toggle")
+    expect(toggle).to_be_visible()
+    toggle.click()
+    state = page.get_by_test_id("watch-state")
+    expect(state).to_have_attribute("data-state", "watching", timeout=10000)
+    assert httpx.get(f"{server}/api/projects/{pid}/watch").json()["state"] == "watching"
+    toggle.click()
+    for _ in range(50):
+        if httpx.get(f"{server}/api/projects/{pid}/watch").json()["state"] == "off":
+            break
+        time.sleep(0.1)
+    assert httpx.get(f"{server}/api/projects/{pid}/watch").json()["state"] == "off"
+    uploaded = _create_latex_project(server)
+    page.goto(f"{server}/projects/{uploaded}/settings?lang=en")
+    expect(page.get_by_test_id("internal-switch")).to_be_visible()
+    expect(page.get_by_test_id("watch-toggle")).to_have_count(0)

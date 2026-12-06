@@ -55,19 +55,24 @@ def deterministic_record(unit: Unit) -> Record:
     return Record("deterministic", "UNCHECKABLE", reason, "none", prompt_version=PROMPT_VERSION)
 
 
-def store_result(conn: sqlite3.Connection, run_id: str, unit_key: str, r: Record) -> int:
+def store_result(
+    conn: sqlite3.Connection, run_id: str, unit_key: str, r: Record, context_hash: str = ""
+) -> int:
+    """Store one result; `context_hash` is '' for a plain check and the PREMISE STATUS hash for
+    a re-check under a premise context (R13), which `current_results` never reads."""
     cur = conn.execute(
         "INSERT INTO verification_results(unit_key, run_id, created_at, origin, verdict,"
         " reason_code, citation_function, evidence_scope, claim_scope, analysis, what_is_wrong,"
         " what_source_says, suggested_fix, confidence, evidence_json, needs_review, model,"
-        " prompt_version, input_tokens, output_tokens, cost_usd, raw_response)"
-        " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        " prompt_version, input_tokens, output_tokens, cost_usd, raw_response, context_hash)"
+        " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         (
             unit_key, run_id, datetime.now(UTC).isoformat(), r.origin, r.verdict, r.reason_code,
             r.citation_function, r.evidence_scope, r.claim_scope, r.analysis, r.what_is_wrong,
             r.what_source_says, r.suggested_fix, r.confidence,
             json.dumps(r.evidence, ensure_ascii=False), int(r.needs_review), r.model,
             r.prompt_version, r.input_tokens, r.output_tokens, r.cost_usd, r.raw_response,
+            context_hash,
         ),
     )  # fmt: skip
     return cur.lastrowid
@@ -134,6 +139,9 @@ async def verify_unit(
         prenote=unit.prenote,
         postnote=unit.postnote,
         passage_budget_tokens=settings.evidence.passage_budget_tokens,
+        pages=unit.self_pages if unit.strategy == "full" else None,
+        paras=unit.self_paras if unit.strategy == "full" else None,
+        chunk_ids=unit.self_chunks if unit.strategy == "passages" else None,
     )
     if not ev.blocks:
         return Record("deterministic", "UNCHECKABLE", "EXTRACTION_FAILED", "none",
@@ -258,7 +266,7 @@ async def run_queue(
                 return
             budget.settle(est, rec.cost_usd)
             async with write_lock:
-                store_result(conn, run_id, u.unit_key, rec)
+                store_result(conn, run_id, u.unit_key, rec, u.context_hash)
                 out.verified += 1
                 out.llm_calls += 1
                 out.cost_usd += rec.cost_usd or 0.0

@@ -91,6 +91,16 @@ def set_verdict(
             "record": rec}  # fmt: skip
 
 
+def set_kind(folder: Path, selector: str, kind: str) -> dict:
+    """Set or clear a claim's kind (R22 a) and rebuild the reports."""
+    from texclaim.reporting.write import rebuild_reports
+
+    claim = one(load_rows(folder), selector)
+    prev, rec = store.set_kind(folder, claim.info(), kind)
+    rebuild_reports(folder)
+    return {"claim": claim.key, "previous": prev, "record": rec}
+
+
 def placements(folder: Path) -> list[dict]:
     view = human_view(folder, load_rows(folder))
     return [p.to_json() for p in view.placements]

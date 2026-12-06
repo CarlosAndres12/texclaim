@@ -49,8 +49,8 @@ LABELS: dict[str, dict] = {
                    "not-applicable": "Not applicable"},
         "deps": "Dependencies",
         "deps_intro": "{a} active and {s} suggested links between statements ({r} rejected). "
-        "Suggested links are not used until you confirm them (`texclaim links confirm`); "
-        "no link changes a verdict yet.",
+        "Active links pass a failed statement on to the statements that rest on it; suggested "
+        "links are not used until you confirm them (`texclaim links confirm`).",
         "relies_on": "relies on",
         "kinds": {"repeats": "repeats", "restates": "restates", "derives": "derives from",
                   "basis": "is checked against"},
@@ -58,6 +58,19 @@ LABELS: dict[str, dict] = {
         "methods": {"duplicate": "duplicate", "evidence": "internal check", "cue": "cue",
                     "model": "model", "human": "you"},
         "premise_removed": "a premise you linked was removed",
+        "cascade": "Inherited verdicts",
+        "cascade_intro": "These statements rest on others that were found false, unsupported "
+        "or only partly true. Their verdict is inherited, not a new check: re-check them with "
+        "`texclaim check --recheck cascaded`, or explain one with `texclaim cascade explain`.",
+        "codes": {"premise_failed": "rests on a statement that failed",
+                  "premise_weak": "rests on a statement that is only partly true",
+                  "premise_conflict": "your verdict or a cited source disagrees with a premise",
+                  "restatement_contradicted": "a statement that repeats this one failed its "
+                  "own check"},
+        "chain": "Why", "you": "set by you", "own_check": "its own check",
+        "offered": "a re-check is offered",
+        "stale": "{n} claims changed since this report; run `texclaim check` to re-check them.",
+        "stale_files": "Files changed since this report ({files}); run `texclaim check`.",
     },
     "es": {
         "title": "Informe de texclaim", "findings": "Hallazgos", "none": "Sin hallazgos.",
@@ -102,8 +115,8 @@ LABELS: dict[str, dict] = {
                    "not-applicable": "No aplica"},
         "deps": "Dependencias",
         "deps_intro": "{a} vínculos activos y {s} sugeridos entre afirmaciones ({r} rechazados). "
-        "Los sugeridos no se usan hasta que usted los confirme (`texclaim links confirm`); "
-        "por ahora ningún vínculo cambia un veredicto.",
+        "Los activos transmiten una afirmación fallida a las que se apoyan en ella; los "
+        "sugeridos no se usan hasta que usted los confirme (`texclaim links confirm`).",
         "relies_on": "se apoya en",
         "kinds": {"repeats": "repite", "restates": "reformula", "derives": "se deduce de",
                   "basis": "se contrasta con"},
@@ -111,6 +124,22 @@ LABELS: dict[str, dict] = {
         "methods": {"duplicate": "duplicado", "evidence": "verificación interna", "cue": "indicio",
                     "model": "modelo", "human": "usted"},
         "premise_removed": "se eliminó una premisa que usted vinculó",
+        "cascade": "Veredictos heredados",
+        "cascade_intro": "Estas afirmaciones se apoyan en otras que resultaron falsas, sin "
+        "respaldo o solo parcialmente verdaderas. Su veredicto es heredado, no una nueva "
+        "verificación: vuelva a verificarlas con `texclaim check --recheck cascaded`, o "
+        "explique una con `texclaim cascade explain`.",
+        "codes": {"premise_failed": "se apoya en una afirmación que falló",
+                  "premise_weak": "se apoya en una afirmación solo parcialmente verdadera",
+                  "premise_conflict": "su veredicto o una fuente citada contradice una premisa",
+                  "restatement_contradicted": "una afirmación que repite esta falló en su propia "
+                  "verificación"},
+        "chain": "Por qué", "you": "puesto por usted", "own_check": "su propia verificación",
+        "offered": "se ofrece volver a verificarla",
+        "stale": "{n} afirmaciones cambiaron desde este informe; ejecute `texclaim check` para "
+        "volver a verificarlas.",
+        "stale_files": "Hay archivos que cambiaron desde este informe ({files}); ejecute "
+        "`texclaim check`.",
     },
 }  # fmt: skip
 
@@ -269,6 +298,41 @@ def _human_text(h: dict, L: dict) -> str:
     return out
 
 
+def chain_line(f: dict, rep: dict, L: dict) -> str:
+    """'L90 ← L88 ← L52 (False, set by you)' in the report's language."""
+    claims = {c["key"]: c for c in rep.get("claims", [])}
+    out = []
+    for path in f.get("chain") or []:
+        names = [(claims[k].get("label") or k) if k in claims else k for k in path]
+        end = claims.get(path[-1]) or {}
+        tail = ""
+        if end.get("effective_verdict"):
+            v = L["verdicts"].get(end["effective_verdict"], end["effective_verdict"])
+            h = end.get("human")
+            if h and h.get("label"):
+                v = L["labels"].get(h["label"], v)
+            who = L["you"] if end.get("verdict_source") == "human" else L["own_check"]
+            tail = f" ({v}, {who})"
+        out.append(" ← ".join(names) + tail)
+    return "; ".join(out)
+
+
+def _cascade_finding(f: dict, rep: dict, L: dict) -> str:
+    v = L["verdicts"].get(f["verdict"] or "", f["verdict"] or "-")
+    code = L["codes"].get(f["code"], f["code"])
+    out = [f"### {f['id']} · {v} · {code} · {f['file']}:{f['line']}", "",
+           f"> {esc(f['claim_latex'])}"]  # fmt: skip
+    why = chain_line(f, rep, L)
+    if not why and f.get("about"):
+        claims = {c["key"]: c for c in rep.get("claims", [])}
+        why = ", ".join((claims[k].get("label") or k) if k in claims else k for k in f["about"])
+    if why:
+        out += ["", f"**{L['chain']}:** {esc(why)}"]
+    if f.get("recheck"):
+        out += ["", f"*{L['offered']}*"]
+    return "\n".join(out) + "\n"
+
+
 def _finding(f: dict, L: dict) -> str:
     if f["kind"] == "claim":
         return (
@@ -403,7 +467,15 @@ def render_markdown(rep: dict, lang: str | None = None) -> str:
             f"- {L['since']}: {len(ch['resolved'])} {L['resolved']} · {len(ch['new'])} {L['new']}"
             f" · {len(ch['persisting'])} {L['still_open']}"
         )
+    stale = rep.get("stale") or {}
+    if stale.get("claims_changed"):
+        lines.append(f"- **{L['stale'].format(n=stale['claims_changed'])}**")
+    elif stale.get("files_changed"):
+        files = ", ".join(esc(f) for f in stale["files_changed"][:5])
+        lines.append(f"- **{L['stale_files'].format(files=files)}**")
     shown = [f for f in rep["findings"] if not f["suppressed"]]
+    inherited = [f for f in shown if f["kind"] == "cascade"]
+    shown = [f for f in shown if f["kind"] != "cascade"]
     cited = [f for f in shown if f.get("claim_origin") == "cited" or f["kind"] == "claim"]
     concl = [f for f in shown if f.get("claim_origin") != "cited" and f["kind"] != "claim"
              and f.get("role")]  # fmt: skip
@@ -417,6 +489,9 @@ def render_markdown(rep: dict, lang: str | None = None) -> str:
         lines += [f"## {L['internal']}", ""]
         lines += [_finding(f, L) for f in other] or [L["none"] + "\n"]
 
+    if inherited:
+        lines += [f"## {L['cascade']}", "", L["cascade_intro"], ""]
+        lines += [_cascade_finding(f, rep, L) for f in inherited]
     lines += _human_sections(rep, L)
     lines += _dependency_section(rep, L)
     lines += [f"## {L['uncheckable']}", ""]

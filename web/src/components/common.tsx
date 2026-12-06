@@ -18,11 +18,16 @@ export function VerdictDot({ verdict, className }: { verdict: Verdict | "PENDING
 }
 
 /** A verdict glyph in a small square, like a mark in the margin of a proof. */
-export function VerdictMark({ verdict, className }: { verdict: Verdict; className?: string }) {
+/** `hatched`: a verdict inherited from a premise (the cascade), not the claim's own. */
+export function VerdictMark({ verdict, className, hatched = false }: { verdict: Verdict; className?: string; hatched?: boolean }) {
   const color = VERDICT_COLOR[verdict];
+  const tint = `color-mix(in oklab, ${color} 11%, transparent)`;
+  const line = `color-mix(in oklab, ${color} 34%, transparent)`;
+  const background = hatched ? `repeating-linear-gradient(135deg, ${line} 0 1.5px, ${tint} 1.5px 4.5px)` : tint;
   return (
     <span aria-hidden className={cn("inline-flex size-[18px] shrink-0 items-center justify-center rounded-sm font-serif text-[13px] font-bold leading-none", className)}
-      style={{ color, background: `color-mix(in oklab, ${color} 11%, transparent)`, boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${color} 30%, transparent)` }}>
+      data-hatched={hatched ? "1" : undefined}
+      style={{ color, background, boxShadow: hatched ? `inset 0 0 0 1px ${color}` : `inset 0 0 0 1px ${line}` }}>
       {VERDICT_MARK[verdict]}
     </span>
   );

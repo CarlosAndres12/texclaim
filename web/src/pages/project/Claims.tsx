@@ -1,10 +1,10 @@
 import * as React from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ListChecks, Search, SearchX } from "lucide-react";
-import { api, type ClaimRow, type Placement, type Project } from "@/lib/api";
+import { ListChecks, RotateCw, Search, SearchX } from "lucide-react";
+import { api, CLAIM_KINDS, type ClaimKind, type ClaimRow, type Placement, type Project, type RecheckEstimate } from "@/lib/api";
 import { cn, VERDICT_COLOR } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -13,9 +13,101 @@ import { Skeleton } from "@/components/ui/misc";
 import { EmptyState, ErrorState, VerdictMark } from "@/components/common";
 import { VerdictPicker } from "@/components/VerdictPicker";
 import { DependencyPanel } from "@/components/DependencyPanel";
+import { Select } from "@/components/ui/select";
+import { useRun } from "../Project";
 import { isNotFound, useReport } from "./hooks";
 
-type Filter = "all" | "mine" | "flagged" | "unchecked";
+type Filter = "all" | "mine" | "flagged" | "inherited" | "unchecked";
+
+/** "about $0.02", "billed to your subscription", … */
+export function costText(e: RecheckEstimate, t: (k: string, o?: Record<string, unknown>) => string) {
+  if (e.billing === "subscription") return t("cascade.cost.subscription");
+  if (e.billing === "local" || e.billing === "demo") return t("cascade.cost.free");
+  if (e.cost_usd == null) return t("cascade.cost.unknown");
+  return t("cascade.cost.usd", { usd: e.cost_usd < 0.01 ? "<0.01" : e.cost_usd.toFixed(2) });
+}
+
+/** The statements whose premises changed: offered for a re-check with their new context (R14). */
+function RecheckOffer({ pid }: { pid: string }) {
+  const { t } = useTranslation();
+  const run = useRun();
+  const nav = useNavigate();
+  const { data } = useQuery({ queryKey: ["recheck", pid], queryFn: () => api.recheckEstimate(pid), retry: false });
+  if (!data || !data.count || run.running) return null;
+  return (
+    <Card className="flex flex-wrap items-center gap-3 p-4" data-testid="recheck-offer" data-count={data.count}>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-medium">{t("cascade.offerTitle", { count: data.count })}</p>
+        <p className="text-xs text-muted-foreground">{t("cascade.offerBody")}</p>
+      </div>
+      <Button onClick={() => { run.start({ recheck: "cascaded" }); nav(`/projects/${pid}/run`); }} data-testid="recheck-cascaded">
+        <RotateCw />{t("cascade.offerAction", { count: data.count, cost: costText(data, t) })}
+      </Button>
+    </Card>
+  );
+}
+
+/** Why an inherited verdict: the chain from this claim to the statement the failure comes from. */
+function Why({ c, labels, byKey }: { c: ClaimRow; labels: Record<string, string>; byKey: Record<string, ClaimRow> }) {
+  const { t } = useTranslation();
+  // "L90 ← L88 ← L52 (False, set by you)", in the interface language
+  const rootText = (k: string) => {
+    const r = byKey[k];
+    if (r?.human) return `${t(`verdicts.label.${r.human.label}`)}, ${t("cascade.setByYou")}`;
+    return r?.effective_verdict ? `${t(`verdict.${r.effective_verdict}`)}, ${t("cascade.ownCheck")}` : "";
+  };
+  const chain = (c.chain ?? []).map((path) => {
+    const root = path[path.length - 1];
+    const suffix = rootText(root);
+    return path.map((k) => labels[k] ?? k).join(" ← ") + (suffix ? ` (${suffix})` : "");
+  });
+  const binding = (c.because ?? []).filter((b) => b.binding);
+  const notes = c.notes ?? [];
+  if (!chain.length && !binding.length && !notes.length) return null;
+  return (
+    <div className="space-y-1.5 rounded-md border border-dashed px-3 py-2 text-xs" data-testid="cascade-why">
+      {c.verdict_source === "cascade" && <p className="font-semibold">{t("cascade.inheritedTitle")}</p>}
+      {chain.map((line) => <p key={line} className="font-mono text-[12px]" data-testid="cascade-chain">{line}</p>)}
+      {binding.length > 0 && !chain.length && (
+        <p className="text-ink-2">{t("cascade.cappedBy", { labels: binding.map((b) => labels[b.premise] ?? b.premise).join(", ") })}</p>
+      )}
+      {notes.map((n, i) => (
+        <p key={i} className="text-ink-2" data-testid="cascade-note" data-code={n.code}>
+          {t(`cascade.notes.${n.code}`, { defaultValue: n.code })}
+          {n.about?.length ? <span className="ml-1 font-mono text-[11px] text-muted-foreground">{n.about.map((k) => labels[k] ?? k).join(", ")}</span> : null}
+        </p>
+      ))}
+      {c.recheck && <p className="text-muted-foreground">{t("cascade.offered")}</p>}
+    </div>
+  );
+}
+
+function KindPicker({ pid, c }: { pid: string; c: ClaimRow }) {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const m = useMutation({
+    mutationFn: (k: ClaimKind | "clear") => api.setKind(pid, c.key, k),
+    onSuccess: (r) => {
+      qc.invalidateQueries({ queryKey: ["report", pid] });
+      qc.invalidateQueries({ queryKey: ["recheck", pid] });
+      const prev = r.previous?.kind ?? "clear";
+      toast.success(t("cascade.kindSaved"), {
+        action: { label: t("verdicts.undo"), onClick: () => api.setKind(pid, c.key, prev).then(() => qc.invalidateQueries({ queryKey: ["report", pid] })) },
+      });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  return (
+    <div className="flex items-center gap-2 text-xs" title={t("cascade.kindHint")}>
+      <span className="text-muted-foreground">{t("cascade.kind")}</span>
+      <div className="w-44" data-testid="claim-kind">
+        <Select ariaLabel={t("cascade.kind")} value={c.kind ?? "__none"}
+          onValueChange={(v) => m.mutate(v === "__none" ? "clear" : (v as ClaimKind))}
+          options={[{ value: "__none", label: t("cascade.kinds.none") }, ...CLAIM_KINDS.map((k) => ({ value: k, label: t(`cascade.kinds.${k}`) }))]} />
+      </div>
+    </div>
+  );
+}
 
 function Rewritten({ pid, items }: { pid: string; items: Placement[] }) {
   const { t } = useTranslation();
@@ -61,12 +153,14 @@ function Rewritten({ pid, items }: { pid: string; items: Placement[] }) {
   );
 }
 
-function ClaimDetail({ c, project }: { c: ClaimRow; project: Project }) {
+function ClaimDetail({ c, project, labels, byKey }: { c: ClaimRow; project: Project; labels: Record<string, string>; byKey: Record<string, ClaimRow> }) {
   const { t } = useTranslation();
   const sources = Object.entries(c.source_verdicts);
   return (
     <div className="space-y-3 border-t bg-well/40 px-4 py-3" data-testid="claim-detail">
+      <Why c={c} labels={labels} byKey={byKey} />
       <VerdictPicker pid={project.id} claimKey={c.key} current={c.human} />
+      <KindPicker pid={project.id} c={c} />
       <dl className="flex flex-wrap gap-x-6 gap-y-1 text-xs">
         <div className="flex gap-1.5"><dt className="text-muted-foreground">{t("claims.own")}</dt>
           <dd className="font-medium">{c.own_verdict ? t(`verdict.${c.own_verdict}`) : t("claims.notChecked")}{c.own_reason === "SOURCES_DISAGREE" ? ` · ${t("claims.disagree")}` : ""}</dd></div>
@@ -107,6 +201,7 @@ export default function ClaimsTab({ project }: { project: Project }) {
     return claims
       .filter((c) => filter === "all" || (filter === "mine" ? !!c.human || Object.keys(c.source_verdicts).length > 0
         : filter === "flagged" ? !!c.effective_verdict && c.effective_verdict !== "SUPPORTED" && c.effective_verdict !== "UNCHECKABLE"
+        : filter === "inherited" ? c.verdict_source === "cascade"
         : !c.own_verdict))
       .filter((c) => !q || `${c.text} ${c.key} ${c.file} ${c.section}`.toLowerCase().includes(q));
   }, [claims, filter, query]);
@@ -114,17 +209,22 @@ export default function ClaimsTab({ project }: { project: Project }) {
   if (isLoading) return <Skeleton className="h-[600px]" />;
   if (isNotFound(error) || !report) return error && !isNotFound(error) ? <ErrorState error={error} onRetry={() => refetch()} /> : <EmptyState icon={<ListChecks />} title={t("project.notChecked")} body={t("project.startFirst")} />;
   const mine = claims.filter((c) => c.human || Object.keys(c.source_verdicts).length).length;
+  const inherited = claims.filter((c) => c.verdict_source === "cascade").length;
+  const labels = Object.fromEntries(claims.map((c) => [c.key, c.label ?? `L${c.line}`]));
+  const byKey = Object.fromEntries(claims.map((c) => [c.key, c]));
 
   return (
     <div className="space-y-4">
       {(report.reanchor?.length ?? 0) > 0 && <Rewritten pid={project.id} items={report.reanchor!} />}
+      <RecheckOffer pid={project.id} />
       <Card className="overflow-hidden">
         <div className="flex flex-col gap-3 border-b p-4 md:flex-row md:items-center md:justify-between">
           <div className="flex flex-wrap gap-x-3.5 gap-y-1" role="group" aria-label={t("claims.filter")}>
-            {(["all", "mine", "flagged", "unchecked"] as Filter[]).map((f) => (
+            {(["all", "mine", "flagged", "inherited", "unchecked"] as Filter[]).map((f) => (
               <button key={f} onClick={() => setFilter(f)} aria-pressed={filter === f} data-testid={`claims-${f}`}
                 className={cn("-mb-px border-b-2 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer", filter === f ? "border-foreground text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>
                 {t(`claims.filters.${f}`)}{f === "mine" && mine ? <span className="ml-1 font-serif font-bold text-pencil tabular-nums">{mine}</span> : null}
+                {f === "inherited" && inherited ? <span className="ml-1 font-serif font-bold text-pencil tabular-nums">{inherited}</span> : null}
               </button>
             ))}
           </div>
@@ -142,7 +242,7 @@ export default function ClaimsTab({ project }: { project: Project }) {
               <li key={c.key} data-testid="claim-row" data-key={c.key} data-verdict={v ?? ""} data-source={c.verdict_source ?? ""}>
                 <button onClick={() => toggle(c.key)} aria-expanded={open === c.key}
                   className={cn("flex w-full items-start gap-3 px-4 py-2.5 text-left transition-colors cursor-pointer", open === c.key ? "bg-accent" : "hover:bg-accent/50")}>
-                  {v ? <VerdictMark verdict={v} className="mt-0.5 size-4 text-[11px]" /> : <span aria-hidden className="mt-0.5 inline-block size-4 shrink-0 rounded-sm border border-dashed border-input" />}
+                  {v ? <VerdictMark verdict={v} hatched={c.verdict_source === "cascade"} className="mt-0.5 size-4 text-[11px]" /> : <span aria-hidden className="mt-0.5 inline-block size-4 shrink-0 rounded-sm border border-dashed border-input" />}
                   <span className="min-w-0 flex-1">
                     <span className="block font-serif text-[15px] leading-snug">{c.text}</span>
                     <span className="mt-0.5 flex flex-wrap gap-x-3 font-mono text-[11px] text-muted-foreground">
@@ -156,9 +256,13 @@ export default function ClaimsTab({ project }: { project: Project }) {
                       ↑{c.premises?.length ?? 0} ↓{c.dependents?.length ?? 0}
                     </span>
                   )}
+                  {c.verdict_source === "cascade" && (
+                    <span className="shrink-0 rounded-sm border border-dashed px-1.5 text-[11px] text-ink-2" data-testid="claim-inherited"
+                      title={(c.chain ?? []).map((p) => p.map((k) => labels[k] ?? k).join(" ← ")).join("\n")}>{t("cascade.inherited")} · {t("cascade.why")}</span>
+                  )}
                   {c.verdict_source === "human" && <span className="shrink-0 rounded-sm bg-well px-1.5 text-[11px] text-ink-2" data-testid="claim-yours">{t("verdicts.yours")}: {t(`verdicts.label.${c.human!.label}`)}</span>}
                 </button>
-                {open === c.key && <ClaimDetail c={c} project={project} />}
+                {open === c.key && <ClaimDetail c={c} project={project} labels={labels} byKey={byKey} />}
               </li>
             );
           })}

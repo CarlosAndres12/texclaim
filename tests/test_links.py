@@ -27,7 +27,7 @@ TEX = r"""\documentclass{article}
 Our model reaches 85\% accuracy on the test set, five points above the baseline.
 \end{abstract}
 \section{Introduction}
-Transformers reach 28.4 BLEU on translation \cite{a}.
+Transformers reach 28.4 BLEU on translation, a better choice for modest hardware \cite{a}.
 \section{Results}
 Our model reaches 85\% accuracy on the test set, five points above the baseline.
 Training our model takes 2.1 hours compared with 4.0 hours for the baseline model.
@@ -51,7 +51,7 @@ Our model always halves the training time on every dataset we tried.
 BIB = "@article{a, title={Attention is all you need}, author={Vaswani, Ashish}, year={2017}}\n"
 BODY = "This study reports careful measurements of widgets under many conditions. " * 6
 TRAIN = "Training our model takes 2.1 hours compared with 4.0 hours for the baseline model."
-BLEU = "Transformers reach 28.4 BLEU on translation."
+BLEU = "Transformers reach 28.4 BLEU on translation, a better choice for modest hardware."
 
 # statement prefix -> (verdict, the sentence the model quotes)
 PLAN = {

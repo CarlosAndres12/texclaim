@@ -29,7 +29,7 @@ GRACE_SECONDS = 10
 @dataclass
 class CheckOptions:
     force: bool = False
-    recheck: str | None = None  # flagged | stale-model
+    recheck: str | None = None  # flagged | stale-model | cascaded
     resume: bool = False
     only_files: list[str] = field(default_factory=list)
     only_keys: list[str] = field(default_factory=list)
@@ -101,11 +101,14 @@ def plan(
     run_id: str | None,
     write: bool = True,
     human: Callable[[Unit], bool] | None = None,
+    force_units: set[str] | None = None,
 ) -> tuple[list[Unit], int]:
-    """The work list: units with no stored result, plus those the selector re-opens. Units whose
-    verdict a person set are never sent to the model, not even with --force."""
+    """The work list: units with no stored result, plus those the selector re-opens and
+    `force_units` (statements resting on edited text, R22 b). Units whose verdict a person set
+    are never sent to the model, not even with --force."""
     queue: list[Unit] = []
     reused = 0
+    force_units = force_units or set()
     for u in units:
         if only_files and u.file_path not in only_files:
             continue
@@ -121,7 +124,7 @@ def plan(
             elif r is not None:
                 reused += 1
             continue
-        if r is None:
+        if r is None or u.unit_key in force_units:
             queue.append(u)
         elif r["origin"] == "llm" and r["model"] == "demo" and model not in (None, "demo"):
             queue.append(u)  # demo verdicts are placeholders, never reused by a real model
@@ -134,20 +137,24 @@ def plan(
 
 
 def human_set(folder: Path) -> Callable[[Unit], bool] | None:
-    """Whether a person set this unit's verdict, for every claim that uses the unit: source scope
-    on (claim, key), or claim scope on a `@self`/`@corpus` unit."""
+    """Whether a person settled this unit, for every claim that uses the unit: a verdict at source
+    scope on (claim, key), or at claim scope on a `@self`/`@corpus` unit; or a kind that is not
+    checked as a fact (assumption, opinion, forecast: R22 a) on a `@self`/`@corpus` unit."""
+    from texclaim.deps.cascade import NEUTRAL_KINDS
     from texclaim.verdicts import store
     from texclaim.verdicts.view import truth_unit
 
     targets = set(store.load(folder))
-    if not targets:
+    neutral = {k for k, v in store.kind_map(folder).items() if v in NEUTRAL_KINDS}
+    if not targets and not neutral:
         return None
 
     def check(u: Unit) -> bool:
         if not u.claim_keys:
             return False
         return all(
-            store.target(k, u.bib_key) in targets or (truth_unit(u.bib_key) and k in targets)
+            store.target(k, u.bib_key) in targets
+            or (truth_unit(u.bib_key) and (k in targets or k in neutral))
             for k in u.claim_keys
         )
 
@@ -173,6 +180,68 @@ def _refresh_links(conn, folder: Path, settings: Settings, verifier, cache_dir) 
         return [f"dependency links: {stats['model_calls']} model call(s) "
                 f"(${stats['cost']:.4f})"]  # fmt: skip
     return []
+
+
+def _cascade_phase(
+    conn,
+    folder,
+    settings,
+    verifier,
+    opts,
+    units,
+    run_id,
+    stop,
+    handle_signals,
+    notices,
+    spent: float = 0.0,
+) -> QueueOutcome:
+    """R14: re-check the claims whose premises changed, premises first (`--recheck cascaded`
+    runs every offer; `cascade.recheck = auto` runs those caused by a person)."""
+    from texclaim.deps import recheck as rc
+
+    total = QueueOutcome()
+    run_all = opts.recheck == "cascaded"
+    auto = settings.cascade.recheck == "auto"
+    if not run_all and not auto:
+        n, mine = rc.offer_counts(conn, folder)
+        if n and (settings.cascade.recheck != "never" or n > mine):
+            shown = n if settings.cascade.recheck != "never" else n - mine
+            notices.append(
+                f"cascade: {shown} statement(s) whose premises changed can be checked again; "
+                "run `texclaim check --recheck cascaded`"
+            )
+        return total
+    if verifier is None:
+        return total
+    cap = opts.max_cost if opts.max_cost is not None else settings.budget.max_llm_usd_per_run
+    budget = CostBudget(None if cap is None else max(0.0, cap - spent))  # one cap for the run
+    done: set[str] = set()
+    cache = GlobalCache(paths.global_cache_dir(opts.cache_dir))
+    try:
+        for _ in range(1000):
+            batch = rc.plan_round(conn, folder, units, person_only=not run_all, done=done)
+            if not batch:
+                break
+            if opts.on_stage:
+                opts.on_stage("re-check")
+            res = asyncio.run(
+                _verify_phase(batch, conn, verifier, settings, run_id, opts, budget,
+                              stop or asyncio.Event(), cache, handle_signals)
+            )  # fmt: skip
+            done.update(k for u in batch for k in u.claim_keys)
+            for f in ("verified", "errors", "llm_calls", "skipped"):
+                setattr(total, f, getattr(total, f) + getattr(res, f))
+            total.cost_usd += res.cost_usd
+            if res.interrupted or res.budget_exhausted:
+                total.interrupted |= res.interrupted
+                total.budget_exhausted |= res.budget_exhausted
+                break
+    finally:
+        cache.close()
+    if done:
+        notices.append(f"cascade: {len(done)} statement(s) checked again with their premises' "
+                       "new status")  # fmt: skip
+    return total
 
 
 def make_verifier(settings: Settings, api_key: str | None = None) -> Verifier:
@@ -262,6 +331,9 @@ def run_check(
 
 
 def _run_check_locked(folder, settings, verifier, opts, extractor, stop, handle_signals):
+    from texclaim.deps import recheck as rc
+
+    prior = rc.snapshot(folder)
     prep = prepare(
         folder, settings, cache_dir=opts.cache_dir, openalex_key=opts.openalex_key,
         extractor=extractor, on_stage=opts.on_stage,
@@ -271,7 +343,7 @@ def _run_check_locked(folder, settings, verifier, opts, extractor, stop, handle_
     try:
         model = getattr(verifier, "model", None) or settings.model
         ctx = verifier.context_window() if hasattr(verifier, "context_window") else None
-        units = load_units(conn, settings, ctx)
+        units = load_units(conn, settings, ctx, paper=folder)
         internal_stats = None
         if settings.internal.enabled:
             from texclaim.internal import select_units
@@ -316,11 +388,28 @@ def _run_check_locked(folder, settings, verifier, opts, extractor, stop, handle_
                 f"since an earlier version: {len(units)} new or changed of {before} checks; "
                 f"the {before - len(units)} unchanged ones were not checked again"
             )
+        force: set[str] = set()
+        if prior is not None:  # R22 b: statements resting on edited text are checked again
+            deps, n_edited = rc.dependents_of_edits(prior, conn)
+            force = {u.unit_key for u in units if u.bib_key == "@self"
+                     and any(k in deps for k in u.claim_keys)}  # fmt: skip
+            if force:
+                notices.append(
+                    f"{len(force)} statement(s) resting on {n_edited} edited statement(s) are "
+                    "checked again with the new text"
+                )
         queue, reused = plan(
             conn, units, selector=selector, epoch=epoch, model=model,
             only_files=opts.only_files, only_keys=opts.only_keys, run_id=run_id,
-            write=not opts.dry_run, human=human_set(folder),
+            write=not opts.dry_run, human=human_set(folder), force_units=force,
         )  # fmt: skip
+        rekeyed = sum(1 for u in queue if u.legacy_key and current_result(conn, u.legacy_key))
+        if rekeyed:
+            notices.append(
+                f"{rekeyed} internal check(s) from an earlier texclaim are checked once more: "
+                "internal checks are now keyed by the sections and premises they use, so later "
+                "edits re-check only the statements they touch"
+            )
         stale = sum(
             1 for u in units
             if (r := current_result(conn, u.unit_key)) is not None
@@ -337,6 +426,15 @@ def _run_check_locked(folder, settings, verifier, opts, extractor, stop, handle_
         if opts.on_plan:
             opts.on_plan(len(queue), reused)
         if opts.dry_run:
+            n, mine = rc.offer_counts(conn, folder)
+            if n:
+                runs = n if opts.recheck == "cascaded" else (
+                    mine if settings.cascade.recheck == "auto" else 0)  # fmt: skip
+                notices.append(
+                    f"cascade: {n} statement(s) whose premises changed can be checked again "
+                    f"({mine} after your verdicts or links); {runs} would run in this check"
+                    + ("" if runs else "; add --recheck cascaded to run them")
+                )
             return outcome
 
         qres = QueueOutcome()
@@ -366,6 +464,18 @@ def _run_check_locked(folder, settings, verifier, opts, extractor, stop, handle_
         if opts.on_stage:
             opts.on_stage("links")
         notices.extend(_refresh_links(conn, folder, settings, verifier, opts.cache_dir))
+        if status == "completed":
+            cres = _cascade_phase(conn, folder, settings, verifier, opts, units, run_id, stop,
+                                  handle_signals, notices, spent=qres.cost_usd)  # fmt: skip
+            qres.verified += cres.verified
+            qres.errors += cres.errors
+            qres.llm_calls += cres.llm_calls
+            qres.cost_usd += cres.cost_usd
+            qres.skipped += cres.skipped
+            if cres.interrupted:
+                status, qres.interrupted = "interrupted", True
+            elif cres.budget_exhausted:
+                status, qres.budget_exhausted = "budget_exhausted", True
         finish_run(
             conn, run_id, status, qres.llm_calls, qres.cost_usd, prep.budget.openalex_spent
         )  # fmt: skip

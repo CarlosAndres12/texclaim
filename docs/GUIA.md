@@ -72,6 +72,8 @@ los informes se escriben junto a su manuscrito.
 | Idioma de las explicaciones | Idioma de explicaciones e informes (auto sigue al manuscrito) |
 | Costo máximo | La ejecución se detiene antes de superarlo |
 | Sin conexión | Usa solo los PDF que usted dio y la caché |
+| Nuevas verificaciones tras sus veredictos | Cuando su veredicto o un vínculo cambia aquello en lo que se apoya una afirmación: *Preguntar* (un botón ofrece verificarla de nuevo, con su costo), *Volver a verificar enseguida* o *Nunca* |
+| Volver a verificar cuando cambien los archivos | Solo carpetas locales: verifica de nuevo 5 segundos después de que usted (o un agente) guarde un archivo; al modelo solo van las afirmaciones cambiadas y las que se apoyan en ellas; se detiene al llegar al costo máximo |
 | **Avanzado** | Evidencia (texto completo o pasajes), límites de tokens, verificaciones en paralelo, qué fuentes probar y en qué orden, límites de OpenAlex/arXiv, carpetas de PDF, macros de cita adicionales, cómo se eligen las afirmaciones sin cita, cómo se buscan los vínculos de dependencia |
 
 Los cambios se guardan automáticamente.
@@ -139,8 +141,34 @@ ocho afirmaciones, guardada en caché) o desactivar la búsqueda. Los vínculos 
 discontinuo) no hacen nada hasta que usted los confirma. En el panel puede confirmarlos,
 rechazarlos, cambiar su tipo o añadir uno eligiendo la afirmación en la que se apoya. Un vínculo
 rechazado no se vuelve a sugerir. Sus vínculos se guardan en `.texclaim/verdicts.json` y siguen a
-una oración reescrita igual que los veredictos. Por ahora los vínculos solo se muestran: no
-cambian ningún veredicto.
+una oración reescrita igual que los veredictos.
+
+### Cuando una premisa es incorrecta
+
+Los vínculos activos transmiten los veredictos (los sugeridos nunca). Si marca una afirmación como
+**Falsa**, una conclusión que se deriva de ella queda como mucho en *Sin respaldo*, y una oración
+que la repite palabra por palabra también queda *Falsa*. Una reformulación de una oración falsa
+queda limitada a *Sin respaldo* (al reescribirla quizá se corrigió). Una premisa *En parte cierta*
+limita lo que se apoya en ella a *En parte cierta*. Así los veredictos nunca suben: solo usted o
+una nueva verificación los suben.
+
+- Antes de guardar, al pasar el ratón por un veredicto se ve **"Afectará a 3 afirmaciones"**.
+- Un veredicto heredado tiene una marca rayada y una línea **¿Por qué?** como
+  `L90 ← L88 ← L52 (Falsa, puesto por usted)`. El filtro *Heredados* los muestra. Deshacer lo
+  restaura todo de una vez, sin llamar al modelo.
+- Una afirmación con respaldo propio e independiente (una fuente citada que respalda por completo
+  esa oración) conserva su veredicto, con la nota *su veredicto difiere de lo que permiten sus
+  premisas*.
+- **Volver a verificar N afirmaciones afectadas** (con su costo) pregunta de nuevo al modelo,
+  indicándole qué premisas son falsas o débiles. Esa respuesta se guarda con esos valores de las
+  premisas: si luego deshace su veredicto, vuelve el resultado original sin una nueva llamada.
+- El *Tipo* de una afirmación se indica en el detalle de Afirmaciones. Los supuestos, opiniones y
+  previsiones no se verifican como hechos. Las afirmaciones que se apoyan en ellos reciben una nota
+  (*se apoya en un supuesto*) en lugar de un límite. Los demás tipos (resultado, definición,
+  obligación, procedimiento) cambian las reglas que recibe el modelo.
+- Cuando edita una oración, las afirmaciones que se apoyan en ella se verifican de nuevo con el
+  texto nuevo.
+- Si el manuscrito cambió desde el informe, un aviso dice cuántas afirmaciones cambiaron.
 
 Las ejecuciones siguientes verifican solo lo que cambió. **Verificar todo de nuevo** pregunta
 antes de reemplazar resultados.
@@ -174,6 +202,11 @@ texclaim reanchor K-anterior confirm|attach|delete ARTICULO [--to K-nueva]
 texclaim links list ARTICULO [--claim L88] [--status active|suggested|rejected] [--json]
 texclaim links add|confirm|reject|clear DEPENDIENTE PREMISA ARTICULO [--kind derives|restates|repeats] [--group A]
 texclaim links detect ARTICULO [--llm]
+texclaim cascade explain L90 ARTICULO [--json]               # por qué una afirmación tiene su veredicto
+texclaim cascade preview L52 false ARTICULO                  # qué cambiaría (no se guarda nada)
+texclaim kind L52 assumption ARTICULO                        # fact, result, assumption, definition, opinion, forecast, obligation, procedure, clear
+texclaim check ARTICULO --recheck cascaded                   # verifica de nuevo lo que se apoya en premisas que cambiaron
+texclaim check ARTICULO --watch                              # verifica de nuevo 5 s después de cada guardado (Ctrl+C para parar)
 texclaim sources export ARTICULO
 texclaim doctor
 ```
