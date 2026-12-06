@@ -320,8 +320,15 @@ def test_global_settings_page(server, page: Page, tmp_path):
     # ... a local server's URL and settings ...
     local = page.get_by_test_id("local-llamacpp")
     local.get_by_label("LLAMACPP_PARALLEL", exact=True).fill("2")
-    local.get_by_role("button", name="Save").last.click()
+    local.get_by_label("LLAMACPP_PARALLEL", exact=True).press("Enter")
     expect(page.get_by_label("LLAMACPP_PARALLEL", exact=True)).to_have_value("2")
+    expect(local.get_by_role("button", name="Remove LLAMACPP_PARALLEL")).to_be_visible()
+    # a server without /props (oMLX, LM Studio) takes its context size and answer limit here
+    local.get_by_label("LLAMACPP_CONTEXT", exact=True).fill("262144")
+    local.get_by_label("LLAMACPP_CONTEXT", exact=True).press("Enter")
+    expect(local.get_by_role("button", name="Remove LLAMACPP_CONTEXT")).to_be_visible()
+    local.get_by_role("button", name="Remove LLAMACPP_CONTEXT").click()
+    expect(page.get_by_label("LLAMACPP_CONTEXT", exact=True)).to_have_value("")
     local.get_by_label("LLAMACPP_API_BASE", exact=True).fill("http://127.0.0.1:9")
     local.get_by_role("button", name="Save").first.click()
     page.get_by_test_id("find-llamacpp").click()

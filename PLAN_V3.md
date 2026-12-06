@@ -1,4 +1,4 @@
-# texclaim v3 plan (draft, waiting for the author's answers)
+# texclaim v3 plan (approved 2026-12-06; phases 18-22 done)
 
 Status: approved 2026-12-06. The author chose:
 

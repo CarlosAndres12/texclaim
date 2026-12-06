@@ -203,6 +203,7 @@ export default function SettingsTab({ project }: { project: Project }) {
     onSuccess: (value) => {
       setSaved(value);
       qc.setQueryData(["project", project.id], (p: Project | undefined) => (p ? { ...p, settings: value } : p));
+      if (value.model !== saved.model) qc.invalidateQueries({ queryKey: ["project", project.id] }); // header model badge
       qc.invalidateQueries({ queryKey: ["outline", project.id] });
     },
     onError: (e: Error) => toast.error(friendlyError(e, t)),

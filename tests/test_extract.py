@@ -10,7 +10,13 @@ from texclaim.db.state_store import open_db
 from texclaim.parser.bib_parser import BibEntry
 from texclaim.pipeline import prepare
 from texclaim.sources.chunker import chunk_text, is_suspicious
-from texclaim.sources.extractor import PypdfExtractor, abstract_doc, normalize_page
+from texclaim.sources.extractor import (
+    PypdfExtractor,
+    abstract_doc,
+    hyphen_vocabulary,
+    normalize_page,
+    strip_page_furniture,
+)
 from texclaim.sources.global_cache import GlobalCache
 from texclaim.sources.locator import ExtractingValidator
 
@@ -207,3 +213,64 @@ def test_fetch_indexes_abstract_only(sample_paper, tmp_path):
         .exit_code
         == 0
     )
+
+
+# ---- PDF artefacts seen in real arXiv papers (1706.03762, 1810.04805, 2103.00020, ...)
+def test_line_end_hyphen_keeps_compounds_the_document_uses():
+    vocab = hyphen_vocabulary(["We study pre-training and fine-tuning.", "Unlike ConVIRT, we"])
+    assert normalize_page("without pre-\ntraining", vocab) == "without pre-training"
+    assert normalize_page("the ConVIRT and Con-\nVIRT", vocab) == "the ConVIRT and ConVIRT"
+    assert normalize_page("a syllable exam-\nple", vocab) == "a syllable example"
+    vocab = hyphen_vocabulary(["the downstream tasks and a down-stream one and downstream"])
+    assert normalize_page("the down-\nstream task", vocab) == "the downstream task"
+
+
+def test_line_end_hyphen_structural_rules():
+    assert normalize_page("WMT 2014 English-\nto-German task") == "WMT 2014 English-to-German task"
+    assert normalize_page("left-to-\nright model") == "left-to-right model"
+    assert normalize_page("on ImageNet-\n22K and R-\nCNN") == "on ImageNet-22K and R-CNN"
+    assert normalize_page("a 34-\nlayer net and n-\ngrams") == "a 34-layer net and n-grams"
+    assert normalize_page("multi-head self-\nattention") == "multi-head self-attention"
+    assert normalize_page("trailing -\n(x)") == "trailing - (x)"
+
+
+def test_tex_accents_recombined():
+    assert normalize_page("Piotr Doll\u00b4ar and Herv\u00b4e J\u00b4egou") == (
+        "Piotr Doll\u00e1r and Herv\u00e9 J\u00e9gou"
+    )
+    assert normalize_page(
+        "Hyv\u00a8arinen, Lu\u02c7ci\u00b4c, R\u00b4\u0131o, Lo\u00a8\u0131c"
+    ) == ("Hyv\u00e4rinen, Lu\u010di\u0107, R\u00edo, Lo\u00efc")
+    assert normalize_page("G\u00a8ulc\u00b8ehre") == "G\u00fcl\u00e7ehre"
+    # math accents over non-Latin symbols and the macron bar are left as they are
+    assert normalize_page("estimator \u02c6\u03b8t = \u00af\u03b8t") == (
+        "estimator \u02c6\u03b8t = \u0304\u03b8t"
+    )
+
+
+def test_control_and_private_use_glyphs_become_spaces():
+    assert normalize_page("relu F(x)\x01+\x01x") == "relu F(x) + x"
+    assert normalize_page("W = \uf8ee a b \uf8f9") == "W = a b"
+
+
+def test_page_furniture_stripped():
+    stamp = "arXiv:1706.03762v7 [cs.CL] 2 Aug 2023"
+    header = "Published as a conference paper at ICLR 2015"
+    words = ["alpha", "beta", "gamma", "delta"]
+    raw = [f"{header}\n{w} body\nTable\n7\nend of {w}\n{i}" for i, w in enumerate(words, 1)]
+    raw[0] += "\n" + stamp
+    out = strip_page_furniture(raw, ["1", "2", "3", "4"])
+    assert out[0] == "alpha body\nTable\n7\nend of alpha"
+    assert all(header not in t and stamp not in t for t in out)
+    # a trailing number that is not this page's number is content, not a footer
+    assert strip_page_furniture(["Total\n42"], ["1"]) == ["Total\n42"]
+    # a line repeated on too few pages is not a running header
+    assert strip_page_furniture(["Intro\nx", "Intro\ny", "z"], ["1", "2", "3"])[0] == "Intro\nx"
+
+
+def test_extracted_pdf_has_no_page_furniture():
+    header = "Learning Things From Other Things"
+    words = ["alpha", "beta", "gamma", "delta"]
+    pages = [f"{header} {i}\nBody text about {w} widgets.\n{i}" for i, w in enumerate(words, 1)]
+    doc = PypdfExtractor().extract(make_pdf(pages))
+    assert [p.text for p in doc.pages] == [f"Body text about {w} widgets." for w in words]

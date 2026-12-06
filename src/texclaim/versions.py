@@ -3,5 +3,5 @@
 SCHEMA_VERSION = 4
 PROMPT_VERSION = "1.5"
 PROMPT_MAJOR = PROMPT_VERSION.split(".")[0]
-EXTRACTOR_VERSION = 1
+EXTRACTOR_VERSION = 2  # 2: page furniture, compound hyphens, TeX accents
 REPORT_SCHEMA_VERSION = 1

@@ -60,6 +60,16 @@ def _suggested_models() -> list[str]:
     return ["demo", *[f"cli:{a}" for a in _cli_agents()], *SUGGESTED_MODELS[1:]]
 
 
+def _effective_model(p: Project) -> str | None:
+    """The model a run of this project would use (same resolution as JobManager._run)."""
+    from texclaim.config import load_settings
+
+    try:
+        return load_settings(p.path, cli=p.settings.overrides()).model
+    except Exception:  # noqa: BLE001 - a broken paper config shows up when the run starts
+        return p.settings.model
+
+
 def create_app(store: ProjectStore | None = None) -> FastAPI:
     store = store or ProjectStore()
     jobs = JobManager(store)
@@ -221,6 +231,7 @@ def create_app(store: ProjectStore | None = None) -> FastAPI:
             "summary": _summary(r) if r else None,
             "job": job.snapshot() if job else None,
             "has_graph": (p.path / ".texclaim" / "graph.json").exists(),
+            "effective_model": _effective_model(p),
         }
 
     @app.patch("/api/projects/{pid}")

@@ -276,6 +276,10 @@ texclaim check paper --model llamacpp/qwen3.5-4b
 - Requests go one at a time, because llama-server's slots share one context and parallel
   long prompts overflow it. With a GPU and a large context, `LLAMACPP_PARALLEL=N` sends N at
   once; each then gets context / N tokens.
+- Other OpenAI-compatible servers (oMLX, LM Studio, vLLM) work the same way: set
+  `LLAMACPP_API_BASE` to their `/v1` address. They have no `/props`, so set `LLAMACPP_CONTEXT`
+  to the model's context size if it is small; otherwise the usual evidence budget applies.
+- One answer may use up to 16384 tokens, thinking included (`LLAMACPP_MAX_OUTPUT` changes it).
 - For thinking models, start the server with `--reasoning-budget 0` for faster answers.
 - In the web app, Settings → Local models sets all of this (also for Ollama), lists the models
   the server serves (**Find models**), tests one and makes it the default.

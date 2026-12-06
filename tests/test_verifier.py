@@ -352,6 +352,19 @@ def test_quote_matching(env):
     )
 
 
+def test_quote_matching_folds_typographic_variants():
+    from texclaim.verifier.evidence import Block
+
+    text = (
+        "Results. The \u201cpatchify\u201d stem reaches \u22122.1 loss \u2013 "
+        "the model\u2019s best."
+    )
+    block = Block("P1", "[[P1]]", text, 1)
+    m = match_quote('The "patchify" stem reaches -2.1 loss - the model\'s best.', "P1", [block])
+    assert m and m.score == 100
+    assert text[m.start : m.end] == text[len("Results. ") :]
+
+
 def test_claim_outcome():
     assert claim_outcome({"a": "CONTRADICTED", "b": "SUPPORTED"})["contradicted"]
     f = claim_outcome({"a": "NOT_FOUND", "b": "UNCHECKABLE"})

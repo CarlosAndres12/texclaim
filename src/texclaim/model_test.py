@@ -5,6 +5,9 @@ from __future__ import annotations
 import time
 
 PING_SYSTEM = "You are a health check. Reply with exactly the word OK."
+# Room for a thinking model to reason before it answers: with a few tokens it spends them all on
+# thinking and the reply comes back empty. A model that answers at once still stops after "OK".
+PING_MAX_TOKENS = 2048
 
 
 async def test_model(model: str) -> dict:
@@ -29,9 +32,14 @@ async def test_model(model: str) -> dict:
                 **litellm_kwargs(model),
                 messages=[{"role": "system", "content": PING_SYSTEM},
                           {"role": "user", "content": "Health check: reply OK."}],
-                max_tokens=10, timeout=60, num_retries=0,
+                max_tokens=PING_MAX_TOKENS, timeout=120, num_retries=0,
             )  # fmt: skip
-            reply = (r.choices[0].message.content or "").strip()
+            msg = r.choices[0].message
+            reply = (msg.content or "").strip()
+            if not reply:
+                thought = getattr(msg, "reasoning_content", None)
+                reply = ("(no answer: the model used every token thinking)" if thought
+                         else "(empty reply)")  # fmt: skip
         return {"ok": True, "seconds": round(time.monotonic() - t0, 1), "reply": reply[:80]}
     except Exception as e:  # noqa: BLE001 - report any provider/CLI failure to the user
         msg = f"{type(e).__name__}: {e}"

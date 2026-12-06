@@ -39,3 +39,27 @@ statements and verdict accuracy, each with a 95% Wilson interval, plus cost, mod
 
 The set is small and the cited papers are famous, so a model may know them from training. Use it
 to compare models and catch regressions; it does not replace labels from your own papers.
+
+## Synthetic papers (`evals/papers/`)
+
+`make eval-synthetic MODEL=<model>` (or `python evals/papers.py --set synthetic`) runs four
+fictional manuscripts written for this evaluation, in the same way:
+
+| Folder | Format | Topic | Labelled checks | Planted errors |
+| --- | --- | --- | --- | --- |
+| `gnn_en` | LaTeX, English | graph neural networks | 27 | 6 |
+| `vision_es` | Markdown, Spanish | vision transformers on satellite images | 25 | 6 |
+| `rl_en` | Markdown, English | reinforcement learning for robots | 25 | 6 |
+| `eficiencia_es` | LaTeX, Spanish | parameter-efficient fine-tuning | 27 | 6 |
+
+Each folder's `gold.jsonl` has the same fields as `papers_gold.jsonl`, plus `evidence` (the
+passage of the cited paper that decides the label) and `why`. Every cited claim was checked
+against the arXiv text of the cited paper. The set covers every verdict: 45 supported,
+24 contradicted, 12 partially supported, 7 not found and 16 uncheckable. Each paper has four kinds
+of uncheckable claim: a key missing from the `.bib`, an invented reference, a paywalled paper whose
+abstract cannot settle the claim, and a plan for future work. The results report verdict accuracy
+for each intended verdict under `by_verdict`.
+
+The paywalled-source labels depend on what texclaim can download: if some source finds the full
+text, the claim gets a real verdict instead of UNCHECKABLE. `tests/test_evals.py` checks that every
+label is a unit texclaim checks and that every planted error applies.

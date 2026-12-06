@@ -5,7 +5,9 @@ with an explicit base URL and key. The explicit key matters: without it LiteLLM 
 user's ``OPENAI_API_KEY`` to the local server.
 
 ``LLAMACPP_API_BASE`` (default ``http://127.0.0.1:8080/v1``) and ``LLAMACPP_API_KEY`` (only if the
-server was started with ``--api-key``) configure it.
+server was started with ``--api-key``) configure it. Any OpenAI-compatible server works the same way
+(oMLX, LM Studio, vLLM); for one without llama.cpp's ``/props``, ``LLAMACPP_CONTEXT`` gives the
+context size. ``LLAMACPP_MAX_OUTPUT`` caps the tokens of one answer, thinking included.
 
 llama-server's slots share one KV cache by default, while ``/props`` reports the whole size for
 each slot: four concurrent 10k-token prompts overflow a 32k server and every request fails. So
@@ -22,7 +24,10 @@ PREFIX = "llamacpp"
 DEFAULT_BASE = "http://127.0.0.1:8080/v1"
 NO_KEY = "sk-no-key-required"
 LOCAL_TIMEOUT = 900  # seconds per request for models on your own hardware
-LOCAL_MAX_OUTPUT = 3000  # tokens per verdict; a runaway generation ends as invalid output
+# Tokens per verdict, thinking included: a thinking model may reason for several thousand tokens
+# before the JSON, while a runaway generation still ends (as invalid output) instead of filling
+# the context. LLAMACPP_MAX_OUTPUT overrides it.
+LOCAL_MAX_OUTPUT = 16384
 
 
 def is_local(model: str | None) -> bool:
@@ -51,6 +56,19 @@ def litellm_kwargs(model: str) -> dict:
     }
 
 
+def _int_env(name: str) -> int | None:
+    try:
+        v = int(os.environ.get(name) or 0)
+    except ValueError:
+        return None
+    return v if v > 0 else None
+
+
+def max_output() -> int:
+    """Output tokens allowed for one local verdict (LLAMACPP_MAX_OUTPUT or LOCAL_MAX_OUTPUT)."""
+    return _int_env("LLAMACPP_MAX_OUTPUT") or LOCAL_MAX_OUTPUT
+
+
 def parallel() -> int:
     try:
         return max(1, int(os.environ.get("LLAMACPP_PARALLEL") or 1))
@@ -59,9 +77,13 @@ def parallel() -> int:
 
 
 def context_window(timeout: float = 5.0) -> int | None:
-    """Tokens one request may use: the server's context from ``/props`` divided by the requests
-    texclaim keeps in flight (None if unreachable)."""
+    """Tokens one request may use: the server's context (``LLAMACPP_CONTEXT``, else ``/props``)
+    divided by the requests texclaim keeps in flight (None if unknown)."""
     import httpx
+
+    configured = _int_env("LLAMACPP_CONTEXT")
+    if configured:
+        return configured // parallel()
 
     root = api_base().removesuffix("/v1")
     try:

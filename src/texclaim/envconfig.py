@@ -38,6 +38,8 @@ PLAIN = {
     "OLLAMA_API_BASE": "Ollama server URL",
     "LLAMACPP_API_BASE": "llama.cpp llama-server URL (default http://127.0.0.1:8080/v1)",
     "LLAMACPP_PARALLEL": "Requests sent to llama-server at once (default 1)",
+    "LLAMACPP_CONTEXT": "Context size of the local server in tokens (default: read from /props)",
+    "LLAMACPP_MAX_OUTPUT": "Output tokens per local verdict, thinking included (default 16384)",
 }
 KNOWN = {**SECRETS, **PLAIN}
 _LINE = re.compile(r"^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=")
@@ -87,6 +89,12 @@ def validate(name: str, value: str) -> str:
             raise ConfigValueError("TEXCLAIM_MAX_USD must be between 0 and 1000")
     if name == "LLAMACPP_PARALLEL" and value and not (value.isdigit() and 1 <= int(value) <= 64):
         raise ConfigValueError("LLAMACPP_PARALLEL must be a whole number from 1 to 64")
+    if (
+        name in ("LLAMACPP_CONTEXT", "LLAMACPP_MAX_OUTPUT")
+        and value
+        and not (value.isdigit() and 256 <= int(value) <= 10_000_000)
+    ):
+        raise ConfigValueError(f"{name} must be a whole number of tokens (at least 256)")
     if name.endswith("_API_BASE") and value and not re.match(r"^https?://[^\s/]+", value):
         raise ConfigValueError(f"{name} must be a URL starting with http:// or https://")
     if name == "TEXCLAIM_CONTACT_EMAIL" and value and "@" not in value:

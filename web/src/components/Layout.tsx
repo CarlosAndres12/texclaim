@@ -77,7 +77,8 @@ function HealthMenu() {
   const pid = useMatch("/projects/:id/*")?.params.id;
   const { data: project } = useQuery({ queryKey: ["project", pid], queryFn: () => api.project(pid!), enabled: !!pid, retry: false });
   if (!data) return null;
-  const projectModel = pid ? project?.settings.model : null;
+  // Resolved by the server like a run would (project setting > .env > paper config > global config)
+  const projectModel = pid && project ? (project.effective_model ?? project.settings.model) : null;
   const model = projectModel || data.default_model;
   const configured = Object.entries(data.keys).filter(([, v]) => v);
   return (

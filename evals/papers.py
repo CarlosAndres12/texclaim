@@ -9,8 +9,12 @@ examples/markdown and examples/demo_atencion, then on a copy of each with plante
 - false alarms: units that should not be flagged and were;
 - verdict accuracy: the verdict is one of the expected ones.
 
+`--set synthetic` runs the papers in evals/papers/<name>/ instead (each with its own gold.jsonl):
+fictional manuscripts written for this evaluation, citing less famous arXiv papers, whose labels
+were checked against the cited papers' text. `--set all` runs both.
+
 The perturbed copy starts from the original's state, so only the changed claims call the model.
-Results go to evals/results/<date>-papers-<model>.json; `--table` prints the comparison of every
+Results go to evals/results/<date>-<set>-<model>.json; `--table` prints the comparison of every
 results file as Markdown (also written to evals/RESULTS.md).
 """
 
@@ -31,11 +35,24 @@ from metrics import FLAGGING, wilson
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 PAPERS = ["latex", "markdown", "demo_atencion"]
+SYNTHETIC = HERE / "papers"
+SETS = ("papers", "synthetic")  # "papers" = the example manuscripts (the name of older results)
 
 
-def load_gold(path: Path = HERE / "papers_gold.jsonl") -> list[dict]:
+def papers(which: str) -> dict[str, Path]:
+    """Name -> manuscript folder for a set."""
+    if which == "papers":
+        return {name: ROOT / "examples" / name for name in PAPERS}
+    return {d.name: d for d in sorted(SYNTHETIC.iterdir()) if (d / "gold.jsonl").exists()}
+
+
+def load_gold(path: Path | str = HERE / "papers_gold.jsonl") -> list[dict]:
+    if path == "synthetic":
+        return [g for d in papers("synthetic").values() for g in load_gold(d / "gold.jsonl")]
+    if path == "papers":
+        path = HERE / "papers_gold.jsonl"
     out = []
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
         if line.strip() and not line.lstrip().startswith("#"):
             out.append(json.loads(line))
     return out
@@ -115,21 +132,30 @@ def summarize(rows: list[dict]) -> dict:
         "false_alarm_rate": _ratio(sum(r["flagged"] for r in clean), len(clean)),
         "verdict_accuracy": _ratio(sum(r["correct"] for r in rows), len(rows)),
         "not_checked": sum(r["pred"] is None for r in rows),
+        # verdict accuracy per intended verdict (the first expected one), e.g. UNCHECKABLE
+        "by_verdict": {
+            v: _ratio(
+                sum(r["correct"] for r in rows if r["expect"][0] == v),
+                sum(1 for r in rows if r["expect"][0] == v),
+            )
+            for v in sorted({r["expect"][0] for r in rows})
+        },  # fmt: skip
     }
 
 
-def run(model: str, max_cost: float, offline: bool, keep: Path | None) -> dict:
-    gold = load_gold()
+def run(model: str, max_cost: float, offline: bool, keep: Path | None,
+        which: str = "papers") -> dict:  # fmt: skip
+    gold = load_gold(which)
     rows: list[dict] = []
     runs = []
     with tempfile.TemporaryDirectory() as tmp:
         base = keep or Path(tmp)
-        for name in PAPERS:
+        for name, src in papers(which).items():
             items = [g for g in gold if g["paper"] == name]
             orig = base / name
             if orig.exists():
                 shutil.rmtree(orig)
-            shutil.copytree(ROOT / "examples" / name, orig)
+            shutil.copytree(src, orig, ignore=shutil.ignore_patterns("gold.jsonl", ".texclaim"))
             rep, secs, code = check(orig, model, max_cost, offline)
             rows += score(rep, items, perturbed=False)
             runs.append(_run_info(name, rep, secs, code))
@@ -142,7 +168,7 @@ def run(model: str, max_cost: float, offline: bool, keep: Path | None) -> dict:
             rows += score(rep, items, perturbed=True)
             runs.append(_run_info(f"{name}+planted", rep, secs, code))
     return {
-        "model": model, "date": datetime.now(UTC).isoformat(), **summarize(rows),
+        "model": model, "set": which, "date": datetime.now(UTC).isoformat(), **summarize(rows),
         "cost_usd": round(sum(r["llm_cost_usd"] for r in runs), 4),
         "llm_calls": sum(r["llm_calls"] for r in runs),
         "seconds": round(sum(r["seconds"] for r in runs), 1),
@@ -172,9 +198,9 @@ def _cost(model: str, d: dict) -> str:
     return f"{d['cost_usd']:.4f}"
 
 
-def table(results_dir: Path = HERE / "results") -> str:
+def table(results_dir: Path = HERE / "results", which: str = "papers") -> str:
     latest: dict[str, dict] = {}
-    for f in sorted(results_dir.glob("*-papers-*.json")):
+    for f in sorted(results_dir.glob(f"*-{which}-*.json")):
         d = json.loads(f.read_text(encoding="utf-8"))
         latest[d["model"]] = d  # files sort by date: the last one wins
     head = ("| Model | Findings precision | Findings recall | False alarms | Verdict accuracy "
@@ -196,13 +222,19 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--offline", action="store_true", help="no network (sources from the cache)")
     ap.add_argument("--keep", type=Path, help="keep the checked copies in this folder")
     ap.add_argument("--out", type=Path, default=HERE / "results")
+    ap.add_argument(
+        "--set",
+        choices=[*SETS, "all"],
+        default="papers",
+        help="papers: the example manuscripts (default); synthetic: evals/papers/",
+    )
     ap.add_argument("--table", action="store_true", help="print and save the comparison table")
     a = ap.parse_args(argv)
-    if a.model:
-        res = run(a.model, a.max_cost, a.offline, a.keep)
+    for which in (SETS if a.set == "all" else (a.set,)) if a.model else ():
+        res = run(a.model, a.max_cost, a.offline, a.keep, which)
         a.out.mkdir(parents=True, exist_ok=True)
         safe = a.model.replace("/", "_").replace(":", "_")
-        path = a.out / f"{datetime.now(UTC):%Y-%m-%d}-papers-{safe}.json"
+        path = a.out / f"{datetime.now(UTC):%Y-%m-%d}-{which}-{safe}.json"
         path.write_text(json.dumps(res, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         print(f"wrote {path}")
         for k in ("findings_precision", "findings_recall", "false_alarm_rate", "verdict_accuracy"):
@@ -210,13 +242,16 @@ def main(argv: list[str] | None = None) -> int:
         print(f"cost ${res['cost_usd']:.4f} · {res['llm_calls']} calls · {res['seconds']:.0f} s")
     if a.table:
         t = table(a.out)
+        syn = table(a.out, "synthetic")
         (HERE / "RESULTS.md").write_text(
-            "# Model comparison on the example papers\n\n"
-            "Generated by `python evals/papers.py --table` from `evals/results/*-papers-*.json`. "
+            "# Model comparison\n\n"
+            "Generated by `python evals/papers.py --table` from `evals/results/*.json`. "
             "See `evals/papers.py` for the definitions; 95% intervals are in the JSON files.\n\n"
-            + t + "\n", encoding="utf-8",
+            "## Example papers (`--set papers`)\n\n" + t + "\n\n"
+            "## Synthetic papers (`--set synthetic`, evals/papers/)\n\n" + syn + "\n",
+            encoding="utf-8",
         )  # fmt: skip
-        print(t)
+        print(t + "\n\n" + syn)
     if not a.model and not a.table:
         ap.error("give --model and/or --table")
     return 0

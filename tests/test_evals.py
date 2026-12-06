@@ -222,3 +222,44 @@ def test_papers_scoring():
     assert s["false_alarm_rate"]["value"] == 1.0 and s["not_checked"] == 1
     planted = score(rep, items, perturbed=True)
     assert len(planted) == 1 and planted[0]["correct"] is False and planted[0]["flagged"]
+
+
+def test_synthetic_gold_matches_the_manuscripts(tmp_path):
+    """Every labelled (line, key) in evals/papers/*/gold.jsonl is a unit texclaim checks, every
+    planted error applies, and every label is well formed."""
+    import shutil
+    import subprocess
+    import sys
+
+    from papers import papers
+
+    sets = papers("synthetic")
+    assert sets, "evals/papers/ has no manuscripts"
+    verdicts = {"SUPPORTED", "PARTIALLY_SUPPORTED", "CONTRADICTED", "NOT_FOUND", "UNCHECKABLE"}
+    for name, src in sets.items():
+        from papers import load_gold, plant
+
+        items = load_gold(src / "gold.jsonl")
+        assert items and all(g["paper"] == name for g in items)
+        for g in items:
+            assert g["flag"] in (True, False, None) and set(g["expect"]) <= verdicts, g
+            assert g["flag"] is not False or g["expect"][0] in ("SUPPORTED", "UNCHECKABLE"), g
+        assert len({(g["line"], g["key"]) for g in items}) == len(items), f"{name}: duplicates"
+        copy = tmp_path / name
+        shutil.copytree(src, copy, ignore=shutil.ignore_patterns("gold.jsonl"))
+        out = subprocess.run(
+            [sys.executable, "-c", "from texclaim.cli import app; app()", "check", str(copy),
+             "--dry-run", "--offline", "--model", "demo"],
+            capture_output=True, text=True, check=True,
+        ).stdout  # fmt: skip
+        units = set()
+        for line in out.splitlines():
+            head, _, rest = line.partition(" [")
+            if ":" in head and "]" in rest:
+                keys = rest.split("] ", 1)[1].split(":", 1)[0]
+                units |= {(int(head.rsplit(":", 1)[1]), k.strip()) for k in keys.split(",")}
+        missing = [(g["line"], g["key"]) for g in items if (g["line"], g["key"]) not in units]
+        assert not missing, f"{name}: labelled but not checked: {missing}"
+        planted = tmp_path / f"{name}+planted"
+        shutil.copytree(copy, planted)
+        assert plant(planted, items) == sum(1 for g in items if g.get("perturb"))

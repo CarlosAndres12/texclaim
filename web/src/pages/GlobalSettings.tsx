@@ -106,6 +106,7 @@ function useSave() {
     onSuccess: (cfg) => {
       qc.setQueryData(["config"], cfg);
       qc.invalidateQueries({ queryKey: ["health"] });
+      qc.invalidateQueries({ queryKey: ["project"] }); // a project without its own model follows the default
       toast.success(t("config.saved"));
     },
     onError: (e: Error) => toast.error(friendlyError(e, t)),
@@ -217,6 +218,14 @@ function LocalServer({ kind, cfg, saved, onUse }: {
           <Field label={t("config.local.parallel")} hint={t("config.local.parallelHint")}>
             <PlainInput name="LLAMACPP_PARALLEL" type="number" className="w-28" value={plain("LLAMACPP_PARALLEL")} placeholder="1"
               onSave={(v) => save.mutate({ LLAMACPP_PARALLEL: v || null })} />
+          </Field>
+          <Field label={t("config.local.ctxSize")} hint={t("config.local.ctxSizeHint")}>
+            <PlainInput name="LLAMACPP_CONTEXT" type="number" className="w-28" value={plain("LLAMACPP_CONTEXT")} placeholder="auto"
+              onSave={(v) => save.mutate({ LLAMACPP_CONTEXT: v || null })} />
+          </Field>
+          <Field label={t("config.local.maxOutput")} hint={t("config.local.maxOutputHint")}>
+            <PlainInput name="LLAMACPP_MAX_OUTPUT" type="number" className="w-28" value={plain("LLAMACPP_MAX_OUTPUT")} placeholder="16384"
+              onSave={(v) => save.mutate({ LLAMACPP_MAX_OUTPUT: v || null })} />
           </Field>
         </>
       )}

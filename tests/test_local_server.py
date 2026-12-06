@@ -1,3 +1,7 @@
+from types import SimpleNamespace
+
+import pytest
+
 from texclaim.verifier import local_server
 from texclaim.verifier.llm_client import LiteLLMVerifier
 from texclaim.verifier.local_server import is_llamacpp, litellm_kwargs
@@ -167,3 +171,50 @@ async def test_local_verdicts_have_an_output_cap(monkeypatch):
         assert ("max_tokens" in sent[-1]) is capped
         if capped:
             assert sent[-1]["max_tokens"] == local_server.LOCAL_MAX_OUTPUT
+
+
+def test_context_and_output_settings(monkeypatch):
+    """A server without /props (oMLX, LM Studio) gets its context from LLAMACPP_CONTEXT."""
+    import httpx
+
+    def boom(*a, **k):
+        raise AssertionError("LLAMACPP_CONTEXT must not ask the server")
+
+    monkeypatch.setattr(httpx, "get", boom)
+    monkeypatch.setenv("LLAMACPP_CONTEXT", "262144")
+    monkeypatch.setenv("LLAMACPP_PARALLEL", "2")
+    assert local_server.context_window() == 131072
+    monkeypatch.delenv("LLAMACPP_MAX_OUTPUT", raising=False)
+    assert local_server.max_output() == local_server.LOCAL_MAX_OUTPUT >= 16384
+    monkeypatch.setenv("LLAMACPP_MAX_OUTPUT", "32768")
+    assert local_server.max_output() == 32768
+    monkeypatch.setenv("LLAMACPP_MAX_OUTPUT", "lots")
+    assert local_server.max_output() == local_server.LOCAL_MAX_OUTPUT
+
+
+def test_context_and_output_validation():
+    from texclaim.envconfig import ConfigValueError, validate
+
+    assert validate("LLAMACPP_CONTEXT", "262144") == "262144"
+    assert validate("LLAMACPP_MAX_OUTPUT", "32768") == "32768"
+    for bad in ("0", "12", "big", "-5"):
+        with pytest.raises(ConfigValueError):
+            validate("LLAMACPP_MAX_OUTPUT", bad)
+
+
+async def test_ping_reports_a_reply_spent_on_thinking(monkeypatch):
+    import litellm
+
+    from texclaim import model_test
+
+    sent = {}
+
+    async def fake(**kw):
+        sent.update(kw)
+        msg = SimpleNamespace(content="", reasoning_content="The user wants OK...")
+        return SimpleNamespace(choices=[SimpleNamespace(message=msg)])
+
+    monkeypatch.setattr(litellm, "acompletion", fake)
+    r = await model_test.test_model("llamacpp/thinker")
+    assert r["ok"] and "thinking" in r["reply"], r
+    assert sent["max_tokens"] >= 1024  # room to think before "OK"

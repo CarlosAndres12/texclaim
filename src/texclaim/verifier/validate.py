@@ -15,16 +15,25 @@ FUZZY_MIN = 90
 CLAIM_VERDICTS = {"SUPPORTED", "PARTIALLY_SUPPORTED", "CONTRADICTED"}
 
 
+# Typographic variants a model may swap when copying a quote (curly vs straight quotes, minus
+# and dashes vs hyphen). One character for one, so match offsets stay valid in the block text.
+_FOLD = str.maketrans(
+    "‘’‚‛“”„‟−‐‑‒–—",
+    "''''\"\"\"\"------",
+)
+
+
 def normalize_quote(s: str) -> str:
     s = unicodedata.normalize("NFKC", s).replace("­", "")
-    s = re.sub(r"(\w)-\s+(?=[a-z])", r"\1", s)
+    s = re.sub(r"(\w)-\s+(?=[a-z])", r"\1", s).translate(_FOLD)
     return re.sub(r"\s+", " ", s).strip().lower()
 
 
 def _flat(block_text: str) -> str:
     """Length-preserving view of a block for matching."""
-    flat = block_text.replace("\n", " ").lower()
-    return flat if len(flat) == len(block_text) else block_text.replace("\n", " ")
+    block_text = block_text.replace("\n", " ").translate(_FOLD)
+    flat = block_text.lower()
+    return flat if len(flat) == len(block_text) else block_text
 
 
 def _norm_id(block_id: str) -> str:

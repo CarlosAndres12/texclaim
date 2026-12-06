@@ -120,6 +120,8 @@ export interface Project {
   running?: boolean;
   job?: JobSnapshot | null;
   has_graph?: boolean;
+  /** The model a run of this project would use: project setting > environment/.env > paper config > global config */
+  effective_model?: string | null;
 }
 
 export interface Quote {

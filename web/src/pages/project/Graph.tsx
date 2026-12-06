@@ -21,10 +21,14 @@ import { Skeleton, Tooltip } from "@/components/ui/misc";
 import { Switch } from "@/components/ui/switch";
 import { EmptyState, ErrorState, VerdictBadge } from "@/components/common";
 import { useReport } from "./hooks";
+import { FORCED, labelRenderer } from "./graphLabels";
 
 type Kind = GraphNode["kind"];
 type ColorMode = "verdict" | "kind" | "community";
 type LayoutMode = "force" | "circular" | "section";
+
+// Label priority by kind; within a kind, larger (better connected) nodes win
+const KIND_PRIORITY: Record<Kind, number> = { document: 5, section: 4, work: 3, claim: 2, entity: 1 };
 
 const KIND_HEX: Record<Kind, string> = {
   document: "#a39a8a",
@@ -64,15 +68,18 @@ function buildGraph(data: GraphData, kinds: Set<Kind>, mode: ColorMode, layout: 
   for (const n of data.nodes) {
     if (!kinds.has(n.kind)) continue;
     const base = n.kind === "document" ? 16 : n.kind === "section" ? 11 : n.kind === "work" ? 8 : n.kind === "claim" ? 6 : 5;
+    const text = n.kind === "claim" ? cleanClaim(n.label) : n.label;
     g.addNode(n.id, {
-      // Short labels: long titles and claims overlapped each other on dense layouts
-      label: shorten(n.kind === "claim" ? cleanClaim(n.label) : n.label, n.kind === "claim" ? 42 : n.kind === "work" ? 34 : 40),
+      // Short labels on the canvas; the hovered node shows a longer one, the side panel the full text
+      label: shorten(text, n.kind === "claim" ? 42 : n.kind === "work" ? 34 : 40),
+      hoverLabel: shorten(text, 110),
       fullLabel: n.label,
       size: base + 8 * Math.sqrt(n.degree / maxDeg),
       color: nodeColor(n, mode),
       x: Math.random(), y: Math.random(),
       kind: n.kind,
-      forceLabel: n.kind === "section" || n.kind === "document",
+      // Every label is a candidate; graphLabels.ts decides which fit without overlapping
+      forceLabel: true,
     });
   }
   for (const e of data.edges) {
@@ -102,7 +109,9 @@ function buildGraph(data: GraphData, kinds: Set<Kind>, mode: ColorMode, layout: 
     circular.assign(g, { scale: 100 });
     if (g.order > 1) {
       const settings = forceAtlas2.inferSettings(g);
-      forceAtlas2.assign(g, { iterations: g.order > 800 ? 120 : 300, settings: { ...settings, gravity: 1.2, scalingRatio: 8, barnesHutOptimize: g.order > 400 } });
+      const barnesHut = g.order > 400;
+      // adjustSizes keeps node discs apart, leaving room for labels (unstable with Barnes-Hut)
+      forceAtlas2.assign(g, { iterations: g.order > 800 ? 120 : 300, settings: { ...settings, gravity: 1.2, scalingRatio: 8, barnesHutOptimize: barnesHut, adjustSizes: !barnesHut } });
     }
   }
   return g;
@@ -115,6 +124,7 @@ export default function GraphTab({ project }: { project: Project }) {
   const { data: report } = useReport(project.id, !!project.summary);
   const container = React.useRef<HTMLDivElement>(null);
   const sigmaRef = React.useRef<Sigma | null>(null);
+  const overlays = React.useRef<(HTMLDivElement | null)[]>([]);
   const [kinds, setKinds] = React.useState<Set<Kind>>(new Set(["document", "section", "claim", "work", "entity"]));
   const [mode, setMode] = React.useState<ColorMode>("verdict");
   const [layout, setLayout] = React.useState<LayoutMode>("force");
@@ -133,12 +143,27 @@ export default function GraphTab({ project }: { project: Project }) {
     const dark = document.documentElement.classList.contains("dark");
     const g = buildGraph(data, kinds, mode, layout, dark);
     graphRef.current = g;
+    const labelDraw = labelRenderer((node, d) => {
+      const { selected: sel, hovered: hov } = stateRef.current;
+      if (node === hov || node === sel) return FORCED;
+      const focus = hov || sel;
+      const kind = g.getNodeAttribute(node, "kind") as Kind;
+      return (focus && g.areNeighbors(node, focus) ? 100 : 0) + KIND_PRIORITY[kind] * 10 + Math.min(d.size, 29) / 3;
+    }, { text: dark ? "#ebe5d5" : "#1d1b16", halo: dark ? "#1c1a15d9" : "#fffdf8d9", card: dark ? "#1c1a15" : "#fffdf8" }, () => {
+      // Keep labels out from under the legend and the zoom buttons
+      const origin = container.current?.getBoundingClientRect();
+      if (!origin) return [];
+      return overlays.current.flatMap((el) => {
+        if (!el) return [];
+        const r = el.getBoundingClientRect();
+        return [{ x0: r.left - origin.left - 4, y0: r.top - origin.top - 4, x1: r.right - origin.left + 4, y1: r.bottom - origin.top + 4 }];
+      });
+    }, KIND_PRIORITY.work * 10); // works, sections and the document may also be labelled above/below
     const sigma = new Sigma(g, container.current, {
       renderLabels: labels,
-      labelDensity: 0.12,
-      labelGridCellSize: 200,
+      defaultDrawNodeLabel: labelDraw.drawLabel,
+      defaultDrawNodeHover: labelDraw.drawHover,
       stagePadding: window.innerWidth < 640 ? 70 : 40,
-      labelRenderedSizeThreshold: layout === "section" ? 12 : 10,
       labelColor: { color: dark ? "#ebe5d5" : "#1d1b16" },
       labelFont: "IBM Plex Sans Variable, ui-sans-serif, system-ui, sans-serif",
       labelSize: 12,
@@ -160,8 +185,8 @@ export default function GraphTab({ project }: { project: Project }) {
           res.zIndex = 0;
         } else if (focus) {
           res.zIndex = 1;
-          res.forceLabel = true;
         }
+        if (node === hov) res.label = attrs.hoverLabel;
         if (node === sel) { res.highlighted = true; res.size = (attrs.size as number) * 1.3; }
         return res;
       },
@@ -176,6 +201,7 @@ export default function GraphTab({ project }: { project: Project }) {
     sigma.on("clickStage", () => setSelected(null));
     sigma.on("enterNode", ({ node }) => { setHovered(node); container.current!.style.cursor = "pointer"; });
     sigma.on("leaveNode", () => { setHovered(null); container.current!.style.cursor = "default"; });
+    labelDraw.attach(sigma);
     sigmaRef.current = sigma;
     return () => { sigma.kill(); sigmaRef.current = null; };
   }, [data, kinds, mode, layout, labels]);
@@ -267,12 +293,12 @@ export default function GraphTab({ project }: { project: Project }) {
         </div>
         <div className="relative">
           <div ref={container} className="h-[calc(100vh-330px)] min-h-[520px] w-full bg-[radial-gradient(circle_at_1px_1px,var(--border)_1px,transparent_0)] [background-size:22px_22px]" data-testid="graph-canvas" />
-          <div className="absolute right-3 bottom-3 flex flex-col gap-1 rounded-md border bg-card p-1">
+          <div ref={(el) => { overlays.current[0] = el; }} className="absolute right-3 bottom-3 flex flex-col gap-1 rounded-md border bg-card p-1">
             <Tooltip side="left" content={t("graph.zoomIn")}><Button variant="ghost" size="icon-sm" aria-label={t("graph.zoomIn")} onClick={() => sigmaRef.current?.getCamera().animatedZoom({ duration: 250 })}><Plus /></Button></Tooltip>
             <Tooltip side="left" content={t("graph.zoomOut")}><Button variant="ghost" size="icon-sm" aria-label={t("graph.zoomOut")} onClick={() => sigmaRef.current?.getCamera().animatedUnzoom({ duration: 250 })}><Minus /></Button></Tooltip>
             <Tooltip side="left" content={t("graph.reset")}><Button variant="ghost" size="icon-sm" aria-label={t("graph.reset")} onClick={() => { setSelected(null); sigmaRef.current?.getCamera().animatedReset({ duration: 300 }); }}><Maximize /></Button></Tooltip>
           </div>
-          <div className="pointer-events-none absolute bottom-3 left-3 max-w-[260px] rounded-md border bg-card/95 p-2.5 text-[11px]">
+          <div ref={(el) => { overlays.current[1] = el; }} className="pointer-events-none absolute bottom-3 left-3 max-w-[260px] rounded-md border bg-card/95 p-2.5 text-[11px]">
             <p className="mb-1.5 font-medium">{t("graph.legend")}</p>
             {mode === "verdict" ? (
               <ul className="grid grid-cols-2 gap-x-3 gap-y-1">

@@ -61,6 +61,29 @@ def test_health(client):
     assert all(isinstance(v, bool) for v in h["keys"].values())
 
 
+def test_project_effective_model(client, tmp_path, monkeypatch):
+    """The header badge shows the model a run would use: project setting > env > paper config."""
+    paper = tmp_path / "paper"
+    paper.mkdir()
+    (paper / "main.tex").write_text(TEX)
+    (paper / "refs.bib").write_text(BIB)
+    pid = client.post("/api/projects/local", json={"path": str(paper)}).json()["id"]
+    assert client.get(f"/api/projects/{pid}").json()["effective_model"] is None
+
+    (paper / ".texclaim").mkdir()
+    (paper / ".texclaim" / "config.toml").write_text('model = "paper/model"\n')
+    assert client.get(f"/api/projects/{pid}").json()["effective_model"] == "paper/model"
+
+    monkeypatch.setenv("TEXCLAIM_MODEL", "global/model")
+    assert client.get("/api/health").json()["default_model"] == "global/model"
+    assert client.get(f"/api/projects/{pid}").json()["effective_model"] == "global/model"
+
+    client.put(f"/api/projects/{pid}/settings", json={"model": "demo"})
+    assert client.get(f"/api/projects/{pid}").json()["effective_model"] == "demo"
+    client.put(f"/api/projects/{pid}/settings", json={"model": None})
+    assert client.get(f"/api/projects/{pid}").json()["effective_model"] == "global/model"
+
+
 def test_full_flow(client):
     r = client.post("/api/projects", files={"files": ("paper.zip", _zip(), "application/zip")})
     assert r.status_code == 200, r.text
