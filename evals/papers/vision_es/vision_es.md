@@ -60,3 +60,12 @@ Nuestro modelo mejora la exactitud en 3,2 puntos frente a la ResNet-50.
 Además, se entrena más rápido que la línea base convolucional, lo que lo hace adecuado para equipos modestos.
 La ventaja se mantiene intacta en la región no vista, lo que demuestra que el método generaliza a cualquier zona agrícola.
 En trabajos futuros evaluaremos el modelo con imágenes de radar Sentinel-1 y con otras regiones agrícolas.
+
+# Apéndice: figuras
+
+En la Figura 1, la exactitud de validación de nuestro modelo aumenta en cada época.
+En la Figura 1, nuestro modelo supera a la ResNet-50 desde la segunda época en adelante.
+Según la Figura 1, nuestro modelo alcanza cerca de un 94 % de exactitud de validación en la última época.
+La Figura 1 muestra que nuestro modelo supera a la ResNet-50 en todas las épocas.
+
+![Exactitud de validación por época de nuestro modelo y de la ResNet-50.](epocas.png){#fig:epocas}

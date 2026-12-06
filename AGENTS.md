@@ -52,14 +52,16 @@ texclaim config set TEXCLAIM_REPORT_LANGUAGE=es TEXCLAIM_CLAIM_SCOPE=auto TEXCLA
 texclaim config unset OPENAI_API_KEY
 texclaim config test                                     # tiny request to the default model
 texclaim config test --model cli:agy --openalex --asta
+texclaim config test --vision                            # can the figure model read an image?
 texclaim config path                                     # which .env file is used
 ```
 
 Settable names: `TEXCLAIM_MODEL`, `TEXCLAIM_CONTACT_EMAIL`, `TEXCLAIM_REPORT_LANGUAGE`
 (auto|en|es), `TEXCLAIM_CLAIM_SCOPE` (auto|sentence|two|paragraph), `TEXCLAIM_MAX_USD` (0-1000),
-`TEXCLAIM_REVIEWER` (name recorded on the user's verdicts),
+`TEXCLAIM_REVIEWER` (name recorded on the user's verdicts), `TEXCLAIM_VISION_MODEL` (the model
+that reads figures; default the main model when it reads images; `none` turns figure checks off),
 `AZURE_API_BASE`, `AZURE_API_VERSION`, `OLLAMA_API_BASE`, `LLAMACPP_API_BASE`, `LLAMACPP_PARALLEL`,
-`LLAMACPP_CONTEXT`, `LLAMACPP_MAX_OUTPUT`,
+`LLAMACPP_CONTEXT`, `LLAMACPP_MAX_OUTPUT`, `LLAMACPP_VISION` (auto|yes|no),
 and the secrets `ANTHROPIC_API_KEY`,
 `OPENAI_API_KEY`, `GEMINI_API_KEY`, `MISTRAL_API_KEY`, `DEEPSEEK_API_KEY`, `GROQ_API_KEY`,
 `OPENROUTER_API_KEY`, `AZURE_API_KEY`, `LLAMACPP_API_KEY`, `OPENALEX_API_KEY`, `ASTA_API_KEY`.
@@ -79,6 +81,8 @@ curl -s -X POST localhost:8765/api/config/test -H 'Content-Type: application/jso
      -d '{"target": "model", "model": "cli:claude"}'                # or {"target": "openalex"|"asta"}
 curl -s -X POST localhost:8765/api/config/test -H 'Content-Type: application/json' \
      -d '{"target": "llamacpp"}'          # or "ollama": lists the models the local server serves
+curl -s -X POST localhost:8765/api/config/test -H 'Content-Type: application/json' \
+     -d '{"target": "vision"}'            # sends a tiny image to the model that reads figures
 ```
 
 Per-project settings (`GET/PUT /api/projects/{id}/settings`) accept: `model`, `claim_scope`,
@@ -88,14 +92,17 @@ Per-project settings (`GET/PUT /api/projects/{id}/settings`) accept: `model`, `c
 arxiv, asta, abstract), `openalex_max_usd`, `arxiv_max_downloads`, `pdf_dirs`,
 `extra_cite_commands`, `internal_max_claims`, `screening` (auto|llm|heuristic|none),
 `links_detect` (free|llm|off), `evidence_links` (auto|active|suggested), `cascade_recheck`
-(ask|auto|never), `watch` (true only for local-folder projects: re-check when files change).
+(ask|auto|never), `watch` (true only for local-folder projects: re-check when files change),
+`vision_model` (the model that reads figures; `none` = off), `figures_enabled`.
 `null` means the default.
 
 Other endpoints: `POST /api/projects` (multipart `files`, `name`), `POST /api/projects/local`
 (`{"path": "/abs/folder"}`), `POST /api/projects/{id}/runs` (`{"force": false, "dry_run": false}`),
 `GET /api/projects/{id}/events` (SSE progress), `GET /api/projects/{id}/report`,
 `GET /api/config/agents/{agent}/models` (models an agent CLI offers), `GET /api/projects/{id}/report.{md,json,html,docx}`, `GET /api/projects/{id}/graph`,
-`GET /api/projects/{id}/annotated.pdf`, `PUT /api/projects/{id}/review/{finding_id}`
+`GET /api/projects/{id}/annotated.pdf`, `GET /api/projects/{id}/figures` (the manuscript's
+figures: number, caption, render status, `image`), `GET /api/projects/{id}/figures/{sha}.png`
+(a rendered figure), `PUT /api/projects/{id}/review/{finding_id}`
 (`{"status": "dismissed", "note": "..."}`). Record a review only when the user decides it.
 Claims and verdicts: `GET /api/projects/{id}/claims` (every claim with `key`, `own_verdict`,
 `human`, `effective_verdict`; plus `reanchor[]`), `PUT /api/projects/{id}/verdicts`
@@ -166,6 +173,12 @@ Findings of kind `cascade` (codes `premise_failed`, `premise_weak`, `premise_con
 fails on them, the default does not. The MCP server has `claim_dependencies` and `claim_status`
 tools. Findings of kind `human` are claims where the user's verdict differs from the checks
 (`--fail-on human`).
+Figures: a statement that refers to one of the manuscript's figures, and each caption, is checked
+against the figure's image; such units have `bib_key` `@fig:<label>` and a `figure` object
+(`number`, `caption`, `file`, `line`, `status`, `image` = `.texclaim/figures/<sha>.png`), and the
+report lists all `figures[]`. Reason codes: `FIGURE_NOT_RENDERED` (the figure could not be turned
+into an image; `analysis` says why), `NO_VISION_MODEL` (no model reads images; set
+`TEXCLAIM_VISION_MODEL`), `FIGURE_UNREADABLE` (the value cannot be read off the figure).
 `integrity[]` holds the bibliography checks and `bib_corrections[]` the suggested `.bib` values, also
 written to `texclaim_corrections.bib`. Show them to the user; never apply them to their `.bib`.
 
@@ -179,3 +192,5 @@ written to `texclaim_corrections.bib`. Show them to the user; never apply them t
 | Provider rejects the key | `texclaim config set <NAME>` again, then `texclaim config test` |
 | Many works "Not found" | add `OPENALEX_API_KEY`, put PDFs at `papers/<bibkey>.pdf`, or upload them in Sources |
 | Markdown/Word not read | install pandoc |
+| Figure checks say `NO_VISION_MODEL` | `texclaim config set TEXCLAIM_VISION_MODEL=cli:claude` (or another model that reads images) |
+| `FIGURE_NOT_RENDERED` | install the tool the reason names (`pdflatex`, `rsvg-convert`, `dot`, `mmdc`, …) or fix the LaTeX error it quotes |

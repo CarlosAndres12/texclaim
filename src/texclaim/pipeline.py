@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from texclaim import formats, paths
@@ -30,6 +30,7 @@ class Prepared:
     bibdb: BibDatabase
     results: dict[str, SourceResult]
     budget: RunBudget
+    figures: list = field(default_factory=list)  # texclaim.figures.Figure, in document order
 
 
 def inventory_only(parsed: ParseResult) -> None:
@@ -75,7 +76,13 @@ def prepare(
     formats.remap(fmt, parsed)
     bibdb = parse_bib_files(folder, parsed.root, parsed.bib_resources)
     cache = GlobalCache(paths.global_cache_dir(cache_dir))
+    figures: list = []
     try:
+        if settings.figures.enabled:
+            from texclaim.figures.service import prepare_figures
+
+            stage("figures")
+            figures = prepare_figures(folder, parsed, fmt, cache.root)
         key = openalex_key or resolve_secret("openalex_api_key")
         stage("resolve, download and extract")
         validator = ExtractingValidator(cache, extractor)
@@ -107,12 +114,26 @@ def prepare(
                     )
                 else:  # nothing to check against: the uncited claims stay inventory only
                     inventory_only(parsed)
+            from texclaim.figures.service import (
+                clean_renders,
+                figure_results,
+                used_keys,
+                write_figures,
+            )
+
+            used = used_keys(parsed)
+            fig_results = figure_results(conn, figures, used)
+            results.update(fig_results)
             write_snapshot(conn, parsed, bibdb, results)
+            write_figures(conn, figures, used)
+            clean_renders(folder, conn)
             write_self_spans(conn, results.get("@self"), spans)
             results.pop("@self", None)  # the manuscript is not a cited work
+            for k in fig_results:  # nor are the figures
+                results.pop(k, None)
             gc_sources(conn)
         finally:
             conn.close()
     finally:
         cache.close()
-    return Prepared(parsed, bibdb, results, budget)
+    return Prepared(parsed, bibdb, results, budget, figures)

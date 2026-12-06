@@ -238,9 +238,10 @@ def _self_unit(units: list[UnitIn]) -> UnitIn | None:
 
 
 def _shielded(units: list[UnitIn]) -> bool:
-    """R10: an independent unit says S, credits the claim to the source, and covers it all."""
+    """R10: an independent unit says S, credits the claim to the source, and covers it all. A
+    figure of the manuscript (`@fig:`) is not independent support: it never shields."""
     for u in units:
-        if u.bib_key == SELF or u.verdict != S:
+        if u.bib_key == SELF or u.bib_key.startswith("@fig:") or u.verdict != S:
             continue
         if u.bib_key.startswith("@corpus"):
             return True

@@ -65,6 +65,8 @@ class WebSettings:
     links_detect: str | None = None  # free | llm | off
     evidence_links: str | None = None  # auto | active | suggested
     cascade_recheck: str | None = None  # ask | auto | never
+    vision_model: str | None = None  # the model that reads figures; "none" = off
+    figures_enabled: bool | None = None  # check statements about figures (default on)
     watch: bool = False  # re-check when files change (local-folder projects only)
 
     def overrides(self) -> dict:
@@ -91,6 +93,8 @@ class WebSettings:
             "dependencies.detect": self.links_detect,
             "dependencies.evidence_links": self.evidence_links,
             "cascade.recheck": self.cascade_recheck,
+            "vision_model": self.vision_model or None,
+            "figures.enabled": self.figures_enabled,
         }
         out.update({k: v for k, v in advanced.items() if v is not None})
         if self.model:

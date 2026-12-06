@@ -69,7 +69,7 @@ def export_all(
     done = []
     keys = [r[0] for r in conn.execute("SELECT bib_key FROM references_catalog ORDER BY bib_key")]
     for key in keys:
-        if key == "@self" and not include_self:
+        if key.startswith("@fig:") or (key == "@self" and not include_self):
             continue
         info = source_file(conn, cache, key)
         if info.kind == "pdf" and info.path:

@@ -28,7 +28,7 @@ type ColorMode = "verdict" | "kind" | "community";
 type LayoutMode = "force" | "circular" | "section";
 
 // Label priority by kind; within a kind, larger (better connected) nodes win
-const KIND_PRIORITY: Record<Kind, number> = { document: 5, section: 4, work: 3, claim: 2, entity: 1 };
+const KIND_PRIORITY: Record<Kind, number> = { document: 5, section: 4, work: 3, figure: 3, claim: 2, entity: 1 };
 
 const KIND_HEX: Record<Kind, string> = {
   document: "#a39a8a",
@@ -36,6 +36,7 @@ const KIND_HEX: Record<Kind, string> = {
   claim: "#8a8371",
   work: "#3d6a8a",
   entity: "#a3660f",
+  figure: "#2f6b62",
 };
 // Entity colours avoid the verdict hues (green, amber, red, purple, slate)
 const ETYPE_HEX: Record<string, string> = {
@@ -64,6 +65,7 @@ function nodeColor(n: GraphNode, mode: ColorMode): string {
     return n.status === "FULL_TEXT" ? KIND_HEX.work : n.status === "ABSTRACT_ONLY" ? "#8fb0c6" : "#c9c1ad";
   }
   if (n.kind === "entity") return ENTITY_IN_VERDICT_MODE;
+  if (n.kind === "figure") return n.status === "FIGURE_NOT_RENDERED" ? "#c9c1ad" : KIND_HEX.figure;
   return KIND_HEX[n.kind];
 }
 
@@ -79,7 +81,7 @@ function buildGraph(data: GraphData, kinds: Set<Kind>, mode: ColorMode, layout: 
   const maxDeg = Math.max(1, ...data.nodes.map((n) => n.degree));
   for (const n of data.nodes) {
     if (!kinds.has(n.kind)) continue;
-    const base = n.kind === "document" ? 16 : n.kind === "section" ? 11 : n.kind === "work" ? 8 : n.kind === "claim" ? 6 : 5;
+    const base = n.kind === "document" ? 16 : n.kind === "section" ? 11 : n.kind === "work" || n.kind === "figure" ? 8 : n.kind === "claim" ? 6 : 5;
     const text = n.kind === "claim" ? cleanClaim(n.label) : n.label;
     g.addNode(n.id, {
       // Short labels on the canvas; the hovered node shows a longer one, the side panel the full text
@@ -144,7 +146,7 @@ export default function GraphTab({ project }: { project: Project }) {
   const container = React.useRef<HTMLDivElement>(null);
   const sigmaRef = React.useRef<Sigma | null>(null);
   const overlays = React.useRef<(HTMLDivElement | null)[]>([]);
-  const [kinds, setKinds] = React.useState<Set<Kind>>(new Set(["document", "section", "claim", "work", "entity"]));
+  const [kinds, setKinds] = React.useState<Set<Kind>>(new Set(["document", "section", "claim", "work", "entity", "figure"]));
   const [mode, setMode] = React.useState<ColorMode>("verdict");
   const [layout, setLayout] = React.useState<LayoutMode>("force");
   const [labels, setLabels] = React.useState(true);
@@ -308,7 +310,7 @@ export default function GraphTab({ project }: { project: Project }) {
         </div>
         <div className="flex flex-wrap items-center gap-4 border-b px-3 py-2 text-xs" role="group" aria-label={t("graph.show")}>
           <span className="text-muted-foreground">{t("graph.show")}:</span>
-          {(["section", "claim", "work", "entity"] as Kind[]).map((k) => (
+          {(["section", "claim", "work", "entity", ...(data.stats.counts.figure ? ["figure"] : [])] as Kind[]).map((k) => (
             <Label key={k} className="text-xs font-normal"><Checkbox checked={kinds.has(k)} onCheckedChange={() => toggleKind(k)} />
               <span className="size-2 rounded-full" style={{ background: k === "entity" && mode === "verdict" ? ENTITY_IN_VERDICT_MODE : k === "claim" && mode === "verdict" ? VERDICT_HEX.SUPPORTED : KIND_HEX[k] }} />{t(`graph.kinds.${k}`)} <span className="text-muted-foreground tabular-nums">{data.stats.counts[k] ?? 0}</span>
             </Label>
@@ -369,6 +371,13 @@ export default function GraphTab({ project }: { project: Project }) {
                     {sel.verdict && <VerdictBadge verdict={sel.verdict} />}
                     <p className="font-mono text-xs text-muted-foreground">{sel.file}:{sel.line}{sel.role ? ` · ${t(`findings.role.${sel.role}`)}` : ""}</p>
                     {unitFor(sel) && <Button size="sm" variant="outline" asChild><Link to={`/projects/${project.id}/findings?f=${unitFor(sel)!.id}&all=1`}>{t("graph.openDetail")}</Link></Button>}
+                  </div>
+                )}
+                {sel.kind === "figure" && (
+                  <div className="space-y-2 text-xs text-muted-foreground">
+                    {sel.png_sha ? <img src={`/api/projects/${project.id}/figures/${sel.png_sha}.png`} alt={sel.label} className="max-h-48 rounded-sm border bg-white" data-testid="graph-figure" /> : <p>{t("figures.notRendered")}</p>}
+                    {sel.caption && <p>{sel.caption}</p>}
+                    <p className="font-mono">{sel.file}:{sel.line}</p>
                   </div>
                 )}
                 {sel.kind === "work" && <p className="text-xs text-muted-foreground"><span className="font-mono">{sel.bib_key}</span>{sel.year ? ` · ${sel.year}` : ""} · {t(`sources.statusLabel.${sel.status}`, { defaultValue: sel.status })}</p>}

@@ -256,7 +256,7 @@ def test_synthetic_gold_matches_the_manuscripts(tmp_path):
         for line in out.splitlines():
             head, _, rest = line.partition(" [")
             if ":" in head and "]" in rest:
-                keys = rest.split("] ", 1)[1].split(":", 1)[0]
+                keys = rest.split("] ", 1)[1].split(": ", 1)[0]  # figure keys hold ":"
                 units |= {(int(head.rsplit(":", 1)[1]), k.strip()) for k in keys.split(",")}
         missing = [(g["line"], g["key"]) for g in items if (g["line"], g["key"]) not in units]
         assert not missing, f"{name}: labelled but not checked: {missing}"

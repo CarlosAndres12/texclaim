@@ -269,6 +269,11 @@ function LocalServer({ kind, cfg, saved, onUse }: {
             <PlainInput name="LLAMACPP_CONTEXT" type="number" className="w-28" value={plain("LLAMACPP_CONTEXT")} placeholder="auto"
               onSave={(v) => save.mutate({ LLAMACPP_CONTEXT: v || null })} />
           </Field>
+          <Field label={t("config.local.vision")} hint={t("config.local.visionHint")}>
+            <div className="w-40"><Select ariaLabel={t("config.local.vision")} value={plain("LLAMACPP_VISION") || "auto"}
+              onValueChange={(v) => save.mutate({ LLAMACPP_VISION: v === "auto" ? null : v })}
+              options={(["auto", "yes", "no"] as const).map((v) => ({ value: v, label: t(`config.local.visionMode.${v}`) }))} /></div>
+          </Field>
           <Field label={t("config.local.maxOutput")} hint={t("config.local.maxOutputHint")}>
             <PlainInput name="LLAMACPP_MAX_OUTPUT" type="number" className="w-28" value={plain("LLAMACPP_MAX_OUTPUT")} placeholder="16384"
               onSave={(v) => save.mutate({ LLAMACPP_MAX_OUTPUT: v || null })} />
@@ -444,6 +449,13 @@ export default function GlobalSettingsPage() {
             <div className="md:w-72"><Select ariaLabel={t("settings.claimScope")} value={plain("TEXCLAIM_CLAIM_SCOPE") || "auto"}
               onValueChange={(v) => save.mutate({ TEXCLAIM_CLAIM_SCOPE: v === "auto" ? null : v })}
               options={(["auto", "sentence", "two", "paragraph"] as const).map((sc) => ({ value: sc, label: t(`settings.scope.${sc}`) }))} /></div>
+          </Field>
+          <Field label={t("figures.visionModel")} hint={t("figures.visionModelHint")}>
+            <PlainInput name="TEXCLAIM_VISION_MODEL" value={plain("TEXCLAIM_VISION_MODEL")} placeholder={cfg.settings.TEXCLAIM_MODEL?.value || "cli:claude"}
+              onSave={(v) => save.mutate({ TEXCLAIM_VISION_MODEL: v.trim() || null })} />
+            <p className="mt-1 text-xs text-muted-foreground" data-testid="vision-status">
+              {cfg.vision?.model ? t("figures.visionUses", { model: cfg.vision.model }) : cfg.vision ? t("figures.visionNone", { why: cfg.vision.why }) : ""}
+            </p>
           </Field>
           <Field label={t("settings.budget")} hint={t("config.budgetDefaultHint")}>
             <BudgetInput value={plain("TEXCLAIM_MAX_USD")} onSave={(v) => save.mutate({ TEXCLAIM_MAX_USD: v || null })} />

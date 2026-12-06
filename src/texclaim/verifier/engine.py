@@ -49,10 +49,18 @@ def deterministic_record(unit: Unit) -> Record:
     reason = unit.source_status
     if reason not in {
         "MISSING_BIB_ENTRY", "MALFORMED_BIB_ENTRY", "NO_SOURCE", "SOURCE_IDENTITY_MISMATCH",
-        "SCANNED_PDF", "EXTRACTION_FAILED",
+        "SCANNED_PDF", "EXTRACTION_FAILED", "FIGURE_NOT_RENDERED",
     }:  # fmt: skip
         reason = "EXTRACTION_FAILED"
-    return Record("deterministic", "UNCHECKABLE", reason, "none", prompt_version=PROMPT_VERSION)
+    return Record("deterministic", "UNCHECKABLE", reason, "none",
+                  analysis=getattr(unit, "source_note", "") or None,
+                  prompt_version=PROMPT_VERSION)  # fmt: skip
+
+
+def no_vision_record(why: str) -> Record:
+    """A figure unit when no model can read images (stored, replaced once one can)."""
+    return Record("deterministic", "UNCHECKABLE", "NO_VISION_MODEL", "none", analysis=why or None,
+                  prompt_version=PROMPT_VERSION)  # fmt: skip
 
 
 def store_result(
@@ -119,6 +127,16 @@ async def verify_unit(
     cache: GlobalCache | None = None,
 ) -> Record:
     """One unit end to end. Raises ProviderError if the provider fails or stays unparsable."""
+    images: list[bytes] = []
+    if unit.is_figure:
+        from texclaim.figures.service import unit_images
+
+        files = unit_images(conn, unit.bib_key)
+        if not files:
+            return Record("deterministic", "UNCHECKABLE", "FIGURE_NOT_RENDERED", "none",
+                          analysis=unit.source_note or "the rendered image is missing",
+                          prompt_version=PROMPT_VERSION)  # fmt: skip
+        images = [f.read_bytes() for f in files]
     query = " ".join(
         filter(None, [unit.text_norm, unit.attributed_span, unit.prenote, unit.postnote])
     )
@@ -160,7 +178,9 @@ async def verify_unit(
             unit, ev, report_language=report_language, manuscript_language=mlang,
             feedback=feedback, json_schema_in_prompt=not schema_ok, cache_source=cache_src,
         )  # fmt: skip
-        call = await verifier.verify(VerifyRequest(unit, ev, messages, report_language, attempt))
+        call = await verifier.verify(
+            VerifyRequest(unit, ev, messages, report_language, attempt, images)
+        )
         in_tok += call.input_tokens or 0
         out_tok += call.output_tokens or 0
         if call.cost_usd is not None:
@@ -173,8 +193,10 @@ async def verify_unit(
             continue
         out = call.output
         final = finalize(
-            out, ev, unit.text_norm if getattr(unit, "origin", "cited") == "internal" else None
-        )
+            out, ev,
+            unit.text_norm if getattr(unit, "origin", "cited") in ("internal", "figure") else None,
+            figure=unit.is_figure,
+        )  # fmt: skip
         if not final.problems:
             break
         feedback = "; ".join(final.problems)
@@ -230,15 +252,21 @@ async def run_queue(
     report_language: str = "en",
     cache: GlobalCache | None = None,
     on_result: Callable[[Unit, Record], None] | None = None,
+    vision: Verifier | None = None,
 ) -> QueueOutcome:
-    """Verify units with bounded concurrency; each result is committed as soon as it arrives."""
+    """Verify units with bounded concurrency; each result is committed as soon as it arrives.
+    Figure units go to `vision` (the model that reads images; the main verifier if None)."""
     out = QueueOutcome()
     sem = asyncio.Semaphore(max(1, concurrency))
     write_lock = asyncio.Lock()
     stop = stop or asyncio.Event()
-    estimator = getattr(verifier, "estimate_cost", None)
+
+    def pick(u: Unit) -> Verifier:
+        return vision if (vision is not None and u.is_figure) else verifier
 
     async def one(u: Unit) -> None:
+        v = pick(u)
+        estimator = getattr(v, "estimate_cost", None)
         async with sem:
             if stop.is_set():
                 out.interrupted = True
@@ -251,7 +279,7 @@ async def run_queue(
                 return
             try:
                 rec = await verify_unit(
-                    u, conn, verifier, settings, report_language=report_language, cache=cache
+                    u, conn, v, settings, report_language=report_language, cache=cache
                 )
             except Exception as e:  # noqa: BLE001 - provider errors are recorded, never cached
                 budget.settle(est, 0.0)

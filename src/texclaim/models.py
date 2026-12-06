@@ -70,6 +70,12 @@ class Unit:
     # a re-check under a premise context (R13): the PREMISE STATUS block and its hash
     context_block: str = ""
     context_hash: str = ""
+    # why the source cannot be used (a figure that was not rendered), shown with UNCHECKABLE
+    source_note: str = ""
+
+    @property
+    def is_figure(self) -> bool:
+        return self.bib_key.startswith("@fig:")
 
 
 @dataclass
@@ -136,3 +142,11 @@ class VerifierOutput(BaseModel):
         description="Minimal rewrite of the LaTeX sentence, citation commands kept"
     )
     confidence: Literal["low", "medium", "high"]
+
+
+class FigureOutput(VerifierOutput):
+    """The answer for a statement checked against a figure (FIGURE_SYSTEM)."""
+
+    reason_code: Literal[
+        "NONE", "INSUFFICIENT_EVIDENCE", "FIGURE_UNREADABLE", "OFF_TOPIC_SOURCE", "OTHER"
+    ]

@@ -6,7 +6,8 @@ import re
 
 FILL = "\ue000"
 
-_BLANK_ENVS = r"verbatim\*?|Verbatim|lstlisting|minted|comment|alltt"
+# Highlighting: pandoc's code blocks (Markdown manuscripts), such as ```mermaid diagrams
+_BLANK_ENVS = r"verbatim\*?|Verbatim|lstlisting|minted|comment|alltt|Highlighting"
 _ESC = re.compile(
     r"\\(?:begin\{(?P<env>" + _BLANK_ENVS + r")\}"
     r"|verb\*?(?P<delim>[^A-Za-z\s*])"

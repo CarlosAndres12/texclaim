@@ -50,6 +50,30 @@ download limits, PDF folders, citation macros and screening. The same configurat
 Markdown and Word need [pandoc](https://pandoc.org). Locations in reports are lines for Markdown
 and paragraphs (`¶`) for Word. See `examples/` for one manuscript in each format.
 
+### Figures
+
+Statements about your own figures are checked against the figure itself: a sentence that refers
+to a figure (`\ref`, `\cref`, `\autoref`, `@fig:x`, "Figure 3", "Fig. 3", "figura 3") and each
+figure caption become checks with the figure's image as the evidence, read by a model that reads
+images. Figures found:
+
+| Manuscript | Figures |
+| --- | --- |
+| LaTeX | `figure`/`figure*` and subfigures with `\includegraphics` (PNG, JPG, PDF, EPS; `\graphicspath`, names without extension), `\includesvg`, `tikzpicture`/pgfplots inline or through `\input` |
+| Markdown | `![caption](file){#fig:x}` alone in its paragraph, ```` ```mermaid ```` and ```` ```dot ```` blocks |
+| Word | the document's images (pandoc `--extract-media`) |
+
+Figures are rendered to PNG once and cached (Pillow for images, `pdftoppm` for PDF, `gs`/`magick`
+for EPS, `rsvg-convert` or `magick` for SVG, `pdflatex`/`lualatex` for TikZ with your preamble and
+**no shell escape**, `dot` for Graphviz, `mmdc` for Mermaid). A figure that cannot be rendered
+gives *Can't tell* with `FIGURE_NOT_RENDERED` and the reason. The model that reads figures is
+`TEXCLAIM_VISION_MODEL` (default: the main model when it reads images: `cli:claude`, `cli:codex`,
+`cli:pi` and most API models; `cli:agy` cannot); without one, figure checks are *Can't tell* with
+`NO_VISION_MODEL` and are made as soon as one is set. A local llama.cpp server is asked once with
+a tiny image (`LLAMACPP_VISION=auto|yes|no`; `texclaim config test --vision`). Each image adds
+about 1-2k input tokens; `--dry-run` lists the figure checks. Thumbnails appear in the findings,
+the document view, the HTML export and the graph.
+
 ## Bibliography checks
 
 Every run also compares each cited `.bib` entry with its OpenAlex record (or its Crossref record
@@ -280,6 +304,8 @@ texclaim check paper --model llamacpp/qwen3.5-4b
   `LLAMACPP_API_BASE` to their `/v1` address. They have no `/props`, so set `LLAMACPP_CONTEXT`
   to the model's context size if it is small; otherwise the usual evidence budget applies.
 - One answer may use up to 16384 tokens, thinking included (`LLAMACPP_MAX_OUTPUT` changes it).
+- Figures need a model that reads images: `LLAMACPP_VISION=auto` (default) asks the server once
+  with a tiny image and remembers the answer; `yes` or `no` skips the question.
 - For thinking models, start the server with `--reasoning-budget 0` for faster answers.
 - In the web app, Settings → Local models sets all of this (also for Ollama), lists the models
   the server serves (**Find models**), tests one and makes it the default.

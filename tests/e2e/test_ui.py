@@ -669,3 +669,44 @@ def test_watch_toggle_only_for_local_projects(server, page: Page, tmp_path):
     page.goto(f"{server}/projects/{uploaded}/settings?lang=en")
     expect(page.get_by_test_id("internal-switch")).to_be_visible()
     expect(page.get_by_test_id("watch-toggle")).to_have_count(0)
+
+
+def test_figure_finding_shows_thumbnail(server, page: Page):
+    """A Markdown project with a figure: the figure finding shows the rendered thumbnail."""
+    import httpx
+    from PIL import Image, ImageDraw
+
+    im = Image.new("RGB", (400, 300), "white")
+    ImageDraw.Draw(im).line([(20, 280), (380, 20)], fill="red", width=4)
+    png = io.BytesIO()
+    im.save(png, format="PNG")
+    md = (
+        "# Results\n\nThe reward of the agent grows steadily over training, as Figure 1 shows."
+        "\n\n![Reward of the agent over training steps.](reward.png){#fig:reward}\n"
+    )
+    r = httpx.post(f"{server}/api/projects", data={"name": "Figures"}, files=[
+        ("files", ("paper.md", md.encode(), "text/markdown")),
+        ("files", ("reward.png", png.getvalue(), "image/png")),
+    ])  # fmt: skip
+    r.raise_for_status()
+    pid = r.json()["id"]
+    httpx.put(f"{server}/api/projects/{pid}/settings", json={"model": "demo", "offline": True})
+    httpx.post(f"{server}/api/projects/{pid}/runs", json={})
+    for _ in range(150):
+        if httpx.get(f"{server}/api/projects/{pid}/runs/current").json()["state"] != "running":
+            break
+        time.sleep(0.2)
+    page.goto(f"{server}/projects/{pid}/findings?lang=en&all=1")
+    page.get_by_test_id("origin-figures").click()
+    items = page.get_by_test_id("findings-list").locator("li button")
+    expect(items.first).to_contain_text("Figure 1")
+    items.first.click()
+    thumb = page.get_by_test_id("finding-detail").get_by_test_id("figure-thumb").first
+    expect(thumb.locator("img")).to_be_visible()
+    page.wait_for_function("() => [...document.querySelectorAll('[data-testid=figure-thumb] img')]"
+                           ".some((i) => i.complete && i.naturalWidth > 0)")  # fmt: skip
+    expect(thumb).to_contain_text("Reward of the agent")
+    page.get_by_test_id("tab-document").click()
+    expect(
+        page.get_by_test_id("document-view").get_by_test_id("figure-thumb").first
+    ).to_be_visible()

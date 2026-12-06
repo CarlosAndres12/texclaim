@@ -19,7 +19,14 @@ from texclaim.models import Unit
 from texclaim.pipeline import Prepared, prepare
 from texclaim.planner import is_deterministic, load_units
 from texclaim.sources.global_cache import GlobalCache
-from texclaim.verifier.engine import CostBudget, QueueOutcome, run_queue, write_deterministic
+from texclaim.verifier.engine import (
+    CostBudget,
+    QueueOutcome,
+    no_vision_record,
+    run_queue,
+    store_result,
+    write_deterministic,
+)
 from texclaim.verifier.llm_client import Verifier
 
 FLAGGED = {"CONTRADICTED", "PARTIALLY_SUPPORTED", "NOT_FOUND"}
@@ -102,10 +109,14 @@ def plan(
     write: bool = True,
     human: Callable[[Unit], bool] | None = None,
     force_units: set[str] | None = None,
+    vision: str | None = None,
+    no_vision: str = "",
 ) -> tuple[list[Unit], int]:
     """The work list: units with no stored result, plus those the selector re-opens and
     `force_units` (statements resting on edited text, R22 b). Units whose verdict a person set
-    are never sent to the model, not even with --force."""
+    are never sent to the model, not even with --force. Figure units are read by `vision` (the
+    model that reads images); without one they get UNCHECKABLE / NO_VISION_MODEL (`no_vision`
+    says why), which is replaced as soon as a vision model is available."""
     queue: list[Unit] = []
     reused = 0
     force_units = force_units or set()
@@ -124,11 +135,20 @@ def plan(
             elif r is not None:
                 reused += 1
             continue
-        if r is None or u.unit_key in force_units:
+        m = vision if u.is_figure else model
+        if u.is_figure and vision is None:
+            if r is not None and (r["origin"] == "llm" or r["reason_code"] == "NO_VISION_MODEL"):
+                reused += 1  # a check made with a vision model earlier stays valid
+            elif write and run_id:
+                store_result(conn, run_id, u.unit_key, no_vision_record(no_vision))
+            continue
+        if u.is_figure and r is not None and r["reason_code"] == "NO_VISION_MODEL":
+            queue.append(u)  # a vision model is available now
+        elif r is None or u.unit_key in force_units:
             queue.append(u)
-        elif r["origin"] == "llm" and r["model"] == "demo" and model not in (None, "demo"):
+        elif r["origin"] == "llm" and r["model"] == "demo" and m not in (None, "demo"):
             queue.append(u)  # demo verdicts are placeholders, never reused by a real model
-        elif _selector_matches(selector, r, model) and (epoch is None or r["created_at"] < epoch):
+        elif _selector_matches(selector, r, m) and (epoch is None or r["created_at"] < epoch):
             queue.append(u)
         else:
             reused += 1
@@ -244,6 +264,24 @@ def _cascade_phase(
     return total
 
 
+def make_vision_verifier(
+    settings: Settings, verifier, api_key: str | None = None, cache_dir: Path | None = None
+) -> tuple[Verifier | None, str | None, str]:
+    """(verifier for figure units, its model, why there is none). The main verifier is reused
+    when the vision model is the main model."""
+    from texclaim.verifier import vision
+
+    name, why = vision.resolve(settings, cache_dir)
+    if name is None:
+        return None, None, why
+    if verifier is None or name == settings.model or name == getattr(verifier, "model", None):
+        return verifier, name, ""
+    try:
+        return make_verifier(settings.model_copy(update={"model": name}), api_key), name, ""
+    except ConfigError as e:
+        return None, None, f"vision model {name}: {e}"
+
+
 def make_verifier(settings: Settings, api_key: str | None = None) -> Verifier:
     from texclaim.config import require_model
     from texclaim.verifier.llm_client import LiteLLMVerifier
@@ -288,7 +326,17 @@ def install_signal_handlers(loop: asyncio.AbstractEventLoop, stop: asyncio.Event
 
 
 async def _verify_phase(
-    queue, conn, verifier, settings, run_id, opts, budget, stop, cache, handle_signals
+    queue,
+    conn,
+    verifier,
+    settings,
+    run_id,
+    opts,
+    budget,
+    stop,
+    cache,
+    handle_signals,
+    vision=None,
 ) -> QueueOutcome:
     undo = install_signal_handlers(asyncio.get_running_loop(), stop) if handle_signals else None
     try:
@@ -297,6 +345,7 @@ async def _verify_phase(
                 queue, conn, verifier, settings,
                 run_id=run_id, budget=budget, concurrency=opts.concurrency or 1, stop=stop,
                 report_language=opts.report_language, cache=cache, on_result=opts.on_result,
+                vision=vision,
             )
         )  # fmt: skip
         stop_wait = asyncio.create_task(stop.wait())
@@ -398,11 +447,14 @@ def _run_check_locked(folder, settings, verifier, opts, extractor, stop, handle_
                     f"{len(force)} statement(s) resting on {n_edited} edited statement(s) are "
                     "checked again with the new text"
                 )
+        vision_verifier, vision_name, no_vision = _vision(settings, verifier, units, opts)
         queue, reused = plan(
             conn, units, selector=selector, epoch=epoch, model=model,
             only_files=opts.only_files, only_keys=opts.only_keys, run_id=run_id,
             write=not opts.dry_run, human=human_set(folder), force_units=force,
+            vision=vision_name, no_vision=no_vision,
         )  # fmt: skip
+        notices.extend(_figure_notices(conn, units, queue, vision_name, no_vision))
         rekeyed = sum(1 for u in queue if u.legacy_key and current_result(conn, u.legacy_key))
         if rekeyed:
             notices.append(
@@ -413,7 +465,8 @@ def _run_check_locked(folder, settings, verifier, opts, extractor, stop, handle_
         stale = sum(
             1 for u in units
             if (r := current_result(conn, u.unit_key)) is not None
-            and r["origin"] == "llm" and r["model"] != model and r["model"] != "demo"
+            and r["origin"] == "llm" and r["model"] != (vision_name if u.is_figure else model)
+            and r["model"] != "demo"
         )  # fmt: skip
         if stale and selector.get("recheck") != "stale-model" and not selector.get("force"):
             notices.append(
@@ -452,7 +505,7 @@ def _run_check_locked(folder, settings, verifier, opts, extractor, stop, handle_
                 qres = asyncio.run(
                     _verify_phase(
                         queue, conn, verifier, settings, run_id, opts, budget,
-                        stop or asyncio.Event(), cache, handle_signals,
+                        stop or asyncio.Event(), cache, handle_signals, vision_verifier,
                     )
                 )  # fmt: skip
             finally:
@@ -483,3 +536,43 @@ def _run_check_locked(folder, settings, verifier, opts, extractor, stop, handle_
         return outcome
     finally:
         conn.close()
+
+
+def _vision(settings: Settings, verifier, units: list[Unit], opts: CheckOptions):
+    """The model that reads this run's figures. A llama.cpp server with LLAMACPP_VISION=auto is
+    probed once (a tiny image) when figure checks are due; the answer is remembered."""
+    from texclaim.verifier import vision
+    from texclaim.verifier.local_server import is_llamacpp
+
+    if not any(u.is_figure for u in units):
+        return None, None, ""
+    target = settings.vision_model or settings.model
+    if (not opts.dry_run and target and is_llamacpp(target)
+            and vision.supports_vision(target, opts.cache_dir) is None):  # fmt: skip
+        asyncio.run(vision.probe(target, opts.cache_dir))
+    v, name, why = make_vision_verifier(settings, verifier, None, opts.cache_dir)
+    if opts.dry_run:
+        return None, name, why
+    return v, name, why
+
+
+def _figure_notices(conn, units, queue, vision_name, why) -> list[str]:
+    from texclaim.figures.service import figure_rows
+
+    figs = [u for u in units if u.is_figure]
+    if not figs:
+        return []
+    out = []
+    failed = [r for r in figure_rows(conn) if r["used"] and r["status"] == "FIGURE_NOT_RENDERED"]
+    if failed:
+        shown = "; ".join(f"Figure {r['number'] or '?'}: {r['reason']}" for r in failed[:3])
+        out.append(f"{len(failed)} figure(s) could not be rendered and their checks are "
+                   f"UNCHECKABLE (FIGURE_NOT_RENDERED): {shown}")  # fmt: skip
+    if vision_name is None:
+        out.append(f"{len(figs)} figure check(s) are UNCHECKABLE (NO_VISION_MODEL): {why}")
+    else:
+        n = sum(1 for u in queue if u.is_figure)
+        if n:
+            out.append(f"{n} figure check(s) queued, read by {vision_name} "
+                       "(about 1-2k input tokens per image)")  # fmt: skip
+    return out

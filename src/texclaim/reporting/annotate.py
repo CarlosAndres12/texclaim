@@ -31,9 +31,11 @@ COLOURS = {  # the verdict palette of the web app, as RGB fractions
 }
 TEXT = {
     "en": {"wrong": "What is wrong", "fix": "Suggested fix", "note": "Your note",
-           "unplaced": "texclaim: findings not located in this PDF", "source": "Source"},
+           "unplaced": "texclaim: findings not located in this PDF", "source": "Source",
+           "figure": "Figure"},
     "es": {"wrong": "Qué está mal", "fix": "Corrección sugerida", "note": "Su nota",
-           "unplaced": "texclaim: hallazgos no ubicados en este PDF", "source": "Fuente"},
+           "unplaced": "texclaim: hallazgos no ubicados en este PDF", "source": "Fuente",
+           "figure": "Figura"},
 }  # fmt: skip
 
 
@@ -99,7 +101,9 @@ def _body(u: dict, lang: str) -> str:
     shown = u.get("effective_verdict") or u["verdict"]
     verdict = LABELS[lang]["verdicts"].get(shown, shown)
     head = f"texclaim {u['id']} · {verdict}"
-    if u.get("bib_key") and u["bib_key"] != "@self":
+    if u.get("figure"):
+        head += f" · {T['figure']} {u['figure'].get('number') or ''}".rstrip()
+    elif u.get("bib_key") and u["bib_key"] != "@self":
         head += f" · {T['source']}: {u['bib_key']}"
     parts = [head]
     if u.get("what_is_wrong"):

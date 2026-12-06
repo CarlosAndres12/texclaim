@@ -9,7 +9,7 @@
     "models": [
       "fake/model"
     ],
-    "prompt_version": "1.6",
+    "prompt_version": "1.7",
     "report_language": "en",
     "llm_calls": 13,
     "llm_cost_usd": 0.013000000000000005,
@@ -72,7 +72,7 @@
       "confidence": "high",
       "needs_review": false,
       "model": "fake/model",
-      "prompt_version": "1.6",
+      "prompt_version": "1.7",
       "source_version": null,
       "source_provider": "local",
       "quotes": [
@@ -134,7 +134,7 @@
       "confidence": "high",
       "needs_review": false,
       "model": "fake/model",
-      "prompt_version": "1.6",
+      "prompt_version": "1.7",
       "source_version": "publishedVersion",
       "source_provider": "oa_locations",
       "quotes": [
@@ -193,7 +193,7 @@
       "confidence": "high",
       "needs_review": false,
       "model": "fake/model",
-      "prompt_version": "1.6",
+      "prompt_version": "1.7",
       "source_version": "submittedVersion",
       "source_provider": "arxiv",
       "quotes": [
@@ -252,7 +252,7 @@
       "confidence": "high",
       "needs_review": false,
       "model": "fake/model",
-      "prompt_version": "1.6",
+      "prompt_version": "1.7",
       "source_version": null,
       "source_provider": "local",
       "quotes": [
@@ -311,7 +311,7 @@
       "confidence": "high",
       "needs_review": false,
       "model": "fake/model",
-      "prompt_version": "1.6",
+      "prompt_version": "1.7",
       "source_version": null,
       "source_provider": "abstract",
       "quotes": [
@@ -370,7 +370,7 @@
       "confidence": "high",
       "needs_review": false,
       "model": "fake/model",
-      "prompt_version": "1.6",
+      "prompt_version": "1.7",
       "source_version": "publishedVersion",
       "source_provider": "oa_locations",
       "quotes": [
@@ -429,7 +429,7 @@
       "confidence": "high",
       "needs_review": false,
       "model": "fake/model",
-      "prompt_version": "1.6",
+      "prompt_version": "1.7",
       "source_version": null,
       "source_provider": "local",
       "quotes": [
@@ -488,7 +488,7 @@
       "confidence": "high",
       "needs_review": false,
       "model": "fake/model",
-      "prompt_version": "1.6",
+      "prompt_version": "1.7",
       "source_version": "publishedVersion",
       "source_provider": "oa_locations",
       "quotes": [
@@ -547,7 +547,7 @@
       "confidence": null,
       "needs_review": false,
       "model": null,
-      "prompt_version": "1.6",
+      "prompt_version": "1.7",
       "source_version": null,
       "source_provider": null,
       "quotes": [],
@@ -593,7 +593,7 @@
       "confidence": "high",
       "needs_review": false,
       "model": "fake/model",
-      "prompt_version": "1.6",
+      "prompt_version": "1.7",
       "source_version": null,
       "source_provider": "local",
       "quotes": [
@@ -652,7 +652,7 @@
       "confidence": null,
       "needs_review": false,
       "model": null,
-      "prompt_version": "1.6",
+      "prompt_version": "1.7",
       "source_version": null,
       "source_provider": null,
       "quotes": [],
@@ -698,7 +698,7 @@
       "confidence": "high",
       "needs_review": false,
       "model": "fake/model",
-      "prompt_version": "1.6",
+      "prompt_version": "1.7",
       "source_version": "submittedVersion",
       "source_provider": "arxiv",
       "quotes": [
@@ -757,7 +757,7 @@
       "confidence": "high",
       "needs_review": false,
       "model": "fake/model",
-      "prompt_version": "1.6",
+      "prompt_version": "1.7",
       "source_version": null,
       "source_provider": "local",
       "quotes": [
@@ -816,7 +816,7 @@
       "confidence": null,
       "needs_review": false,
       "model": null,
-      "prompt_version": "1.6",
+      "prompt_version": "1.7",
       "source_version": null,
       "source_provider": null,
       "quotes": [],
@@ -862,7 +862,7 @@
       "confidence": null,
       "needs_review": false,
       "model": null,
-      "prompt_version": "1.6",
+      "prompt_version": "1.7",
       "source_version": null,
       "source_provider": null,
       "quotes": [],
@@ -908,7 +908,7 @@
       "confidence": "high",
       "needs_review": false,
       "model": "fake/model",
-      "prompt_version": "1.6",
+      "prompt_version": "1.7",
       "source_version": "submittedVersion",
       "source_provider": "arxiv",
       "quotes": [
@@ -967,7 +967,7 @@
       "confidence": "high",
       "needs_review": false,
       "model": "fake/model",
-      "prompt_version": "1.6",
+      "prompt_version": "1.7",
       "source_version": "publishedVersion",
       "source_provider": "oa_locations",
       "quotes": [
@@ -1026,7 +1026,7 @@
       "confidence": "high",
       "needs_review": false,
       "model": "fake/model",
-      "prompt_version": "1.6",
+      "prompt_version": "1.7",
       "source_version": null,
       "source_provider": "local",
       "quotes": [
@@ -1586,6 +1586,7 @@
   "reanchor": [],
   "links": [],
   "link_orphans": [],
+  "figures": [],
   "integrity": [
     {
       "id": "I-ed533262",

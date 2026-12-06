@@ -18,6 +18,7 @@ Costs are recorded as 0: these CLIs bill the user's subscription, not per call.
 from __future__ import annotations
 
 import asyncio
+import base64
 import json
 import os
 import shutil
@@ -25,7 +26,13 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from texclaim.verifier.llm_client import ProviderError, VerifierCall, VerifyRequest, parse_output
+from texclaim.verifier.llm_client import (
+    ProviderError,
+    VerifierCall,
+    VerifyRequest,
+    output_model_for,
+    parse_output,
+)
 
 AGENTS = ("claude", "codex", "pi", "agy")
 NO_TOOLS_NOTE = (
@@ -85,10 +92,31 @@ class CliAgentVerifier:
         return 0.0
 
     # ---- one CLI call -------------------------------------------------------------------
-    def _command(self, system: str, prompt: str, workdir: Path) -> tuple[list[str], bytes | None]:
+    def _command(
+        self, system: str, prompt: str, workdir: Path, images: list[Path] | None = None
+    ) -> tuple[list[str], bytes | None]:
+        """The command line and stdin of one call. `images` (PNG files in `workdir`) are sent the
+        way each CLI takes them: Claude Code as image blocks over `--input-format stream-json`,
+        Codex with `--image`, pi as `@file` arguments. Tool and sandbox flags stay the same."""
         exe = self.exe
         assert exe
+        images = images or []
+        if images and self.agent == "agy":
+            raise ProviderError("cli:agy cannot read images; choose another vision model")
         if self.agent == "claude":
+            if images:
+                cmd = [exe, "-p", "--input-format", "stream-json", "--output-format",
+                       "stream-json", "--verbose", "--tools", "", "--no-session-persistence",
+                       "--system-prompt", system]  # fmt: skip
+                if self.sub_model:
+                    cmd += ["--model", self.sub_model]
+                content = [{"type": "text", "text": prompt}] + [
+                    {"type": "image", "source": {"type": "base64", "media_type": "image/png",
+                                                 "data": base64.b64encode(p.read_bytes()).decode()}}
+                    for p in images
+                ]  # fmt: skip
+                msg = {"type": "user", "message": {"role": "user", "content": content}}
+                return cmd, (json.dumps(msg) + "\n").encode()
             cmd = [exe, "-p", "--output-format", "json", "--tools", "",
                    "--no-session-persistence", "--system-prompt", system]  # fmt: skip
             if self.sub_model:
@@ -102,6 +130,7 @@ class CliAgentVerifier:
                    "--color", "never"]  # fmt: skip
             if self.sub_model:
                 cmd += ["--model", self.sub_model]
+            cmd += [f"--image={p}" for p in images]
             cmd.append("-")
             return cmd, f"{NO_TOOLS_NOTE}\n\n{system}\n\n{prompt}".encode()
         if self.agent == "pi":
@@ -110,6 +139,7 @@ class CliAgentVerifier:
                    "--system-prompt", system]  # fmt: skip
             if self.sub_model:
                 cmd += ["--model", self.sub_model]
+            cmd += [f"@{p}" for p in images]
             return cmd, prompt.encode()
         # agy: no stdin prompt and no way to disable tools; long prompts go through a file
         full = f"{system}\n\n{prompt}"
@@ -134,10 +164,15 @@ class CliAgentVerifier:
                 env.pop(k, None)
         return env
 
-    async def run(self, system: str, prompt: str) -> AgentRun:
+    async def run(self, system: str, prompt: str, images: list[bytes] | None = None) -> AgentRun:
         with tempfile.TemporaryDirectory(prefix="texclaim-agent-") as tmp:
             workdir = Path(tmp)
-            cmd, stdin = self._command(system, prompt, workdir)
+            files = []
+            for i, png in enumerate(images or [], start=1):
+                f = workdir / f"figure-{i}.png"
+                f.write_bytes(png)
+                files.append(f)
+            cmd, stdin = self._command(system, prompt, workdir, files)
             proc = await asyncio.create_subprocess_exec(
                 *cmd, cwd=workdir, env=self._env(),
                 stdin=asyncio.subprocess.PIPE if stdin is not None else asyncio.subprocess.DEVNULL,
@@ -162,10 +197,10 @@ class CliAgentVerifier:
     # ---- verifier protocol ---------------------------------------------------------------
     async def verify(self, request: VerifyRequest) -> VerifierCall:
         system, user = split_messages(request.messages)
-        res = await self.run(system, user)
+        res = await self.run(system, user, request.images or None)
         call = VerifierCall(None, res.text, res.input_tokens, res.output_tokens, 0.0)
         try:
-            call.output = parse_output(res.text)
+            call.output = parse_output(res.text, output_model_for(request))
         except ValueError as e:
             call.error = f"invalid JSON for the schema: {str(e)[:200]}"
         return call
@@ -217,7 +252,16 @@ def split_messages(messages: list[dict]) -> tuple[str, str]:
 def parse_agent_output(agent: str, stdout: str) -> AgentRun:
     """The assistant's final text from each CLI's JSON output."""
     if agent == "claude":
-        d = json.loads(stdout.strip().splitlines()[-1])
+        lines = [ln for ln in stdout.strip().splitlines() if ln.strip()]
+        d = json.loads(lines[-1])
+        for ln in reversed(lines):  # stream-json (image input): the last "result" event
+            try:
+                ev = json.loads(ln)
+            except ValueError:
+                continue
+            if isinstance(ev, dict) and ev.get("type") == "result":
+                d = ev
+                break
         if d.get("is_error") or d.get("subtype", "success") != "success":
             raise ProviderError(f"claude: {str(d.get('result') or d.get('subtype'))[:300]}")
         u = d.get("usage") or {}

@@ -25,6 +25,7 @@ class VerifyRequest:
     messages: list[dict]
     report_language: str = "en"
     attempt: int = 1
+    images: list[bytes] = field(default_factory=list)  # PNGs (figure checks)
 
 
 @dataclass
@@ -48,15 +49,21 @@ class Verifier(Protocol):
 _FENCE = re.compile(r"^```(?:json)?\s*|\s*```$", re.M)
 
 
-def parse_output(raw: str) -> VerifierOutput:
+def parse_output(raw: str, model: type[VerifierOutput] = VerifierOutput) -> VerifierOutput:
     text = _FENCE.sub("", raw.strip()).strip()
     try:
-        return VerifierOutput.model_validate_json(text)
+        return model.model_validate_json(text)
     except ValueError:
         m = re.search(r"\{.*\}", text, re.S)
         if not m:
             raise
-        return VerifierOutput.model_validate(json.loads(m.group(0)))
+        return model.model_validate(json.loads(m.group(0)))
+
+
+def output_model_for(request: VerifyRequest) -> type[VerifierOutput]:
+    from texclaim.verifier.prompts import output_model
+
+    return output_model(request.unit)
 
 
 @dataclass
@@ -121,9 +128,12 @@ class LiteLLMVerifier:
         return kw
 
     async def verify(self, request: VerifyRequest) -> VerifierCall:
+        from texclaim.verifier.vision import with_images
+
         kw = self._kwargs()
-        kw["messages"] = request.messages
-        kw["response_format"] = VerifierOutput if self.supports_schema else {"type": "json_object"}
+        schema = output_model_for(request)
+        kw["messages"] = with_images(request.messages, request.images)
+        kw["response_format"] = schema if self.supports_schema else {"type": "json_object"}
         if local_server.is_local(self.model):
             # small local models can loop until the context is full; thinking models need room
             kw.setdefault("max_tokens", local_server.max_output())
@@ -142,7 +152,7 @@ class LiteLLMVerifier:
             getattr(usage, "prompt_tokens", None), getattr(usage, "completion_tokens", None), cost,
         )  # fmt: skip
         try:
-            call.output = parse_output(raw)
+            call.output = parse_output(raw, schema)
         except ValueError as e:
             call.error = f"invalid JSON for the schema: {str(e)[:200]}"
         return call

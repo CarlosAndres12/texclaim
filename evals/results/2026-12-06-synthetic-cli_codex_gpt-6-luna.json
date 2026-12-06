@@ -1,60 +1,60 @@
 {
   "model": "cli:codex/gpt-6-luna",
   "set": "synthetic",
-  "date": "2026-12-06T18:28:40.813896+00:00",
+  "date": "2026-12-06T22:41:28.415794+00:00",
   "findings_precision": {
-    "value": 0.9701,
-    "k": 65,
-    "n": 67,
+    "value": 0.9643,
+    "k": 81,
+    "n": 84,
     "ci95": [
-      0.898,
-      0.992
+      0.9,
+      0.988
     ]
   },
   "findings_recall": {
-    "value": 0.9701,
-    "k": 65,
-    "n": 67,
+    "value": 0.9878,
+    "k": 81,
+    "n": 82,
     "ci95": [
-      0.898,
-      0.992
+      0.934,
+      0.998
     ]
   },
   "false_alarm_rate": {
-    "value": 0.0333,
-    "k": 2,
-    "n": 60,
+    "value": 0.0375,
+    "k": 3,
+    "n": 80,
     "ci95": [
-      0.009,
-      0.114
+      0.013,
+      0.105
     ]
   },
   "verdict_accuracy": {
-    "value": 0.9609,
-    "k": 123,
-    "n": 128,
+    "value": 0.9636,
+    "k": 159,
+    "n": 165,
     "ci95": [
-      0.912,
+      0.923,
       0.983
     ]
   },
   "not_checked": 0,
   "by_verdict": {
     "CONTRADICTED": {
-      "value": 0.9583,
-      "k": 46,
-      "n": 48,
+      "value": 0.9524,
+      "k": 60,
+      "n": 63,
       "ci95": [
-        0.86,
-        0.988
+        0.869,
+        0.984
       ]
     },
     "NOT_FOUND": {
       "value": 1.0,
-      "k": 7,
-      "n": 7,
+      "k": 9,
+      "n": 9,
       "ci95": [
-        0.646,
+        0.701,
         1.0
       ]
     },
@@ -68,15 +68,26 @@
       ]
     },
     "SUPPORTED": {
-      "value": 0.9556,
-      "k": 43,
-      "n": 45,
+      "value": 0.9683,
+      "k": 61,
+      "n": 63,
       "ci95": [
-        0.852,
-        0.988
+        0.891,
+        0.991
       ]
     },
     "UNCHECKABLE": {
+      "value": 0.9444,
+      "k": 17,
+      "n": 18,
+      "ci95": [
+        0.742,
+        0.99
+      ]
+    }
+  },
+  "figures": {
+    "findings_precision": {
       "value": 0.9375,
       "k": 15,
       "n": 16,
@@ -84,91 +95,157 @@
         0.717,
         0.989
       ]
+    },
+    "findings_recall": {
+      "value": 1.0,
+      "k": 15,
+      "n": 15,
+      "ci95": [
+        0.796,
+        1.0
+      ]
+    },
+    "false_alarm_rate": {
+      "value": 0.05,
+      "k": 1,
+      "n": 20,
+      "ci95": [
+        0.009,
+        0.236
+      ]
+    },
+    "verdict_accuracy": {
+      "value": 0.973,
+      "k": 36,
+      "n": 37,
+      "ci95": [
+        0.862,
+        0.995
+      ]
+    },
+    "not_checked": 0,
+    "by_verdict": {
+      "CONTRADICTED": {
+        "value": 1.0,
+        "k": 15,
+        "n": 15,
+        "ci95": [
+          0.796,
+          1.0
+        ]
+      },
+      "NOT_FOUND": {
+        "value": 1.0,
+        "k": 2,
+        "n": 2,
+        "ci95": [
+          0.342,
+          1.0
+        ]
+      },
+      "SUPPORTED": {
+        "value": 0.9444,
+        "k": 17,
+        "n": 18,
+        "ci95": [
+          0.742,
+          0.99
+        ]
+      },
+      "UNCHECKABLE": {
+        "value": 1.0,
+        "k": 2,
+        "n": 2,
+        "ci95": [
+          0.342,
+          1.0
+        ]
+      }
     }
   },
   "cost_usd": 0.0,
-  "llm_calls": 188,
-  "seconds": 1392.5,
+  "llm_calls": 80,
+  "seconds": 489.6,
   "runs": [
     {
       "paper": "eficiencia_es",
       "status": "completed",
       "exit": 0,
       "llm_cost_usd": 0.0,
-      "llm_calls": 31,
-      "verified": 31,
-      "reused": 2,
-      "seconds": 280.7
+      "llm_calls": 0,
+      "verified": 0,
+      "reused": 41,
+      "seconds": 0.5
     },
     {
       "paper": "eficiencia_es+planted",
       "status": "completed",
       "exit": 0,
       "llm_cost_usd": 0.0,
-      "llm_calls": 18,
-      "verified": 18,
-      "reused": 15,
-      "seconds": 172.7
+      "llm_calls": 0,
+      "verified": 0,
+      "reused": 42,
+      "seconds": 0.4
     },
     {
       "paper": "gnn_en",
       "status": "completed",
       "exit": 0,
       "llm_cost_usd": 0.0,
-      "llm_calls": 32,
-      "verified": 32,
-      "reused": 2,
-      "seconds": 247.8
+      "llm_calls": 0,
+      "verified": 0,
+      "reused": 44,
+      "seconds": 0.4
     },
     {
       "paper": "gnn_en+planted",
       "status": "completed",
       "exit": 0,
       "llm_cost_usd": 0.0,
-      "llm_calls": 19,
-      "verified": 19,
-      "reused": 15,
-      "seconds": 82.8
+      "llm_calls": 0,
+      "verified": 0,
+      "reused": 44,
+      "seconds": 0.4
     },
     {
       "paper": "rl_en",
       "status": "completed",
       "exit": 0,
       "llm_cost_usd": 0.0,
-      "llm_calls": 29,
-      "verified": 29,
-      "reused": 2,
-      "seconds": 151.7
+      "llm_calls": 0,
+      "verified": 0,
+      "reused": 42,
+      "seconds": 0.6
     },
     {
       "paper": "rl_en+planted",
       "status": "completed",
       "exit": 0,
       "llm_cost_usd": 0.0,
-      "llm_calls": 17,
-      "verified": 17,
-      "reused": 14,
-      "seconds": 106.0
+      "llm_calls": 22,
+      "verified": 22,
+      "reused": 18,
+      "seconds": 114.5
     },
     {
       "paper": "vision_es",
       "status": "completed",
       "exit": 0,
       "llm_cost_usd": 0.0,
-      "llm_calls": 27,
-      "verified": 27,
+      "llm_calls": 36,
+      "verified": 36,
       "reused": 2,
-      "seconds": 258.6
+      "seconds": 220.9
     },
     {
       "paper": "vision_es+planted",
       "status": "completed",
       "exit": 0,
       "llm_cost_usd": 0.0,
-      "llm_calls": 15,
-      "verified": 15,
-      "reused": 14,
-      "seconds": 92.2
+      "llm_calls": 22,
+      "verified": 22,
+      "reused": 16,
+      "seconds": 151.9
     }
   ],
   "rows": [
@@ -229,7 +306,7 @@
         "CONTRADICTED"
       ],
       "flag": true,
-      "pred": "PARTIALLY_SUPPORTED",
+      "pred": "CONTRADICTED",
       "flagged": true,
       "correct": true
     },
@@ -375,9 +452,9 @@
         "CONTRADICTED"
       ],
       "flag": true,
-      "pred": "SUPPORTED",
-      "flagged": false,
-      "correct": false
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
     },
     {
       "paper": "eficiencia_es",
@@ -473,9 +550,9 @@
         "CONTRADICTED"
       ],
       "flag": true,
-      "pred": "CONTRADICTED",
-      "flagged": true,
-      "correct": true
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": false
     },
     {
       "paper": "eficiencia_es",
@@ -486,9 +563,9 @@
         "PARTIALLY_SUPPORTED"
       ],
       "flag": true,
-      "pred": "PARTIALLY_SUPPORTED",
+      "pred": "NOT_FOUND",
       "flagged": true,
-      "correct": true
+      "correct": false
     },
     {
       "paper": "eficiencia_es",
@@ -500,6 +577,80 @@
       ],
       "flag": false,
       "pred": "UNCHECKABLE",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es",
+      "line": 74,
+      "key": "@fig:arq",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es",
+      "line": 75,
+      "key": "@fig:arq",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es",
+      "line": 76,
+      "key": "@fig:perdida",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es",
+      "line": 77,
+      "key": "@fig:perdida",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es",
+      "line": 78,
+      "key": "@fig:perdida",
+      "expect": [
+        "NOT_FOUND",
+        "UNCHECKABLE",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": null,
+      "pred": "NOT_FOUND",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es",
+      "line": 100,
+      "key": "@fig:perdida",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
       "flagged": false,
       "correct": true
     },
@@ -577,7 +728,59 @@
         "PARTIALLY_SUPPORTED"
       ],
       "flag": true,
-      "pred": "PARTIALLY_SUPPORTED",
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es+planted",
+      "line": 74,
+      "key": "@fig:arq",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es+planted",
+      "line": 75,
+      "key": "@fig:arq",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es+planted",
+      "line": 76,
+      "key": "@fig:perdida",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es+planted",
+      "line": 77,
+      "key": "@fig:perdida",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
       "flagged": true,
       "correct": true
     },
@@ -915,6 +1118,92 @@
       "correct": true
     },
     {
+      "paper": "gnn_en",
+      "line": 76,
+      "key": "@fig:bars",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en",
+      "line": 77,
+      "key": "@fig:arch",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en",
+      "line": 78,
+      "key": "@fig:depth",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en",
+      "line": 79,
+      "key": "@fig:depth",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en",
+      "line": 80,
+      "key": "@fig:depth",
+      "expect": [
+        "NOT_FOUND",
+        "UNCHECKABLE",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": null,
+      "pred": "NOT_FOUND",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en",
+      "line": 89,
+      "key": "@fig:bars",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en",
+      "line": 104,
+      "key": "@fig:arch",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
       "paper": "gnn_en+planted",
       "line": 11,
       "key": "@self",
@@ -962,7 +1251,7 @@
         "PARTIALLY_SUPPORTED"
       ],
       "flag": true,
-      "pred": "CONTRADICTED",
+      "pred": "PARTIALLY_SUPPORTED",
       "flagged": true,
       "correct": true
     },
@@ -983,6 +1272,58 @@
       "paper": "gnn_en+planted",
       "line": 32,
       "key": "gasteiger2019predict",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en+planted",
+      "line": 76,
+      "key": "@fig:bars",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en+planted",
+      "line": 77,
+      "key": "@fig:arch",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en+planted",
+      "line": 78,
+      "key": "@fig:depth",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en+planted",
+      "line": 79,
+      "key": "@fig:depth",
       "expect": [
         "CONTRADICTED",
         "PARTIALLY_SUPPORTED"
@@ -1299,6 +1640,79 @@
       "correct": true
     },
     {
+      "paper": "rl_en",
+      "line": 68,
+      "key": "@fig:curves",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "rl_en",
+      "line": 69,
+      "key": "@fig:curves",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "rl_en",
+      "line": 70,
+      "key": "@fig:curves",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "rl_en",
+      "line": 72,
+      "key": "@fig:curves",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "rl_en",
+      "line": 74,
+      "key": "@fig:auto-1f8085a3d8",
+      "expect": [
+        "UNCHECKABLE"
+      ],
+      "flag": false,
+      "pred": "UNCHECKABLE",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "rl_en",
+      "line": 81,
+      "key": "@fig:auto-1f8085a3d8",
+      "expect": [
+        "UNCHECKABLE"
+      ],
+      "flag": false,
+      "pred": "UNCHECKABLE",
+      "flagged": false,
+      "correct": true
+    },
+    {
       "paper": "rl_en+planted",
       "line": 8,
       "key": "@self",
@@ -1320,7 +1734,7 @@
         "PARTIALLY_SUPPORTED"
       ],
       "flag": true,
-      "pred": "CONTRADICTED",
+      "pred": "PARTIALLY_SUPPORTED",
       "flagged": true,
       "correct": true
     },
@@ -1377,6 +1791,32 @@
       "correct": true
     },
     {
+      "paper": "rl_en+planted",
+      "line": 68,
+      "key": "@fig:curves",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "rl_en+planted",
+      "line": 69,
+      "key": "@fig:curves",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
       "paper": "vision_es",
       "line": 8,
       "key": "@self",
@@ -1420,9 +1860,9 @@
         "SUPPORTED"
       ],
       "flag": false,
-      "pred": "UNCHECKABLE",
+      "pred": "SUPPORTED",
       "flagged": false,
-      "correct": false
+      "correct": true
     },
     {
       "paper": "vision_es",
@@ -1445,9 +1885,9 @@
         "CONTRADICTED"
       ],
       "flag": true,
-      "pred": "SUPPORTED",
-      "flagged": false,
-      "correct": false
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
     },
     {
       "paper": "vision_es",
@@ -1542,9 +1982,9 @@
         "CONTRADICTED"
       ],
       "flag": true,
-      "pred": "CONTRADICTED",
+      "pred": "PARTIALLY_SUPPORTED",
       "flagged": true,
-      "correct": true
+      "correct": false
     },
     {
       "paper": "vision_es",
@@ -1683,6 +2123,67 @@
       "correct": true
     },
     {
+      "paper": "vision_es",
+      "line": 66,
+      "key": "@fig:epocas",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "vision_es",
+      "line": 67,
+      "key": "@fig:epocas",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": false
+    },
+    {
+      "paper": "vision_es",
+      "line": 68,
+      "key": "@fig:epocas",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "vision_es",
+      "line": 69,
+      "key": "@fig:epocas",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "vision_es",
+      "line": 71,
+      "key": "@fig:epocas",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
       "paper": "vision_es+planted",
       "line": 8,
       "key": "@self",
@@ -1730,7 +2231,7 @@
         "PARTIALLY_SUPPORTED"
       ],
       "flag": true,
-      "pred": "PARTIALLY_SUPPORTED",
+      "pred": "CONTRADICTED",
       "flagged": true,
       "correct": true
     },
@@ -1756,7 +2257,46 @@
         "PARTIALLY_SUPPORTED"
       ],
       "flag": true,
-      "pred": "PARTIALLY_SUPPORTED",
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "vision_es+planted",
+      "line": 66,
+      "key": "@fig:epocas",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "vision_es+planted",
+      "line": 67,
+      "key": "@fig:epocas",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "vision_es+planted",
+      "line": 68,
+      "key": "@fig:epocas",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
       "flagged": true,
       "correct": true
     }

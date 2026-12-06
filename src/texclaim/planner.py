@@ -19,6 +19,7 @@ from texclaim.verifier.evidence import (
 from texclaim.versions import PROMPT_MAJOR
 
 DETERMINISTIC = {
+    "FIGURE_NOT_RENDERED",
     "MISSING_BIB_ENTRY",
     "MALFORMED_BIB_ENTRY",
     "NO_SOURCE",
@@ -101,6 +102,10 @@ def load_units(
                          key_text(r["text_norm"]))
         for r in conn.execute("SELECT claim_key, section_path, role, text_norm FROM claims")
     }  # fmt: skip
+    from texclaim.figures import is_figure_key
+    from texclaim.figures.service import figure_rows
+
+    fig_rows = {r["fig_key"]: r for r in figure_rows(conn)}
     layouts: dict[str, selfkeys.SelfLayout | None] = {}
     premises: dict[str, list[str]] | None = None
     rows = conn.execute(
@@ -130,6 +135,9 @@ def load_units(
         )
         if sha is None:
             strategy = "none"
+        figure = is_figure_key(r["bib_key"])
+        if figure and status == "FULL_TEXT":
+            strategy = "full"  # one short page: the caption and the figure's data
         kind = kinds.get(r["claim_key"])
         common = dict(
             claim_hash=r["claim_hash"], bib_key=r["bib_key"], prenote=r["prenote"],
@@ -158,8 +166,10 @@ def load_units(
                 )  # fmt: skip
                 legacy = unit_key(**common, source=sha, strategy=strategy)
                 strategy = choice.strategy
-        key = unit_key(**common, source=choice.source if choice else (sha or status),
-                       strategy=strategy, kind=kind)  # fmt: skip
+        source = choice.source if choice else (sha or status)
+        if figure and r["bib_key"] in fig_rows:  # the image, as well as the caption and data
+            source = f"{source}:{fig_rows[r['bib_key']]['render_key']}"
+        key = unit_key(**common, source=source, strategy=strategy, kind=kind)
         updates.append((key, r["citation_pk"]))
         if key in units:
             if r["claim_key"] and r["claim_key"] not in units[key].claim_keys:
@@ -173,16 +183,19 @@ def load_units(
             postnote=r["postnote"], group_keys=json.loads(r["group_keys"]),
             attributed_span=r["attributed_span"],
             other_keys=[
-                k for k in dict.fromkeys(keys_by_claim[r["claim_pk"]]) if k != r["bib_key"]
+                k for k in dict.fromkeys(keys_by_claim[r["claim_pk"]])
+                if k != r["bib_key"] and not is_figure_key(k)
             ],
             source_status=status, text_sha256=sha, source_language=r["source_language"],
             source_provider=r["source_provider"], source_version=r["source_version"],
             strategy=strategy, order=len(units), claim_scope=scope,
-            prev_norm=r["prev_norm"], para_norm=r["para_norm"], origin=r["origin"],
+            prev_norm=r["prev_norm"], para_norm=r["para_norm"],
+            origin="figure" if figure else r["origin"],
             role=r["role"], claim_keys=[r["claim_key"]] if r["claim_key"] else [],
             claim_kind=kind, self_pages=choice.pages if choice else None,
             self_paras=choice.paras if choice else None,
             self_chunks=choice.chunks if choice else None, legacy_key=legacy,
+            source_note=fig_rows[r["bib_key"]]["reason"] if r["bib_key"] in fig_rows else "",
         )  # fmt: skip
     if write_keys:
         conn.executemany("UPDATE citations SET unit_key=? WHERE citation_pk=?", updates)

@@ -89,9 +89,17 @@ class CascadeSettings(BaseModel):
     recheck: Literal["ask", "auto", "never"] = "ask"
 
 
+class FigureSettings(BaseModel):
+    """Claims about figures, checked against the figure with a vision model (PLAN_V4 §15.2)."""
+
+    enabled: bool = True
+
+
 class Settings(BaseModel):
     main: str | None = None
     model: str | None = None
+    # the model that reads figures; None = the main model when it can read images; "none" = off
+    vision_model: str | None = None
     report_language: Literal["auto", "en", "es"] = "auto"
     # How much text one citation is checked against: auto lets the model decide from context
     claim_scope: Literal["auto", "sentence", "two", "paragraph"] = "auto"
@@ -106,6 +114,7 @@ class Settings(BaseModel):
     internal: InternalSettings = Field(default_factory=InternalSettings)
     dependencies: DependencySettings = Field(default_factory=DependencySettings)
     cascade: CascadeSettings = Field(default_factory=CascadeSettings)
+    figures: FigureSettings = Field(default_factory=FigureSettings)
 
     def public_dict(self) -> dict[str, Any]:
         """Effective settings, safe to store (contains no secrets by construction)."""
@@ -115,6 +124,7 @@ class Settings(BaseModel):
 # environment variable -> dotted setting path
 ENV_SETTINGS = {
     "TEXCLAIM_MODEL": "model",
+    "TEXCLAIM_VISION_MODEL": "vision_model",
     "TEXCLAIM_CONTACT_EMAIL": "contact_email",
     "TEXCLAIM_REPORT_LANGUAGE": "report_language",
     "TEXCLAIM_CLAIM_SCOPE": "claim_scope",

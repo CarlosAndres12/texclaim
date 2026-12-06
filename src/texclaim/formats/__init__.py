@@ -95,6 +95,8 @@ class Prepared:
     original_file: SourceFile | None = None
     unit_label: str = "line"  # line | paragraph
     numeric_refs: bool = False  # citations came from a numbered/author-year reference list
+    md_text: str | None = None  # the Markdown read (Word: converted), for the figure inventory
+    md_base: str | None = None  # folder its image paths are relative to
 
 
 def _candidates(paper: Path, exts: set[str]) -> list[Path]:
@@ -182,9 +184,11 @@ def _run(args: list[str], stdin: str | None = None, cwd: Path | None = None) -> 
 _FRONT = re.compile(r"\A---\s*\n.*?\n(?:---|\.\.\.)\s*\n", re.S)
 
 
-def docx_to_markdown(path: Path) -> str:
+def docx_to_markdown(path: Path, media: Path | None = None) -> str:
+    """Word to Markdown; with `media`, its images are written there (figure checks)."""
+    extra = [f"--extract-media={media}"] if media else []
     md = _run([str(path), "-f", "docx+citations", "-t", "markdown", "-s", "--wrap=none",
-               "--track-changes=accept"])  # fmt: skip
+               "--track-changes=accept", *extra])  # fmt: skip
     # Literal citations typed in Word come back escaped: \[@key\], \@key
     return re.sub(r"\\([\[\]@])", r"\1", md)
 
@@ -220,7 +224,7 @@ def prepare(paper: Path, main: str | None) -> Prepared:
     raw = doc.read_bytes()
     rel = os.path.relpath(doc, paper)
     if kind == "docx":
-        md = docx_to_markdown(doc)
+        md = docx_to_markdown(doc, shadow)
         label = "paragraph"
     else:
         md = raw.decode("utf-8-sig", errors="replace")
@@ -271,6 +275,8 @@ def prepare(paper: Path, main: str | None) -> Prepared:
         original_file=SourceFile(rel, kind, hashlib.sha256(raw).hexdigest(), len(raw)),
         unit_label=label,
         numeric_refs=converted is not None,
+        md_text=md,
+        md_base=str(doc.parent),
     )
 
 

@@ -73,12 +73,23 @@ los informes se escriben junto a su manuscrito.
 | Costo máximo | La ejecución se detiene antes de superarlo |
 | Sin conexión | Usa solo los PDF que usted dio y la caché |
 | Nuevas verificaciones tras sus veredictos | Cuando su veredicto o un vínculo cambia aquello en lo que se apoya una afirmación: *Preguntar* (un botón ofrece verificarla de nuevo, con su costo), *Volver a verificar enseguida* o *Nunca* |
+| Verificar afirmaciones sobre figuras | Las oraciones que citan una figura, y los pies de figura, se contrastan con la imagen de la figura (activado por omisión) |
+| Modelo que lee las figuras | Vacío: el modelo principal cuando lee imágenes (`cli:claude`, `cli:codex`, `cli:pi`, la mayoría de los modelos por API); `none`: desactivado |
 | Volver a verificar cuando cambien los archivos | Solo carpetas locales: verifica de nuevo 5 segundos después de que usted (o un agente) guarde un archivo; al modelo solo van las afirmaciones cambiadas y las que se apoyan en ellas; se detiene al llegar al costo máximo |
 | **Avanzado** | Evidencia (texto completo o pasajes), límites de tokens, verificaciones en paralelo, qué fuentes probar y en qué orden, límites de OpenAlex/arXiv, carpetas de PDF, macros de cita adicionales, cómo se eligen las afirmaciones sin cita, cómo se buscan los vínculos de dependencia |
 
 Los cambios se guardan automáticamente.
 
 ## 5. Ejecutar y revisar
+
+**Figuras.** Una oración como «La exactitud crece con la profundidad (Figura 2)» y cada pie de
+figura se contrastan con la figura misma: texclaim genera la imagen de la figura (TikZ y pgfplots
+con su preámbulo y sin *shell escape*, PDF, EPS, SVG, PNG/JPG, Graphviz; Mermaid solo si `mmdc`
+está instalado) y la envía al modelo que lee las figuras. El hallazgo muestra la miniatura; el
+filtro *Figuras* lista solo estas verificaciones. *No se puede saber* con «No se pudo generar la
+figura» indica el motivo (una herramienta que falta o un error de LaTeX); «Ningún modelo lee
+imágenes» significa que debe elegir un *Modelo que lee las figuras* en Configuración. Cada imagen
+cuesta unos 1-2k tokens de entrada.
 
 Pulse **Verificar ahora**. La pestaña *Ejecutar* muestra cada paso y cada veredicto en cuanto
 llega. Luego:

@@ -68,6 +68,33 @@ class ExtractResult:
     nocite_keys: list[tuple[str, str, int]] = field(default_factory=list)
 
 
+_PICTURE = re.compile(r"\\begin\{(tikzpicture|pgfpicture|picture|axis)\}")
+_GRAPHIC = re.compile(r"\\(?:includegraphics|includesvg|includestandalone)\*?(?![A-Za-z])")
+
+
+def picture_spans(mask: str, a: int, b: int) -> list[tuple[int, int]]:
+    """Pictures in mask[a:b] (TikZ/pgfplots code, \\includegraphics): never statements, they
+    are checked as figures (texclaim.figures)."""
+    out: list[tuple[int, int]] = []
+    pos = a
+    while (m := _PICTURE.search(mask, pos, b)) is not None:
+        end = mask.find(f"\\end{{{m.group(1)}}}", m.end(), b)
+        if end < 0:
+            break
+        out.append((m.start(), end + len(m.group(1)) + 6))
+        pos = out[-1][1]
+    for m in _GRAPHIC.finditer(mask, a, b):
+        if any(s <= m.start() < e for s, e in out):
+            continue
+        j = skip_space(mask, m.end())
+        if j < b and mask[j] == "[":
+            e = match_group(mask, j, "[")
+            j = skip_space(mask, e) if e else j
+        if j < b and mask[j] == "{" and (e := match_group(mask, j)):
+            out.append((m.start(), e))
+    return out
+
+
 def find_specials(mask: str, a: int, b: int) -> list[Special]:
     """Top-level footnotes, captions, tables and bibliographies in mask[a:b]."""
     out: list[Special] = []
@@ -354,7 +381,7 @@ class _Extractor:
         mask = self.mask
         specials = find_specials(mask, a, b)
         defs = [(s, e) for s, e in self.defs if a <= s < b]
-        holes = [(sp.start, sp.end) for sp in specials] + defs
+        holes = [(sp.start, sp.end) for sp in specials] + defs + picture_spans(mask, a, b)
         own = [
             c
             for c in self.cites
