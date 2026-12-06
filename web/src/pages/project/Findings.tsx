@@ -1,10 +1,10 @@
 import * as React from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ChevronLeft, ChevronRight, Copy, ExternalLink, FileSearch, MapPin, Search, SearchX, Sparkles } from "lucide-react";
-import { api, urls, type Project, type Quote, type Unit, type Verdict } from "@/lib/api";
+import { api, urls, type Project, type Quote, type Report, type ReviewStatus, type Unit, type Verdict } from "@/lib/api";
 import { cleanClaim, cleanQuote, cn, displayKey, VERDICT_COLOR, VERDICTS } from "@/lib/utils";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -42,6 +42,57 @@ function QuoteCard({ q, active, onShow, canShow, self = false }: { q: Quote; act
         {canShow && <Button variant="link" size="sm" className="h-auto p-0 text-xs" onClick={onShow}><MapPin className="size-3" />{t("findings.showInPdf")}</Button>}
       </figcaption>
     </figure>
+  );
+}
+
+const STATUSES: ReviewStatus[] = ["open", "accepted", "dismissed", "fixed"];
+
+function ReviewBox({ u, project }: { u: Unit; project: Project }) {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const status = u.review?.status ?? "open";
+  const [note, setNote] = React.useState(u.review?.note ?? "");
+  React.useEffect(() => setNote(u.review?.note ?? ""), [u.unit_key, u.review?.note]);
+  const m = useMutation({
+    mutationFn: (v: { status: ReviewStatus; note: string }) => api.review(project.id, u.id, v.status, v.note),
+    onSuccess: (r) => {
+      // update the cached report in place so the list does not jump while reviewing
+      qc.setQueryData<Report>(["report", project.id], (old) => old && {
+        ...old,
+        units: old.units.map((x) => x.id === u.id ? { ...x, review: r.review, suppressed: r.review?.status === "dismissed" || x.suppression_source === "pragma" } : x),
+      });
+      qc.invalidateQueries({ queryKey: ["project", project.id] });
+      toast.success(t("findings.review.saved"));
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const [editing, setEditing] = React.useState(false);
+  React.useEffect(() => setEditing(false), [u.unit_key]);
+  const showNote = editing || !!u.review?.note;
+  return (
+    <section className="space-y-2" data-testid="review-box" data-status={status}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <span className="text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">{t("findings.review.title")}</span>
+        <div className="inline-flex rounded-md border bg-well p-0.5" role="radiogroup" aria-label={t("findings.review.title")} title={t("findings.review.hint")}>
+          {STATUSES.map((s) => (
+            <button key={s} role="radio" aria-checked={status === s} data-testid={`review-${s}`} disabled={m.isPending}
+              onClick={() => s !== status && m.mutate({ status: s, note })}
+              className={cn("rounded-[4px] px-2.5 py-0.5 text-[13px] transition-colors cursor-pointer", status === s ? "bg-card font-medium text-foreground shadow-[inset_0_0_0_1px_var(--input)]" : "text-muted-foreground hover:text-foreground")}>
+              {t(`findings.review.${s}`)}
+            </button>
+          ))}
+        </div>
+        {!showNote && <Button variant="link" size="sm" className="h-auto p-0 text-xs" onClick={() => setEditing(true)} data-testid="review-add-note">{t("findings.review.addNote")}</Button>}
+      </div>
+      {showNote && (
+        <div className="flex items-start gap-2">
+          <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={2000} aria-label={t("findings.review.note")}
+            placeholder={t("findings.review.note")} data-testid="review-note" autoFocus={editing && !u.review?.note}
+            className="min-h-[44px] flex-1 resize-y rounded-md border border-input bg-well px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/40" />
+          <Button variant="outline" size="sm" disabled={m.isPending || note === (u.review?.note ?? "")} onClick={() => m.mutate({ status, note })}>{t("findings.review.save")}</Button>
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -84,6 +135,7 @@ function Detail({ u, project, fileKind, index, total, onPrev, onNext }: {
               <span>{t("findings.key")}: <span className="font-mono">{displayKey(u.bib_key, t("findings.selfSource"))}</span></span>
             </p>
           </div>
+          <ReviewBox u={u} project={project} />
           {u.what_is_wrong && (
             <div className="space-y-1" data-testid="what-is-wrong">
               <h4 className="text-[11px] font-semibold tracking-[0.06em] uppercase" style={{ color: VERDICT_COLOR[u.verdict] }}>{t("findings.whatIsWrong")}</h4>
@@ -147,6 +199,7 @@ export default function FindingsTab({ project }: { project: Project }) {
   const [verdicts, setVerdicts] = React.useState<Set<Verdict>>(new Set());
   const [origin, setOrigin] = React.useState<Origin>((params.get("origin") as Origin) || "all");
   const [flaggedOnly, setFlaggedOnly] = React.useState(params.get("all") !== "1");
+  const [showDismissed, setShowDismissed] = React.useState(false);
 
   const kinds = React.useMemo(() => Object.fromEntries((sources ?? []).map((s) => [s.bib_key, s.file_kind])), [sources]);
   const flaggedIds = React.useMemo(() => new Set((report?.findings ?? []).filter((f) => f.kind === "unit").map((f) => f.id)), [report]);
@@ -156,16 +209,21 @@ export default function FindingsTab({ project }: { project: Project }) {
     const q = query.trim().toLowerCase();
     const order = (v: Verdict) => VERDICTS.indexOf(v);
     return report.units
-      .filter((u) => !u.suppressed)
+      .filter((u) => !u.suppressed || (showDismissed && u.review?.status === "dismissed"))
       .filter((u) => !flaggedOnly || flaggedIds.has(u.id))
       .filter((u) => !verdicts.size || verdicts.has(u.verdict))
       .filter((u) => origin === "all" || (origin === "cited" ? u.claim_origin !== "internal" : origin === "internal" ? u.claim_origin === "internal" && !u.role : u.claim_origin === "internal" && !!u.role))
       .filter((u) => !q || `${u.claim_text} ${u.bib_key} ${u.file} ${u.section ?? ""}`.toLowerCase().includes(q))
       .sort((a, b) => order(a.verdict) - order(b.verdict) || a.file.localeCompare(b.file) || a.line - b.line);
-  }, [report, query, verdicts, origin, flaggedOnly, flaggedIds]);
+  }, [report, query, verdicts, origin, flaggedOnly, flaggedIds, showDismissed]);
+  const isNew = React.useMemo(() => new Set(report?.changes?.new ?? []), [report]);
 
   const selectedId = params.get("f");
-  const idx = Math.max(0, list.findIndex((u) => u.id === selectedId));
+  // a finding that leaves the list (dismissed) hands the selection to the one after it
+  const lastIdx = React.useRef(0);
+  const found = list.findIndex((u) => u.id === selectedId);
+  const idx = found >= 0 ? found : Math.min(lastIdx.current, Math.max(0, list.length - 1));
+  lastIdx.current = idx;
   const selected = list[idx];
   const select = (id: string) => setParams((p) => { p.set("f", id); return p; }, { replace: true });
 
@@ -210,8 +268,11 @@ export default function FindingsTab({ project }: { project: Project }) {
               </button>
             ))}
           </div>
-          <div className="flex items-center justify-between">
-            <Label className="text-xs font-normal text-muted-foreground"><Switch checked={flaggedOnly} onCheckedChange={setFlaggedOnly} data-testid="flagged-only" />{t("findings.flagged")}</Label>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <Label className="text-xs font-normal text-muted-foreground"><Switch checked={flaggedOnly} onCheckedChange={setFlaggedOnly} data-testid="flagged-only" />{t("findings.flagged")}</Label>
+              <Label className="text-xs font-normal text-muted-foreground"><Switch checked={showDismissed} onCheckedChange={setShowDismissed} data-testid="show-dismissed" />{t("findings.showDismissed")}</Label>
+            </div>
             <span className="text-xs text-muted-foreground tabular-nums">{t("findings.count", { count: list.length })}</span>
           </div>
         </div>
@@ -226,6 +287,8 @@ export default function FindingsTab({ project }: { project: Project }) {
                   <VerdictMark verdict={u.verdict} className="size-4 text-[11px]" />
                   <span className="text-xs font-semibold" style={{ color: VERDICT_COLOR[u.verdict] }}>{t(`verdict.${u.verdict}`)}</span>
                   {u.claim_origin === "internal" && <Sparkles className="size-3 text-muted-foreground" aria-label={t("findings.internal")} />}
+                  {isNew.has(u.id) && <span className="text-[11px] font-medium text-pencil" title={t("findings.review.isNew")}>●</span>}
+                  {u.review && u.review.status !== "open" && <span className="rounded-sm bg-well px-1.5 text-[11px] text-ink-2" data-testid="review-chip">{t(`findings.review.${u.review.status}`)}</span>}
                   <span className="ml-auto truncate font-mono text-[11px] text-muted-foreground">{displayKey(u.bib_key, t("findings.selfSource"))}</span>
                 </div>
                 <p className="mt-1.5 line-clamp-2 font-serif text-[15px] leading-snug">{cleanClaim(u.claim_text)}</p>

@@ -12,6 +12,10 @@ LABELS: dict[str, dict] = {
         "concl": "Abstract and conclusions consistency",
         "internal": "Internal consistency (uncited statements)",
         "uncheckable": "Uncheckable checks", "integrity": "Bibliography integrity",
+        "since": "Since the last check", "resolved": "resolved", "new": "new",
+        "still_open": "still open", "review": "Review",
+        "review_status": {"open": "open", "accepted": "accepted", "dismissed": "dismissed",
+                          "fixed": "fixed"},
         "corrections": "Suggested corrections for {keys} are in `{file}`; "
         "your .bib file was not changed.",
         "manifest": "Sources", "suppressed": "Suppressed findings", "nothing": "None.",
@@ -40,6 +44,10 @@ LABELS: dict[str, dict] = {
         "internal": "Coherencia interna (afirmaciones sin cita)",
         "uncheckable": "Verificaciones no concluyentes",
         "integrity": "Integridad de la bibliografía", "manifest": "Fuentes",
+        "since": "Desde la verificación anterior", "resolved": "resueltos", "new": "nuevos",
+        "still_open": "siguen abiertos", "review": "Revisión",
+        "review_status": {"open": "abierto", "accepted": "aceptado", "dismissed": "descartado",
+                          "fixed": "corregido"},
         "corrections": "Las correcciones sugeridas para {keys} están en "
         "`{file}`; su archivo .bib no se modificó.",
         "suppressed": "Hallazgos suprimidos", "nothing": "Ninguna.",
@@ -215,6 +223,10 @@ def _finding(f: dict, L: dict) -> str:
         out += ["", _quote(q, key, None if f["bib_key"] == "@self" else f["source_version"], L)]
     if f["suggested_fix"]:
         out += ["", f"**{L['fix']}:** {f['suggested_fix']}"]
+    rv = f.get("review")
+    if rv:
+        st = L["review_status"].get(rv["status"], rv["status"])
+        out += ["", f"**{L['review']}:** {st}" + (f" — {rv['note']}" if rv.get("note") else "")]
     scope = L["scopes"].get(f["evidence_scope"], f["evidence_scope"])
     conf = L["conf"].get(f["confidence"] or "", f["confidence"] or "-")
     out += ["", f"*{L['confidence']}: {conf} · {L['scope']}: {scope} · {L['model']}: {f['model']}*"]
@@ -241,6 +253,12 @@ def render_markdown(rep: dict, lang: str | None = None) -> str:
         f"{L['abstract_only']} · {cov['none']} {L['nosrc']}",
     ]
     lines += [f"- {L['note']}: {_note(n, es)}" for n in run["notes"]]
+    ch = rep.get("changes")
+    if ch:
+        lines.append(
+            f"- {L['since']}: {len(ch['resolved'])} {L['resolved']} · {len(ch['new'])} {L['new']}"
+            f" · {len(ch['persisting'])} {L['still_open']}"
+        )
     shown = [f for f in rep["findings"] if not f["suppressed"]]
     cited = [f for f in shown if f.get("claim_origin") != "internal"]
     concl = [f for f in shown if f.get("claim_origin") == "internal" and f.get("role")]

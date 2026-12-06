@@ -76,7 +76,13 @@ def create_app(store: ProjectStore | None = None) -> FastAPI:
         f = p.path / "texclaim_report.json"
         if not f.exists():
             return None
-        return json.loads(f.read_text(encoding="utf-8"))
+        from texclaim.reporting import review
+        from texclaim.reporting.annotate import compiled_pdf
+
+        r = review.apply(json.loads(f.read_text(encoding="utf-8")), p.path)
+        pdf = compiled_pdf(p.path, r)
+        r["compiled_pdf"] = pdf.name if pdf else None
+        return r
 
     # ---- health ---------------------------------------------------------------------------
     @app.get("/api/health")
@@ -350,6 +356,46 @@ def create_app(store: ProjectStore | None = None) -> FastAPI:
         if r is None:
             raise HTTPException(404, "no report yet; run a check first")
         return r
+
+    @app.get("/api/projects/{pid}/annotated.pdf")
+    def download_annotated(pid: str) -> Response:
+        """A copy of the compiled manuscript PDF with a margin note at each open finding."""
+        import tempfile
+
+        from texclaim.reporting.annotate import annotate_pdf, compiled_pdf
+
+        p = project(pid)
+        r = report(p)
+        pdf = compiled_pdf(p.path, r) if r else None
+        if pdf is None:
+            raise HTTPException(404, "no compiled PDF of the manuscript in the project")
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "annotated.pdf"
+            annotate_pdf(pdf, r, out, (r.get("run") or {}).get("report_language") or "en")
+            data = out.read_bytes()
+        name = f"{pdf.stem}_texclaim.pdf"
+        disposition = f'attachment; filename="{name}"'
+        return Response(
+            data, media_type="application/pdf", headers={"Content-Disposition": disposition}
+        )
+
+    @app.put("/api/projects/{pid}/review/{finding_id}")
+    def put_review(pid: str, finding_id: str, body: Annotated[dict, Body()]) -> dict:
+        """Mark a finding open, accepted, dismissed or fixed, with an optional note. Kept across
+        re-runs while the claim is unchanged; dismissing also suppresses the finding."""
+        from texclaim.reporting import review
+
+        p = project(pid)
+        u = next((u for u in (report(p) or {}).get("units", []) if u["id"] == finding_id), None)
+        if u is None or not u.get("claim_hash"):
+            raise HTTPException(404, "unknown finding (run a check first)")
+        note = str(body.get("note") or "")[:2000]
+        try:
+            rec = review.set_status(p.path, u["claim_hash"], u["bib_key"],
+                                    str(body.get("status", "open")), note)  # fmt: skip
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from e
+        return {"id": finding_id, "review": rec}
 
     @app.get("/api/projects/{pid}/corrections.bib")
     def download_corrections(pid: str) -> Response:

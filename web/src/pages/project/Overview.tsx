@@ -121,6 +121,26 @@ export default function OverviewTab({ project }: { project: Project }) {
             ))}
             <span className="text-muted-foreground">{t("overview.checkedOn", { date: formatDate(report.run.finished_at, i18n.language) })}</span>
           </p>
+          {report.changes && (report.changes.resolved.length + report.changes.new.length > 0) && (
+            <details className="mt-3 text-sm text-ink-2" data-testid="changes">
+              <summary className="cursor-pointer">
+                {t("overview.since", { resolved: report.changes.resolved.length, added: report.changes.new.length, open: report.changes.persisting.length })}
+              </summary>
+              {report.changes.resolved.length > 0 && (
+                <ul className="mt-2 space-y-1.5 border-l-2 border-supported/60 pl-3">
+                  {report.changes.resolved.map((r, i) => (
+                    <li key={i} className="text-[13px]">
+                      <span className="font-serif">{cleanClaim(r.claim_text).slice(0, 140)}</span>{" "}
+                      <span className="text-xs text-muted-foreground">
+                        {r.how === "rewritten" ? t("overview.resolvedRewritten") : t("overview.resolvedVerdict", { verdict: t(`verdict.${r.verdict_now}`) })}
+                        {" · "}<span className="font-mono">{r.file}:{r.line}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </details>
+          )}
         </div>
         <dl className="grid grid-cols-1 divide-y border-y sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:py-3 lg:min-w-[480px]">
           {ledger.map((l) => (
@@ -191,6 +211,9 @@ export default function OverviewTab({ project }: { project: Project }) {
                   <a href={urls.report(project.id, d.fmt)} download data-testid={`download-${d.fmt}`} className="flex items-center gap-2.5 rounded-md py-1.5 text-ink-2 hover:text-foreground [&_svg]:size-4 [&_svg]:text-muted-foreground">{d.icon}{d.label}</a>
                 </li>
               ))}
+              {report.compiled_pdf && (
+                <li><a href={urls.annotated(project.id)} download data-testid="download-annotated" title={t("overview.annotatedHint", { file: report.compiled_pdf })} className="flex items-center gap-2.5 rounded-md py-1.5 text-ink-2 hover:text-foreground [&_svg]:size-4 [&_svg]:text-muted-foreground"><FileText />{t("overview.annotatedPdf")}</a></li>
+              )}
               <li><a href={urls.sourcesZip(project.id)} download className="flex items-center gap-2.5 rounded-md py-1.5 text-ink-2 hover:text-foreground [&_svg]:size-4 [&_svg]:text-muted-foreground"><FileArchive />{t("overview.sourcesZip")}</a></li>
             </ul>
           </section>

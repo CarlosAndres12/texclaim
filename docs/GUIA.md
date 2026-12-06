@@ -79,6 +79,10 @@ llega. Luego:
   descargas (informes HTML, Word, Markdown, JSON; todas las fuentes en `.zip`).
 - **Hallazgos**: filtre y busque. Cada hallazgo muestra qué está mal, qué dice la fuente, una
   corrección sugerida y el PDF citado abierto en la página de la cita, con la cita resaltada.
+  **Su revisión** marca un hallazgo como abierto, aceptado, descartado o corregido, con una nota;
+  se conserva entre verificaciones mientras la oración no cambie. Los descartados salen del
+  informe (*Mostrar descartadas* los vuelve a mostrar). Un punto rojo marca los hallazgos nuevos
+  desde la verificación anterior.
 - **Documento**: su manuscrito coloreado por veredicto.
 - **Fuentes**: el estado de cada obra citada. Vea o descargue su PDF, o suba uno que falte.
   **Revisión de la bibliografía**, arriba, compara cada entrada `.bib` con OpenAlex, sin modelo:

@@ -9,6 +9,7 @@ from pathlib import Path
 
 import texclaim
 from texclaim.config import Settings
+from texclaim.reporting import review as rv
 from texclaim.reporting import suppressions as sup
 from texclaim.sources.global_cache import GlobalCache
 from texclaim.verifier.validate import claim_outcome
@@ -84,6 +85,7 @@ def build_report(
         else conn.execute("SELECT * FROM runs ORDER BY run_id DESC LIMIT 1").fetchone()
     )
     items = sup.load(paper)
+    reviews = rv.load(paper)
     rows = conn.execute(
         "SELECT c.unit_key, c.bib_key, c.cite_command, c.prenote, c.postnote, c.group_keys,"
         " cl.claim_pk, cl.claim_hash, cl.file_path, cl.line_start, cl.line_end, cl.char_start,"
@@ -124,9 +126,11 @@ def build_report(
                 ).fetchone()
                 hint = _clean_hint(h[0]) if h else None
             quotes.append({**q, "section": hint, "link": _link(cache, r, q.get("page"))})
-        reason = sup.file_reason(items, r["claim_hash"], r["bib_key"]) or sup.pragma_reason(
+        file_reason = sup.file_reason(items, r["claim_hash"], r["bib_key"])
+        reason = file_reason or sup.pragma_reason(
             paper, r["file_path"], r["line_start"], r["line_end"], r["bib_key"]
         )
+        source = "file" if file_reason else ("pragma" if reason else None)
         units[r["unit_key"]] = {
             "id": "F-" + r["unit_key"][:8], "unit_key": r["unit_key"],
             "file": r["file_path"], "line": r["line_start"], "line_end": r["line_end"],
@@ -147,6 +151,8 @@ def build_report(
             and r["result_run"] == run["run_id"]
             and r["origin"] == "llm",
             "suppressed": reason is not None, "suppression_reason": reason,
+            "suppression_source": source, "claim_hash": r["claim_hash"],
+            "review": rv.get(reviews, r["claim_hash"], r["bib_key"]),
         }  # fmt: skip
     unit_list = list(units.values())
 

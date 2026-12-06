@@ -347,3 +347,32 @@ def test_corrections_download(client):
     r = client.get(f"/api/projects/{pid}/corrections.bib")
     assert r.status_code == 200 and "attachment" in r.headers["content-disposition"]
     assert "Nothing here was written to your .bib file" in r.text and "@article{he," in r.text
+
+
+def test_review_survives_rerun_and_dismiss_suppresses(client):
+    r = client.post("/api/projects", files={"files": ("p.zip", _zip(), "application/zip")})
+    pid = r.json()["id"]
+    client.put(f"/api/projects/{pid}/settings", json={"model": "demo", "offline": True})
+    client.post(f"/api/projects/{pid}/runs", json={})
+    _wait(client, pid)
+    rep = client.get(f"/api/projects/{pid}/report").json()
+    f = next(f for f in rep["findings"] if f["kind"] == "unit")
+    assert f["review"] is None and rep["changes"] is None  # first check: nothing to compare
+    bad = client.put(f"/api/projects/{pid}/review/{f['id']}", json={"status": "maybe"})
+    assert bad.status_code == 422
+    r = client.put(f"/api/projects/{pid}/review/{f['id']}",
+                   json={"status": "dismissed", "note": "the source says so on p. 4"})  # fmt: skip
+    assert r.json()["review"]["status"] == "dismissed"
+    u = next(u for u in client.get(f"/api/projects/{pid}/report").json()["units"]
+             if u["id"] == f["id"])  # fmt: skip
+    assert u["suppressed"] and u["suppression_reason"] == "the source says so on p. 4"
+    client.post(f"/api/projects/{pid}/runs", json={"force": True})
+    _wait(client, pid)
+    rep = client.get(f"/api/projects/{pid}/report").json()
+    u = next(u for u in rep["units"] if u["id"] == f["id"])
+    assert u["review"]["status"] == "dismissed" and u["suppressed"]
+    assert rep["changes"] is not None and f["id"] not in rep["changes"]["persisting"]
+    client.put(f"/api/projects/{pid}/review/{f['id']}", json={"status": "open"})
+    u = next(u for u in client.get(f"/api/projects/{pid}/report").json()["units"]
+             if u["id"] == f["id"])  # fmt: skip
+    assert u["review"] is None and not u["suppressed"]

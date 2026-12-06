@@ -79,6 +79,9 @@
       "verified_this_run": true,
       "suppressed": false,
       "suppression_reason": null,
+      "suppression_source": null,
+      "claim_hash": "<SHA64>",
+      "review": null,
       "kind": "unit"
     }
   ],
@@ -133,7 +136,10 @@
       ],
       "verified_this_run": true,
       "suppressed": false,
-      "suppression_reason": null
+      "suppression_reason": null,
+      "suppression_source": null,
+      "claim_hash": "<SHA64>",
+      "review": null
     },
     {
       "id": "F-87a40084",
@@ -185,7 +191,10 @@
       ],
       "verified_this_run": true,
       "suppressed": false,
-      "suppression_reason": null
+      "suppression_reason": null,
+      "suppression_source": null,
+      "claim_hash": "<SHA64>",
+      "review": null
     },
     {
       "id": "F-c45cbf83",
@@ -237,7 +246,10 @@
       ],
       "verified_this_run": true,
       "suppressed": false,
-      "suppression_reason": null
+      "suppression_reason": null,
+      "suppression_source": null,
+      "claim_hash": "<SHA64>",
+      "review": null
     },
     {
       "id": "F-f58b8238",
@@ -289,7 +301,10 @@
       ],
       "verified_this_run": true,
       "suppressed": false,
-      "suppression_reason": null
+      "suppression_reason": null,
+      "suppression_source": null,
+      "claim_hash": "<SHA64>",
+      "review": null
     },
     {
       "id": "F-be3de9bc",
@@ -341,7 +356,10 @@
       ],
       "verified_this_run": true,
       "suppressed": false,
-      "suppression_reason": null
+      "suppression_reason": null,
+      "suppression_source": null,
+      "claim_hash": "<SHA64>",
+      "review": null
     },
     {
       "id": "F-bdcf02f9",
@@ -393,7 +411,10 @@
       ],
       "verified_this_run": true,
       "suppressed": false,
-      "suppression_reason": null
+      "suppression_reason": null,
+      "suppression_source": null,
+      "claim_hash": "<SHA64>",
+      "review": null
     },
     {
       "id": "F-4ddbee71",
@@ -445,7 +466,10 @@
       ],
       "verified_this_run": true,
       "suppressed": false,
-      "suppression_reason": null
+      "suppression_reason": null,
+      "suppression_source": null,
+      "claim_hash": "<SHA64>",
+      "review": null
     },
     {
       "id": "F-5ef89859",
@@ -484,7 +508,10 @@
       "quotes": [],
       "verified_this_run": false,
       "suppressed": false,
-      "suppression_reason": null
+      "suppression_reason": null,
+      "suppression_source": null,
+      "claim_hash": "<SHA64>",
+      "review": null
     },
     {
       "id": "F-042fd455",
@@ -536,7 +563,10 @@
       ],
       "verified_this_run": true,
       "suppressed": false,
-      "suppression_reason": null
+      "suppression_reason": null,
+      "suppression_source": null,
+      "claim_hash": "<SHA64>",
+      "review": null
     },
     {
       "id": "F-10af10d3",
@@ -575,7 +605,10 @@
       "quotes": [],
       "verified_this_run": false,
       "suppressed": false,
-      "suppression_reason": null
+      "suppression_reason": null,
+      "suppression_source": null,
+      "claim_hash": "<SHA64>",
+      "review": null
     },
     {
       "id": "F-f1401fbb",
@@ -627,7 +660,10 @@
       ],
       "verified_this_run": true,
       "suppressed": false,
-      "suppression_reason": null
+      "suppression_reason": null,
+      "suppression_source": null,
+      "claim_hash": "<SHA64>",
+      "review": null
     },
     {
       "id": "F-3d5b7934",
@@ -679,7 +715,10 @@
       ],
       "verified_this_run": true,
       "suppressed": false,
-      "suppression_reason": null
+      "suppression_reason": null,
+      "suppression_source": null,
+      "claim_hash": "<SHA64>",
+      "review": null
     },
     {
       "id": "F-548ed510",
@@ -718,7 +757,10 @@
       "quotes": [],
       "verified_this_run": false,
       "suppressed": false,
-      "suppression_reason": null
+      "suppression_reason": null,
+      "suppression_source": null,
+      "claim_hash": "<SHA64>",
+      "review": null
     },
     {
       "id": "F-1ccea3f0",
@@ -757,7 +799,10 @@
       "quotes": [],
       "verified_this_run": false,
       "suppressed": false,
-      "suppression_reason": null
+      "suppression_reason": null,
+      "suppression_source": null,
+      "claim_hash": "<SHA64>",
+      "review": null
     },
     {
       "id": "F-c3822df1",
@@ -809,7 +854,10 @@
       ],
       "verified_this_run": true,
       "suppressed": false,
-      "suppression_reason": null
+      "suppression_reason": null,
+      "suppression_source": null,
+      "claim_hash": "<SHA64>",
+      "review": null
     },
     {
       "id": "F-a263585b",
@@ -861,7 +909,10 @@
       ],
       "verified_this_run": true,
       "suppressed": false,
-      "suppression_reason": null
+      "suppression_reason": null,
+      "suppression_source": null,
+      "claim_hash": "<SHA64>",
+      "review": null
     },
     {
       "id": "F-64eb8a4d",
@@ -913,7 +964,10 @@
       ],
       "verified_this_run": true,
       "suppressed": false,
-      "suppression_reason": null
+      "suppression_reason": null,
+      "suppression_source": null,
+      "claim_hash": "<SHA64>",
+      "review": null
     }
   ],
   "integrity": [
@@ -1144,5 +1198,6 @@
       },
       "bibtex": "% texclaim: values from OpenAlex; check them before replacing your entry\n%   author: Smith, Jane and Doe, John\n@article{smith2020,\n  author  = {Smith, Ann},\n  title   = {A Study of Things},\n  journal = {Journal of Things},\n  year    = {2020},\n  doi     = {10.1000/things.2020.1},\n}"
     }
-  ]
+  ],
+  "changes": null
 }

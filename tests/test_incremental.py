@@ -357,3 +357,28 @@ async def test_first_sigint_sets_stop_flag():
         assert stop.is_set()
     finally:
         undo()
+
+
+def test_since_checks_only_new_or_rewritten_claims(paper, cache_dir, tmp_path):
+    import json
+    import shutil
+
+    from texclaim.reporting.write import write_reports
+
+    first = check(paper, cache_dir, Fake())
+    write_reports(paper, Settings(offline=True), first, cache_dir=cache_dir)
+    old = json.loads((paper / "texclaim_report.json").read_text())
+    pairs = {(u["claim_hash"], u["bib_key"]) for u in old["units"]}
+
+    v2 = tmp_path / "v2"
+    shutil.copytree(paper, v2, ignore=shutil.ignore_patterns(".texclaim", "texclaim_*"))
+    tex = next(v2.glob("*.tex"))
+    src = tex.read_text()
+    unit = next(u for u in old["units"] if u["claim_origin"] == "cited" and u["file"] == tex.name)
+    line = src.splitlines()[unit["line"] - 1]
+    assert "\\cite" in line
+    tex.write_text(src.replace(line, line.replace("\\cite", "indeed \\cite", 1), 1))
+    out = check(v2, cache_dir, Fake(), since=pairs)
+    assert 0 < len(out.queue) < len(old["units"])
+    assert all((u.claim_hash, u.bib_key) not in pairs for u in out.queue)
+    assert any("new or changed" in n for n in out.notices)

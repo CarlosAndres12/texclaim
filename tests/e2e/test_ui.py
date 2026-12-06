@@ -377,3 +377,36 @@ def test_overview_hero_and_project_model_badge(server, page: Page):
     expect(page.get_by_test_id("header-model")).to_have_text("This project: demo")
     page.goto(f"{server}/?lang=en")
     expect(page.get_by_test_id("header-model")).not_to_contain_text("This project")
+
+
+def test_review_a_finding(server, page: Page):
+    import httpx
+
+    pid = _create_latex_project(server)
+    httpx.put(
+        f"{server}/api/projects/{pid}/settings", json={"model": "demo", "offline": True}
+    ).raise_for_status()
+    httpx.post(f"{server}/api/projects/{pid}/runs", json={}).raise_for_status()
+    for _ in range(300):
+        if httpx.get(f"{server}/api/projects/{pid}/runs/current").json().get("state") != "running":
+            break
+        time.sleep(0.2)
+    page.goto(f"{server}/projects/{pid}/findings?lang=en")
+    items = page.get_by_test_id("findings-list").locator("li")
+    expect(items.first).to_be_visible()
+    n = items.count()
+    assert n > 1
+    first = items.first.inner_text()
+    page.get_by_test_id("review-add-note").click()
+    page.get_by_test_id("review-note").fill("checked the table; the source agrees")
+    page.get_by_test_id("review-dismissed").click()
+    expect(items).to_have_count(n - 1)  # dismissed findings leave the list
+    expect(page.get_by_test_id("review-box")).to_have_attribute("data-status", "open")
+    page.get_by_test_id("show-dismissed").click()
+    expect(items).to_have_count(n)
+    expect(page.get_by_test_id("review-chip")).to_have_text("Dismissed")
+    page.reload()  # kept on the server
+    page.get_by_test_id("show-dismissed").click()
+    items.filter(has_text=first.splitlines()[-2]).first.click()
+    expect(page.get_by_test_id("review-box")).to_have_attribute("data-status", "dismissed")
+    expect(page.get_by_test_id("review-note")).to_have_value("checked the table; the source agrees")

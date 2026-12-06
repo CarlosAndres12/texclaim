@@ -157,6 +157,14 @@ def check(
     ] = False,
     only_file: Annotated[list[str] | None, typer.Option("--only-file")] = None,
     only_key: Annotated[list[str] | None, typer.Option("--only-key")] = None,
+    since: Annotated[
+        Path | None,
+        typer.Option(
+            "--since",
+            help="An earlier version's texclaim_report.json (or its folder): check only the "
+            "claims that are new or rewritten since then.",
+        ),
+    ] = None,
     evidence: Annotated[
         str | None, typer.Option("--evidence", help="auto | full | passages")
     ] = None,
@@ -237,7 +245,8 @@ def check(
 
         opts = CheckOptions(
             force=force, recheck=recheck, resume=resume, only_files=only_file or [],
-            only_keys=only_key or [], concurrency=settings.budget.concurrency, max_cost=max_cost,
+            only_keys=only_key or [], since=_since_pairs(since) if since else None,
+            concurrency=settings.budget.concurrency, max_cost=max_cost,
             dry_run=dry_run, cache_dir=cache_dir, on_stage=on_stage,
             openalex_key=openalex_api_key or resolve_secret("openalex_api_key"),
         )  # fmt: skip
@@ -457,6 +466,22 @@ def show(
 
 
 # ---- ignore / unignore --------------------------------------------------------------------
+def _since_pairs(path: Path) -> set[tuple[str, str]]:
+    import json
+
+    from texclaim.reporting.write import REPORT_JSON
+
+    f = path / REPORT_JSON if path.is_dir() else path
+    try:
+        units = json.loads(f.read_text(encoding="utf-8")).get("units", [])
+    except (OSError, ValueError) as e:
+        raise _fail(f"--since: cannot read {f}: {e}") from e
+    pairs = {(u["claim_hash"], u["bib_key"]) for u in units if u.get("claim_hash")}
+    if units and not pairs:
+        raise _fail(f"--since: {f} was written by an older texclaim; check that version again")
+    return pairs
+
+
 def _resolve_finding(folder: Path, finding_id: str) -> dict:
     conn = _open_state(folder)
     try:
@@ -497,6 +522,26 @@ def unignore(finding_id: str, folder: FolderArg = Path(".")) -> None:
     if not suppressions.remove(folder, **_resolve_finding(folder, finding_id)):
         raise _fail(f"{finding_id} was not suppressed", 1)
     typer.echo(f"restored {finding_id}")
+
+
+@app.command()
+def review(
+    finding_id: str,
+    status: Annotated[str, typer.Argument(help="open, accepted, dismissed or fixed")],
+    folder: FolderArg = Path("."),
+    note: Annotated[str, typer.Option("--note", help="Why, or what you changed.")] = "",
+) -> None:
+    """Record your decision on a finding (kept in .texclaim/review.json across re-runs)."""
+    from texclaim.reporting import review as rv
+
+    target = _resolve_finding(folder, finding_id)
+    if "issue" in target:
+        raise _fail("review applies to claim findings (F-...); use `ignore` for I-... issues")
+    try:
+        rv.set_status(folder, target["claim_hash"], target["bib_key"], status, note)
+    except ValueError as e:
+        raise _fail(str(e)) from e
+    typer.echo(f"{finding_id}: {status}")
 
 
 # ---- clean --------------------------------------------------------------------------------
@@ -697,17 +742,38 @@ def sources_export(
 @app.command("export")
 def export_report(
     folder: FolderArg = Path("."),
-    fmt: Annotated[str, typer.Option("--format", help="html | docx")] = "html",
+    fmt: Annotated[str, typer.Option("--format", help="html | docx | pdf")] = "html",
+    pdf: Annotated[
+        Path | None,
+        typer.Option("--pdf", help="Compiled manuscript PDF to annotate (default <main>.pdf)"),
+    ] = None,
 ) -> None:
-    """Convert texclaim_report.md to HTML or Word."""
-    from texclaim.reporting.write import REPORT_MD, convert_report
+    """Convert texclaim_report.md to HTML or Word, or annotate a copy of the compiled PDF."""
+    import json
+
+    from texclaim.reporting.write import REPORT_JSON, REPORT_MD, convert_report
 
     md = folder / REPORT_MD
     if not md.exists():
         raise _fail(f"{md} not found; run `texclaim check` first")
-    if fmt not in ("html", "docx"):
-        raise _fail("--format must be html or docx")
-    typer.echo(str(convert_report(md, fmt)))
+    if fmt not in ("html", "docx", "pdf"):
+        raise _fail("--format must be html, docx or pdf")
+    if fmt != "pdf":
+        typer.echo(str(convert_report(md, fmt)))
+        return
+    from texclaim.reporting import review
+    from texclaim.reporting.annotate import ANNOTATED_PDF, annotate_pdf, compiled_pdf
+
+    rep = review.apply(json.loads((folder / REPORT_JSON).read_text(encoding="utf-8")), folder)
+    src = pdf or compiled_pdf(folder, rep)
+    if src is None or not src.is_file():
+        raise _fail("no compiled PDF found; compile the paper or pass --pdf PATH")
+    lang = (rep.get("run") or {}).get("report_language") or "en"
+    res = annotate_pdf(src, rep, folder / ANNOTATED_PDF, lang)
+    if res["unplaced"]:
+        typer.echo(f"{len(res['unplaced'])} findings not located; listed in a note on page 1",
+                   err=True)  # fmt: skip
+    typer.echo(str(folder / ANNOTATED_PDF))
 
 
 # ---- web app, knowledge graph, MCP -------------------------------------------------------------

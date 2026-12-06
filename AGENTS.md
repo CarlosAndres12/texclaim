@@ -87,7 +87,9 @@ arxiv, asta, abstract), `openalex_max_usd`, `arxiv_max_downloads`, `pdf_dirs`,
 Other endpoints: `POST /api/projects` (multipart `files`, `name`), `POST /api/projects/local`
 (`{"path": "/abs/folder"}`), `POST /api/projects/{id}/runs` (`{"force": false, "dry_run": false}`),
 `GET /api/projects/{id}/events` (SSE progress), `GET /api/projects/{id}/report`,
-`GET /api/projects/{id}/report.{md,json,html,docx}`, `GET /api/projects/{id}/graph`.
+`GET /api/projects/{id}/report.{md,json,html,docx}`, `GET /api/projects/{id}/graph`,
+`GET /api/projects/{id}/annotated.pdf`, `PUT /api/projects/{id}/review/{finding_id}`
+(`{"status": "dismissed", "note": "..."}`). Record a review only when the user decides it.
 
 ## 5. Run
 
@@ -95,7 +97,9 @@ Other endpoints: `POST /api/projects` (multipart `files`, `name`), `POST /api/pr
 texclaim check paper/ --dry-run            # plan and estimate, no model calls
 texclaim check paper/                      # LaTeX, Markdown or Word; writes texclaim_report.{md,json}
 texclaim check paper/ --model cli:claude --claim-scope two --internal-section Results
-texclaim export paper/ --format docx       # or html
+texclaim export paper/ --format docx       # or html; pdf = compiled PDF copy with margin notes
+texclaim check paper_v2/ --since paper_v1/ # only claims new or rewritten since that report
+texclaim review F-1a2b3c4d dismissed --note "the source says so on p. 4"   # open|accepted|dismissed|fixed
 texclaim serve --open                      # web app
 texclaim mcp paper/                        # knowledge graph over MCP (stdio) for agents
 ```

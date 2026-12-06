@@ -33,6 +33,8 @@ class CheckOptions:
     resume: bool = False
     only_files: list[str] = field(default_factory=list)
     only_keys: list[str] = field(default_factory=list)
+    # reviewer-reply mode: (claim_hash, bib_key) pairs already checked in an earlier version
+    since: set[tuple[str, str]] | None = None
     concurrency: int | None = None
     max_cost: float | None = None
     dry_run: bool = False
@@ -260,6 +262,13 @@ def _run_check_locked(folder, settings, verifier, opts, extractor, stop, handle_
         run_id = None if opts.dry_run else create_run(
             conn, settings_json, model, texclaim.__version__, epoch
         )  # fmt: skip
+        if opts.since is not None:
+            before = len(units)
+            units = [u for u in units if (u.claim_hash, u.bib_key) not in opts.since]
+            notices.append(
+                f"since an earlier version: {len(units)} new or changed of {before} checks; "
+                f"the {before - len(units)} unchanged ones were not checked again"
+            )
         queue, reused = plan(
             conn, units, selector=selector, epoch=epoch, model=model,
             only_files=opts.only_files, only_keys=opts.only_keys, run_id=run_id,

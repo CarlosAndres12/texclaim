@@ -8,6 +8,7 @@ from pathlib import Path
 from texclaim import paths
 from texclaim.config import Settings
 from texclaim.db.state_store import open_db
+from texclaim.reporting import review
 from texclaim.reporting.integrity import (
     compute_corrections,
     compute_integrity,
@@ -57,6 +58,13 @@ def write_reports(
     out = Path(report_dir) if report_dir else folder
     out.mkdir(parents=True, exist_ok=True)
     md, js = out / REPORT_MD, out / REPORT_JSON
+    previous = None
+    if js.exists():
+        try:
+            previous = json.loads(js.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            previous = None
+    rep["changes"] = review.changes(previous, rep)
     md.write_text(render_markdown(rep, report_language), encoding="utf-8")
     js.write_text(json.dumps(rep, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     fixes = out / CORRECTIONS_BIB

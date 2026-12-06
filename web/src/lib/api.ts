@@ -164,6 +164,21 @@ export interface Unit {
   source_version: string | null;
   quotes: Quote[];
   suppressed: boolean;
+  suppression_reason?: string | null;
+  suppression_source?: "file" | "pragma" | null;
+  claim_hash?: string;
+  review?: Review | null;
+}
+
+export type ReviewStatus = "open" | "accepted" | "dismissed" | "fixed";
+export interface Review { status: ReviewStatus; note: string; updated: string }
+
+export interface Changes {
+  previous_run: string | null;
+  previous_finished: string | null;
+  new: string[];
+  persisting: string[];
+  resolved: { claim_text: string; bib_key: string; file: string; line: number; verdict_before: Verdict; verdict_now: Verdict | null; how: "verdict" | "rewritten" }[];
 }
 
 export interface Finding extends Partial<Unit> {
@@ -207,6 +222,8 @@ export interface Report {
   integrity: IntegrityIssue[];
   bib_corrections?: BibCorrection[];
   sources: { bib_key: string; status: string; provider: string | null; link: string | null }[];
+  changes?: Changes | null;
+  compiled_pdf?: string | null;
 }
 
 export interface Outline {
@@ -348,6 +365,8 @@ export const api = {
     return req<{ files: string[] }>(`/api/projects/${id}/files`, { method: "POST", body: fd });
   },
   settings: (id: string) => req<WebSettings>(`/api/projects/${id}/settings`),
+  review: (id: string, findingId: string, status: ReviewStatus, note = "") =>
+    req<{ id: string; review: Review | null }>(`/api/projects/${id}/review/${findingId}`, json("PUT", { status, note })),
   saveSettings: (id: string, s: Partial<WebSettings>) =>
     req<WebSettings>(`/api/projects/${id}/settings`, json("PUT", s)),
   outline: (id: string) => req<Outline>(`/api/projects/${id}/outline`),
@@ -377,6 +396,7 @@ export const urls = {
     `/api/projects/${id}/sources/${encodeURIComponent(key)}/file${download ? "?download=true" : ""}`,
   sourcesZip: (id: string) => `/api/projects/${id}/sources.zip`,
   corrections: (id: string) => `/api/projects/${id}/corrections.bib`,
+  annotated: (id: string) => `/api/projects/${id}/annotated.pdf`,
   rawFile: (id: string, path: string) => `/api/projects/${id}/files/raw?path=${encodeURIComponent(path)}`,
   events: (id: string, after = -1) => `/api/projects/${id}/events?after=${after}`,
 };

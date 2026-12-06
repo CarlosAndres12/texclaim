@@ -74,6 +74,9 @@ Press **Check now**. The *Run* tab shows each step and each verdict as it arrive
   (HTML, Word, Markdown, JSON reports; all source files as `.zip`).
 - **Findings**: filter and search. Each finding shows what is wrong, what the source says, a
   suggested fix, and the cited PDF opened at the quoted page with the quote highlighted.
+  **Your review** marks a finding open, accepted, dismissed or fixed, with a note; it is kept
+  across checks while the sentence is unchanged. Dismissed findings leave the report (*Show
+  dismissed* brings them back). A red dot marks findings that are new since the last check.
 - **Document**: your manuscript coloured by verdict.
 - **Sources**: each cited work's status. View or download its PDF, or upload one that is missing.
   **Bibliography checks** at the top compares every `.bib` entry with OpenAlex, without a model:

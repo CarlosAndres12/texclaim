@@ -10,7 +10,7 @@ Status: approved 2026-12-06. The author chose:
 - **How to run:** run autonomously and push to main after each phase passes `make test lint` and
   `make e2e`. Live tests may use `anthropic/claude-haiku-5-5`, with a total spend under $2.
 
-## Phase 18: UI redesign with interface-design (always included)
+## Phase 18: UI redesign with interface-design (always included) (done)
 
 Skill: [Dammyjay93/interface-design](https://github.com/Dammyjay93/interface-design). It is a
 Claude Code skill for product UI: intent first, domain exploration, a named signature element,
@@ -61,7 +61,7 @@ skill tells you to avoid.
    - Run the Playwright suite and take screenshots in light and dark, EN and ES.
    - Do one blind-agent usability round, as in phase 16.
 
-## Phase 19 : bibliography checks v2
+## Phase 19 : bibliography checks v2 (done)
 
 - **Crossref fallback** when OpenAlex has no record: today those entries end as
   `METADATA_UNVERIFIED`. Crossref also adds a second retraction signal (Retraction Watch data).
@@ -74,7 +74,7 @@ skill tells you to avoid.
 - **Corrected entry suggestion:** a downloadable `corrections.bib` with OpenAlex/Crossref values
   and a diff in the UI. The user's `.bib` is never edited.
 
-## Phase 20 : review workflow
+## Phase 20 : review workflow (done)
 
 - **Finding triage**, saved per project and kept across re-runs while the claim text is
   unchanged: open / accepted / dismissed / fixed, plus a note.

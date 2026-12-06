@@ -81,6 +81,22 @@ report: each entry with the suggested values and the old ones in a comment above
 Suggested corrections**) with a download button. Turn the Crossref and published-version lookups
 off with `check_metadata = false` under `[sources]`.
 
+## Reviewing the findings
+
+- **Triage.** Mark each finding *open*, *accepted*, *dismissed* or *fixed*, with a note: in the
+  Findings tab or with `texclaim review F-1a2b3c4d dismissed --note "..."`. Decisions are kept in
+  `.texclaim/review.json` and survive re-runs while the sentence is unchanged. A dismissed finding
+  is suppressed: it leaves the report and `--fail-on`.
+- **What changed.** Each report compares itself with the previous one: findings resolved (new
+  verdict, or sentence rewritten), new and still open (`changes` in the JSON report, a line in the
+  Markdown report and on the Overview).
+- **Annotated PDF.** `texclaim export paper/ --format pdf` (or *Manuscript PDF with notes* on the
+  Overview) writes `texclaim_annotated.pdf`: a copy of the compiled PDF (`main.pdf`, or
+  `--pdf PATH`) with a margin note at each open finding. The compiled PDF is only read.
+- **Revisions.** `texclaim check paper_v2/ --since paper_v1/` checks only the claims that are new
+  or rewritten since the earlier version's report, for example when answering reviewers. Inside
+  one project this happens on its own: unchanged claims reuse their stored verdicts.
+
 ## Claim length and internal checks
 
 `claim_scope` sets how much text each citation is checked against: `auto` (default; the model
