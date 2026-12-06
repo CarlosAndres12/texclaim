@@ -504,7 +504,8 @@ indexing and before checking; runs are resumable and can be prioritised (summary
 | --- | --- | --- |
 | 23 Claims and human verdicts | claim keys and inventory, own verdict, `verdicts.json` (scopes, evidence, reviewer, log), re-anchoring RA1–RA5, report rebuild without model calls, `compute_findings`, `claims[]`, schema 2, CLI/API/UI picker and Claims tab; Host/Origin checks and export escaping (security fixes for today's app) | tests + e2e; academic projects re-run with 0 calls; v3 projects open |
 | 24 Dependency links | duplicates, `self_spans`, evidence and basis links, cues, human edits, UI panel, graph layer, `evals/deps` for academic papers | link precision recorded; rejects persist |
-| 25 Cascade | R1–R22 (claim kinds, text-change re-checks), context results and resolver, re-check offers, what-if, findings, chains, Undo, MCP | fixtures and properties green; cascade gold 100% with gold links; free undo byte-identical |
+| 25 Cascade | R1–R22 (claim kinds, text-change re-checks), selective `@self` keys, watch mode, stale marker (15.1), context results and resolver, re-check offers, what-if, findings, chains, Undo, MCP | fixtures and properties green; cascade gold 100% with gold links; free undo byte-identical |
+| 25b Figures and graphs | section 15.2: figure inventory, rendering (TikZ, pgfplots, SVG, PDF, EPS, raster, Graphviz, Mermaid), data alongside images, `@fig` units, vision models for every route, thumbnails, synthetic figure gold | render tests; figure gold evaluated with Luna |
 | 26a Non-academic documents | profiles (stored), claim types and prompts, screening variant, formats (HTML, ODT, RTF, TXT, PDF, URL), Spanish splitter, labels per profile, examples `policy_en` and `news_en` | academic eval unchanged; format fixtures |
 | 26b Citations and reference document | link/footnote citations, pinpoint references, `--against DOC`, non-PDF source route, web fetch with guards, deterministic document checks, DOCX-with-comments export | contract + memo example passes; fetch guards tested |
 | 27 Folder of documents | corpus index and readers, privacy (allowed providers, folder classes), `_p_corpus`, `@corpus`, multi-document evidence, precedence and metadata, coverage, per-document view, evidence matrix | 1,000-file scale test; retrieval recall@6 ≥ 0.9 |
@@ -581,3 +582,72 @@ the extra.
   as an extra; document precedence and versions; Spanish splitting and number locale; quotes
   (short, partial, translated, speakers, timestamps); coverage warnings; Word-with-comments and
   evidence-matrix exports; multi-document projects as a later phase.
+
+## 15. Additions requested after the first answers (2026-12-06)
+
+### 15.1 Re-check gaps (built in phase 25)
+
+Today a changed sentence is re-checked on the next run, but: nothing happens until a run; claims
+that depend on an edited claim keep their old result; and any edit anywhere re-checks every
+internal claim, because the `@self` source key is the hash of the whole manuscript.
+
+- **Dependents of edited claims** are re-checked in the same run (R22 b).
+- **Selective `@self` keys**: an internal unit's key holds the hashes of the passages it was given
+  and of its direct premises' texts, not the whole manuscript, so a typo fix in the introduction
+  re-checks only the claims whose evidence or premises include it. Existing internal results are
+  re-checked once after the upgrade (recorded in DECISIONS.md; `--dry-run` shows the count).
+- **Watch mode** (opt-in): `texclaim check --watch` and a web toggle "Re-check when files change"
+  for local-folder projects. Stdlib polling of the manuscript, `.bib`, figure and source files;
+  debounced (5 s after the last save); runs only changed units and their dependents; respects
+  `max_usd` and stops at the budget; one run at a time. Who made the edit (a person or an agent)
+  makes no difference.
+- **Stale marker**: when files changed since the last run, the report header and the web app say
+  "N claims changed since this report; run to re-check" instead of silently showing old results.
+
+### 15.2 Figures and graphs (phase 25b)
+
+Claims about figures ("accuracy rises with depth (Fig. 3)", captions, "la figura 2 muestra …") are
+checked against the figure itself with a vision model.
+
+- **Figure inventory**: LaTeX `figure` environments with `\includegraphics` (PNG, JPG, PDF, EPS),
+  `\includesvg`, `tikzpicture`/`pgfplots` inline or through `\input`; Markdown `![](…)` images,
+  ```` ```mermaid ```` and ```` ```dot ```` blocks; Word images (pandoc `--extract-media`); HTML
+  `<img>` and inline `<svg>`. Each figure keeps its label, number, caption, file and location.
+- **Rendering to PNG** (cached in the global cache by content hash + renderer version): raster as is,
+  resized to at most 1568 px on the long side (Pillow); PDF/EPS → `pdftoppm`/Ghostscript; SVG →
+  `rsvg-convert` (fallback `magick`); TikZ/pgfplots → a `standalone` document with the
+  manuscript's preamble (packages, TikZ libraries, macros, `\pgfplotsset`), compiled with
+  `pdflatex`/`lualatex` in a temporary copy, without shell escape, with a 60 s timeout, then
+  `pdftoppm`; Graphviz → `dot -Tpng`; Mermaid → `mmdc` when installed. A figure that cannot be
+  rendered gives UNCHECKABLE with `FIGURE_NOT_RENDERED` and the reason (e.g. "pdflatex not
+  installed").
+- **Text alongside the image**: pgfplots `coordinates {…}` and `table {file.csv}` data, SVG `<text>`
+  labels and tick values, and the caption are sent with the image, so values are read from data
+  where possible and the model is not left to estimate them from pixels.
+- **Which claims**: sentences that reference a figure (`\ref{fig:…}`, `\cref`, "Figure 3", "Fig. 3",
+  "figura 3"), and the caption itself (checked against its own figure). Unit = claim × `@fig:<label>`;
+  the key includes the image hash, the extracted data and the caption.
+- **Prompt** `FIGURE_SYSTEM`: judge only what the figure visibly shows or its data states; trends,
+  orderings, crossings, approximate values; a value that cannot be read reliably → UNCHECKABLE
+  (`FIGURE_UNREADABLE`), never a guess; mislabelled axes or legends → named in `what_is_wrong`.
+- **Vision models**: `TEXCLAIM_VISION_MODEL` (optional; default = the main model when it supports
+  images). Supported: LiteLLM models with vision (checked with `litellm.supports_vision`),
+  `cli:codex` (`-i`), `cli:claude` (image blocks over `--input-format stream-json`), `cli:pi`
+  (`@image`), local servers with `LLAMACPP_VISION=auto|yes|no` (`auto` probes once with a tiny image
+  in `config test --vision`). `cli:agy` until verified: no. Without a vision model, figure units are
+  UNCHECKABLE (`NO_VISION_MODEL`) and `--dry-run` says so. Settings page and AGENTS.md list it.
+- **Figures in cited sources** (second step): "as shown in Fig. 2 of [@x]" renders the source PDF page
+  that holds the "Figure 2" caption and sends it with the passage.
+- **Reports and UI**: the figure thumbnail in finding cards, the document view and the HTML export;
+  figures as nodes in the graph.
+- **Cost**: ~1–2k input tokens per image; counted in `--dry-run` estimates.
+- **Security**: only the user's own manuscript is compiled, never shell escape; images from
+  third-party PDFs are treated like their text (prompt-injection risk, tools disabled).
+- **Tests and evaluation**: render tests for each format (skipped when the tool is missing);
+  figure-unit keys; the synthetic papers gain figures (a pgfplots bar chart, a TikZ diagram, an SVG
+  line chart, a PNG plot, a Mermaid flowchart in Markdown) with gold claims, including planted
+  errors (trend reversed, wrong ordering, value misread), evaluated with `cli:codex/gpt-6-luna`.
+
+### 15.3 Order
+
+23 → 24 → 25 (with 15.1) → 25b (figures) → 26a … as before.
