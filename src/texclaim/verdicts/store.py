@@ -95,7 +95,7 @@ def load_links(paper: Path) -> dict[str, dict]:
     return {
         str(k): v for k, v in items.items()
         if isinstance(v, dict) and v.get("dependent") and v.get("premise")
-        and v.get("status") in ("active", "rejected")
+        and v.get("status") in ("active", "rejected", "kind")
     }  # fmt: skip
 
 
@@ -244,6 +244,8 @@ def apply_link_change(
 def _link_label(rec: dict | None) -> str | None:
     if not rec:
         return None
+    if rec.get("status") == "kind":
+        return f"kind {rec.get('kind')}"
     return "rejected" if rec.get("status") == "rejected" else rec.get("kind")
 
 

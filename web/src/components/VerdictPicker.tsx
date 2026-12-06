@@ -2,9 +2,60 @@ import * as React from "react";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { api, LABEL_VERDICT, VERDICT_LABELS, type HumanVerdict, type VerdictLabel } from "@/lib/api";
+import { Check } from "lucide-react";
+import { api, LABEL_VERDICT, VERDICT_LABELS, type CascadePreview, type HumanVerdict, type MayRest, type VerdictLabel } from "@/lib/api";
 import { cn, VERDICT_COLOR } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { useLinkEdit } from "@/components/DependencyPanel";
+
+/** Verdicts that pass a failure on: only these list what "may rest on this". */
+const FAILING: VerdictLabel[] = ["false", "partly", "not-supported"];
+
+/** Statements linked by a suggested link (or one the checks did not confirm): not affected until
+ * the person confirms the link. In the preview only the count; after saving, Review lists them
+ * with Confirm (no model calls). */
+function MayRestOn({ pid, items, interactive }: { pid: string; items: MayRest[]; interactive?: boolean }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = React.useState(false);
+  const [done, setDone] = React.useState<Set<string>>(new Set());
+  const m = useLinkEdit(pid);
+  if (!items.length) return null;
+  const left = items.filter((x) => !done.has(x.key));
+  return (
+    <div className="space-y-1.5" data-testid="may-rest" data-count={items.length}>
+      <p className="text-xs text-ink-2">
+        {t("cascade.mayRest", { count: items.length })}
+        {interactive ? (
+          <Button variant="link" size="sm" className="ml-1 h-auto p-0 text-xs" aria-expanded={open} onClick={() => setOpen((v) => !v)} data-testid="may-rest-review">{t("cascade.mayRestReview")}</Button>
+        ) : ` ${t("cascade.mayRestReview")}`}
+      </p>
+      {interactive && open && (
+        <ul className="space-y-1" data-testid="may-rest-list">
+          {items.map((x) => (
+            <li key={x.key} className="flex items-start gap-2 rounded-md border border-dashed border-input px-2.5 py-1.5" data-testid="may-rest-item" data-key={x.key}>
+              <span className="mt-0.5 shrink-0 font-mono text-[11px] text-muted-foreground">{x.label}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-serif text-[13px] leading-snug">{x.text}</span>
+                <span className="text-[11px] text-muted-foreground">
+                  {t(`links.kindSide.dependent.${x.kind}`)} · {x.status === "rejected" ? t("links.checks.rejected") : t("links.suggested")}
+                </span>
+              </span>
+              {done.has(x.key) ? (
+                <span className="shrink-0 text-[11px] text-supported" data-testid="may-rest-confirmed">{t("links.done.confirm")}</span>
+              ) : (
+                <Button variant="outline" size="sm" className="h-7 shrink-0 px-2 text-xs" disabled={m.isPending} data-testid="may-rest-confirm"
+                  onClick={() => m.mutate({ action: "confirm", dependent: x.key, premise: x.premise }, { onSuccess: () => setDone((d) => new Set(d).add(x.key)) })}>
+                  <Check className="size-3.5" />{t("links.confirm")}
+                </Button>
+              )}
+            </li>
+          ))}
+          {left.length === 0 && <li className="text-[11px] text-muted-foreground">{t("cascade.mayRestDone")}</li>}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 /** Your own verdict on a claim (or on one of its sources). Saved at once, rebuilds the report
  * without model calls, and offers Undo. */
@@ -30,7 +81,10 @@ export function VerdictPicker({ pid, claimKey, source, current, sourceLabel, cla
     staleTime: 15_000,
     retry: false,
   });
+  // after saving a failing verdict: what it affects and what may rest on it (from the preview)
+  const [result, setResult] = React.useState<CascadePreview | null>(null);
   React.useEffect(() => { setNote(current?.note ?? ""); setEditing(false); }, [claimKey, source, current?.note]);
+  React.useEffect(() => { setResult(null); }, [claimKey, source]);
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["report", pid] });
     qc.invalidateQueries({ queryKey: ["project", pid] });
@@ -43,11 +97,19 @@ export function VerdictPicker({ pid, claimKey, source, current, sourceLabel, cla
       .then(() => { refresh(); toast.success(t("verdicts.undone")); })
       .catch((e: Error) => toast.error(e.message));
   const m = useMutation({
-    mutationFn: (v: { label: VerdictLabel | "clear"; note: string }) =>
-      api.setVerdict(pid, { claim: claimKey, source: source ?? null, label: v.label, note: v.note, evidence: current?.evidence ?? undefined }),
+    mutationFn: async (v: { label: VerdictLabel | "clear"; note: string }) => {
+      // the preview of a failing verdict is kept as its result (no model calls)
+      const pv = !source && v.label !== "clear" && FAILING.includes(v.label) && v.label !== current?.label
+        ? await api.previewVerdict(pid, { claim: claimKey, source: null, label: v.label }).catch(() => null)
+        : undefined;
+      const r = await api.setVerdict(pid, { claim: claimKey, source: source ?? null, label: v.label, note: v.note, evidence: current?.evidence ?? undefined });
+      return { ...r, pv };
+    },
     onSuccess: (r) => {
       refresh();
       setHover(null);
+      if (r.pv !== undefined) setResult(r.pv);
+      else if (!r.record || !FAILING.includes(r.record.label as VerdictLabel)) setResult(null);
       if (r.started) toast.message(t("cascade.autoStarted"));
       const prev = r.previous;
       toast.success(r.record ? t("verdicts.saved") : t("verdicts.cleared"), {
@@ -98,6 +160,16 @@ export function VerdictPicker({ pid, claimKey, source, current, sourceLabel, cla
           ))}
           {preview.data.affected.length > 4 && <span className="ml-1 text-muted-foreground">…</span>}
         </p>
+      )}
+      {hover && hover !== active && preview.data?.may_rest?.length ? <MayRestOn pid={pid} items={preview.data.may_rest} /> : null}
+      {!(hover && hover !== active) && result && active && FAILING.includes(active) && (
+        <div className="space-y-1.5 rounded-md border border-dashed px-3 py-2" data-testid="verdict-result" data-count={result.count}>
+          <p className="text-xs text-ink-2">
+            {result.count ? t("cascade.willAffect", { count: result.count }) : t("cascade.affectsNone")}
+            {result.affected.slice(0, 4).map((a) => <span key={a.key} className="ml-2 font-mono text-[11px] text-muted-foreground">{a.label}</span>)}
+          </p>
+          <MayRestOn pid={pid} items={result.may_rest ?? []} interactive />
+        </div>
       )}
       {current?.carried && (
         <p className="text-xs text-partial" data-testid="verdict-carried">{t("verdicts.carriedHint", { old: current.carried.old_text })}</p>

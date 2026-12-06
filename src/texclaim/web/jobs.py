@@ -88,6 +88,22 @@ class JobManager:
         t.start()
         return job
 
+    def start_links(self, project: Project, *, model: str | None = None,
+                    checks: int | None = None) -> Job:  # fmt: skip
+        """ "Check links": the blind link checks as a background job (kind "links"), under the
+        run lock, with a `batch` event per request; Stop ends it after the requests in flight
+        (unchecked links stay suggested, answers so far are cached)."""
+        with self._lock:
+            j = self.jobs.get(project.id)
+            if j and j.state == "running":
+                raise RuntimeError("a run is already in progress for this project")
+            job = Job(project.id, kind="links")
+            self.jobs[project.id] = job
+        t = threading.Thread(target=self._run_links, args=(project, job, model, checks),
+                             daemon=True, name="texclaim-links")  # fmt: skip
+        t.start()
+        return job
+
     def cancel(self, pid: str) -> bool:
         j = self.jobs.get(pid)
         if not j or j.state != "running":
@@ -115,7 +131,8 @@ class JobManager:
         try:
             settings = load_settings(folder, cli=project.settings.overrides())
             verifier = None if dry_run else make_verifier(settings)
-            job.emit("start", model=settings.model, dry_run=dry_run)
+            job.emit("start", model=settings.model, dry_run=dry_run, kind=job.kind,
+                     recheck=recheck)  # fmt: skip
 
             def on_stage(name: str) -> None:
                 job.emit("stage", name=name)
@@ -164,6 +181,48 @@ class JobManager:
             project = self.store.get(project.id)
             project.last_run = {**summary, "finished": time.time(), "dry_run": dry_run}
             self.store.save(project)
+            job.emit("done", **summary)
+        except (ConfigError, RunLockedError) as e:
+            job.state, job.error = "failed", str(e)
+            job.emit("error", message=str(e))
+        except Exception as e:  # noqa: BLE001
+            job.state, job.error = "failed", f"{type(e).__name__}: {e}"
+            job.emit("error", message=job.error, trace=traceback.format_exc()[-2000:])
+
+    def _run_links(self, project: Project, job: Job, model: str | None,
+                   checks: int | None) -> None:  # fmt: skip
+        from texclaim.config import ConfigError, load_settings
+        from texclaim.db.state_store import RunLockedError, run_lock
+        from texclaim.deps import service as ls
+
+        try:
+            settings = ls.with_checks(load_settings(project.path, cli=project.settings.overrides()),
+                                      model, checks)  # fmt: skip
+            m = ls.usable_check_model(settings)
+            job.emit("start", kind="links", model=m, dry_run=False)
+            job.emit("stage", name="links")
+
+            def on_batch(done: int, total: int) -> None:
+                job.total, job.done = total, done
+                job.emit("batch", done=done, total=total)
+
+            with run_lock(project.path):
+                st = ls.detect(project.path, settings, verify=True, on_batch=on_batch,
+                               stop=job.stop)  # fmt: skip
+            v = st.get("verify") or {}
+            job.cost = float(st.get("cost") or 0.0)
+            stopped = bool(v.get("stopped"))
+            summary = {
+                "kind": "links", "status": "interrupted" if stopped else "completed",
+                "links": st["links"], "active": st["active"], "suggested": st["suggested"],
+                "rejected": st["rejected"], "verified": v.get("verified", 0),
+                "not_confirmed": v.get("rejected", 0), "unsure": v.get("unsure", 0),
+                "unmeasured": v.get("unmeasured", 0), "calls": v.get("calls", 0),
+                "cached": v.get("cached", 0), "cost": round(job.cost, 6),
+                "budget_exhausted": bool(v.get("budget_exhausted")), "model": v.get("model"),
+                "dry_run": False,
+            }  # fmt: skip
+            job.state = "cancelled" if stopped else "done"
             job.emit("done", **summary)
         except (ConfigError, RunLockedError) as e:
             job.state, job.error = "failed", str(e)

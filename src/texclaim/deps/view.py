@@ -9,6 +9,10 @@ new claim (shown as carried until confirmed); anything else leaves the record un
 (`link_orphans`), and a link whose premise is gone gives its dependent the note
 `premise_removed`.
 
+A `kind` record (status `kind`) changes only the kind of an automatic link: its status stays
+what the detectors and checks gave it (a suggested link stays suggested), its origin stays `auto`
+and `human` is "kind".
+
 Automatic links carry `checks` (the blind link checks, `texclaim.deps.verify`): their outcome
 (verified, rejected, split, reversed, incomplete) and each check's direction, kind and reason. A
 link the checks rejected has status `rejected` with origin `auto`; a person can still confirm it.
@@ -113,6 +117,15 @@ def build(paper: Path, claims: list[ClaimRow], auto: list[Link]) -> LinkView:
         if (d, p) != (rec["dependent"], rec["premise"]):
             carried = {"from": pair_key}
         auto_link = out.get((d, p))
+        if rec.get("status") == "kind":
+            if auto_link is None:  # the automatic link is gone: nothing to re-kind
+                continue
+            x = auto_link
+            kind = rec.get("kind") or x.get("kind") or "derives"
+            out[(d, p)] = {**x, "kind": kind, "group": rec.get("group") if kind == "derives"
+                           else None, "human": "kind", "by": rec.get("by"), "at": rec.get("at"),
+                           "carried": carried}  # fmt: skip
+            continue
         base = auto_link or {
             "dependent": d, "premise": p, "origin": "human", "method": "human", "detail": {},
             "detected": None, "checks": None,

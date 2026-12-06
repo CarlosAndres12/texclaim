@@ -71,7 +71,7 @@ los informes se escriben junto a su manuscrito.
 | Verificar afirmaciones sin cita y conclusiones | Las afirmaciones sin cita, el resumen y las conclusiones se comparan con sus propios resultados; elija secciones o deje todas sin marcar para todo el documento |
 | Idioma de las explicaciones | Idioma de explicaciones e informes (auto sigue al manuscrito) |
 | Costo máximo | La ejecución se detiene antes de superarlo |
-| Sin conexión | Usa solo los PDF que usted dio y la caché |
+| No consultar fuentes ni bibliografía en internet | Usa solo los PDF que usted dio y la caché, y omite las consultas de la bibliografía. El texto se sigue enviando al modelo elegido; para que nada salga de este equipo, use un modelo local |
 | Nuevas verificaciones tras sus veredictos | Cuando su veredicto o un vínculo cambia aquello en lo que se apoya una afirmación: *Volver a verificar enseguida* (predeterminado; usa el modelo, dentro del presupuesto), *Preguntar* (un botón ofrece verificarla de nuevo, con su costo) o *Nunca* |
 | Volver a verificar cuando cambien los archivos | Solo carpetas locales: verifica de nuevo 5 segundos después de que usted (o un agente) guarde un archivo; al modelo solo van las afirmaciones cambiadas y las que se apoyan en ellas; se detiene al llegar al costo máximo |
 | **Avanzado** | Evidencia (texto completo o pasajes), límites de tokens, verificaciones en paralelo, qué fuentes probar y en qué orden, límites de OpenAlex/arXiv, carpetas de PDF, macros de cita adicionales, cómo se eligen las afirmaciones sin cita, cómo se buscan los vínculos de dependencia |
@@ -139,24 +139,43 @@ verificación a partir de:
 modelo lo haya comprobado *a ciegas* dos veces: cada comprobación ve solo las dos oraciones (con
 los títulos de sus secciones y la oración anterior y la siguiente de cada una), no cómo se
 encontró el vínculo; la segunda las ve en el orden inverso y con otra formulación de la pregunta.
-Si ambas dicen que la misma oración se apoya en la otra, el vínculo queda **activo** y el panel
-dice *comprobado por 2 comprobaciones independientes* (pulse para ver el motivo de cada una). Su
-tipo es el más débil de las dos respuestas, de modo que una oración solo se trata como copia exacta
-si ambas lo dicen. Si ninguna encuentra vínculo, queda *rechazado por las comprobaciones*: se
-muestra tras el botón de rechazados y usted aún puede confirmarlo. En cualquier otro caso queda
-sugerido. Las respuestas se guardan en caché, así que un vínculo que no cambia no cuesta nada la
-vez siguiente; `--dry-run` cuenta las comprobaciones que haría falta hacer y se pagan dentro del
-costo máximo de la verificación. Con la demo o sin modelo no se comprueba nada y los vínculos
-automáticos quedan sugeridos. *Comprobación de vínculos* y *Comprobaciones por vínculo* (1–3)
-están en **Avanzado**; con la comprobación desactivada deciden los detectores como antes (las
-oraciones repetidas y las citas de modelos cuya exactitud se midió son activas). La evaluación
-que justifica el valor predeterminado está en `evals/deps/RESULTS.md`.
+Si ambas dicen que la misma oración se apoya en la otra, el panel dice *Confirmado por 2
+comprobaciones separadas del modelo* (pulse para ver el motivo de cada una) y el vínculo
+**transmite veredictos**. Su tipo es el más débil de las dos respuestas, de modo que una oración
+solo se trata como copia exacta si ambas lo dicen. Esto ocurre solo con un modelo de la **lista de
+modelos medidos** (aquellos cuya exactitud se midió; **Avanzado** los nombra, y
+`cli:codex/gpt-6-luna` es uno). Con cualquier otro modelo el vínculo queda sugerido y dice *Las
+comprobaciones coinciden; confirme para aplicarlo*.
 
-Los vínculos sugeridos (con borde discontinuo) no hacen nada hasta que usted los confirma. En el
-panel puede confirmarlos, rechazarlos, cambiar su tipo o añadir uno eligiendo la afirmación en la
-que se apoya. Un vínculo que usted rechaza no se vuelve a sugerir, digan lo que digan las
-comprobaciones. Sus vínculos se guardan en `.texclaim/verdicts.json` y siguen a una oración
-reescrita igual que los veredictos.
+Las demás respuestas dejan el vínculo como sugerencia: *Las comprobaciones del modelo no coinciden;
+decida usted*; *Las comprobaciones creen que va en sentido contrario* (con **Invertir**, que le da
+la vuelta); *Sin comprobar (sin modelo, o se agotó el presupuesto)*; y *No confirmado por las
+comprobaciones del modelo* cuando ninguna encuentra vínculo. Las comprobaciones también pasan por
+alto vínculos reales (una oración que da varias filas de una tabla, o una conclusión que afirma más
+que sus resultados), así que los vínculos que no confirmaron siguen en la lista junto a las demás
+sugerencias, con borde discontinuo, y usted puede confirmarlos.
+
+**Comprobar vínculos**, arriba en la página Afirmaciones, hace las comprobaciones ahora, en segundo
+plano: primero muestra lo que hará ("Comprobar 8 vínculos con el modelo: 2 peticiones, alrededor
+de 1 min, con cargo a su suscripción de Codex"), luego el progreso, con **Detener** (los vínculos
+sin comprobar quedan como sugerencias). Las respuestas se guardan en caché, así que un segundo clic
+no pregunta nada al modelo. Espera mientras hay una verificación en curso. Con la demo o sin modelo
+no se comprueba nada y los vínculos automáticos quedan sugeridos. `--dry-run` cuenta las
+comprobaciones que haría falta hacer y se pagan dentro del costo máximo de la verificación.
+*Comprobación de vínculos* y *Comprobaciones por vínculo* (1–3) están en **Avanzado**; con la
+comprobación desactivada deciden los detectores como antes (las oraciones repetidas y las citas de
+modelos medidos son activas). La evaluación que justifica el valor predeterminado está en
+`evals/deps/RESULTS.md`.
+
+Los vínculos sugeridos (con borde discontinuo) no hacen nada hasta que usted los confirma. Cada
+vínculo se describe desde la afirmación que está mirando: en **Se apoya en**, *Se basa en ella*,
+*Dice lo mismo con otras palabras*, *La repite literalmente*; en **Usada por**, *Se basa en esta*,
+*Dice esto con otras palabras*, *Repite esta literalmente*. En el panel puede confirmarlos,
+rechazarlos, cambiar su tipo (en un vínculo sugerido solo cambia el tipo; confirmarlo es otro
+clic) o añadir uno eligiendo la afirmación en la que se apoya. Un vínculo que usted rechaza no se
+vuelve a sugerir, digan lo que digan las comprobaciones; *N vínculos que usted rechazó* los
+muestra. Sus vínculos se guardan en `.texclaim/verdicts.json` y siguen a una oración reescrita
+igual que los veredictos.
 
 ### Cuando una premisa es incorrecta
 
@@ -168,6 +187,11 @@ limita lo que se apoya en ella a *En parte cierta*. Así los veredictos nunca su
 una nueva verificación los suben.
 
 - Antes de guardar, al pasar el ratón por un veredicto se ve **"Afectará a 3 afirmaciones"**.
+- Las afirmaciones unidas a ella solo por una sugerencia no cambian. Cuando marca una afirmación
+  como Falsa, En parte cierta o Sin respaldo, la vista previa y el resultado lo dicen: *2 más
+  podrían apoyarse en esta; no cambian hasta que confirme el vínculo*. **Revisar** las muestra,
+  cada una con **Confirmar** (sin llamar al modelo); un vínculo confirmado transmite el veredicto
+  en el acto.
 - Un veredicto heredado tiene una marca rayada y una línea **¿Por qué?** como
   `L90 ← L88 ← L52 (Falsa, puesto por usted)`. El filtro *Heredados* los muestra. Deshacer lo
   restaura todo de una vez, sin llamar al modelo.
@@ -216,6 +240,8 @@ texclaim verdict K-3fa9c2e1b0|L88|main.tex:88 true|partly|false|not-supported|ca
 texclaim reanchor K-anterior confirm|attach|delete ARTICULO [--to K-nueva]
 texclaim links list ARTICULO [--claim L88] [--status active|suggested|rejected] [--json]
 texclaim links add|confirm|reject|clear DEPENDIENTE PREMISA ARTICULO [--kind derives|restates|repeats] [--group A]
+texclaim links kind DEPENDIENTE PREMISA restates ARTICULO     # solo el tipo; un vínculo sugerido sigue sugerido
+texclaim links reverse DEPENDIENTE PREMISA ARTICULO           # invierte un vínculo (lo rechaza y añade el contrario)
 texclaim links detect ARTICULO [--llm]
 texclaim links verify ARTICULO [--model MODELO] [--checks 2]
 texclaim cascade explain L90 ARTICULO [--json]               # por qué una afirmación tiene su veredicto
@@ -231,4 +257,6 @@ texclaim doctor
 
 Las oraciones del manuscrito y los pasajes de las fuentes se envían al modelo que elija: un agente
 de línea de comandos, la API de un proveedor o un modelo local (Ollama, llama.cpp). Para trabajos
-confidenciales use un modelo local.
+confidenciales use un modelo local. *No consultar fuentes ni bibliografía en internet*
+(`--offline`) solo detiene las consultas de fuentes y bibliografía; no mantiene su texto en este
+equipo.

@@ -278,6 +278,13 @@ def trusted(model: str | None, setting: str = "auto", extra: list[str] | None = 
     return MEASURED_ACCURACY.get(model, 0.0) >= TRUSTED_ACCURACY
 
 
+def measured_models(extra: list[str] | None = None) -> list[str]:
+    """The models on the measured list: their evidence links and the links their blind checks
+    verify pass verdicts on (`dependencies.trusted_models` adds more)."""
+    out = [m for m, acc in MEASURED_ACCURACY.items() if acc >= TRUSTED_ACCURACY]
+    return out + [m for m in extra or [] if m not in out]
+
+
 def _self_text(conn: sqlite3.Connection) -> tuple[str | None, str]:
     r = conn.execute("SELECT text_sha256 FROM references_catalog WHERE bib_key='@self'").fetchone()
     if not r or not r["text_sha256"]:

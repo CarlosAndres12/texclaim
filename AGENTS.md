@@ -82,7 +82,8 @@ curl -s -X POST localhost:8765/api/config/test -H 'Content-Type: application/jso
 ```
 
 Per-project settings (`GET/PUT /api/projects/{id}/settings`) accept: `model`, `claim_scope`,
-`report_language`, `internal_enabled`, `internal_sections`, `max_usd`, `offline`, `main`,
+`report_language`, `internal_enabled`, `internal_sections`, `max_usd`, `offline` (no source or
+bibliography lookups; the text still goes to the chosen model), `main`,
 `evidence_strategy` (auto|full|passages), `full_text_max_tokens`, `passage_budget_tokens`,
 `concurrency`, `source_order` (subset/order of local, cache, openalex_content, oa_locations,
 arxiv, asta, abstract), `openalex_max_usd`, `arxiv_max_downloads`, `pdf_dirs`,
@@ -107,20 +108,30 @@ labels true, partly, false, not-supported, cant-tell, not-applicable, clear; the
 /api/projects/{id}/verdicts/confirm` (`{"target": "K-old", "action": "confirm|attach|delete",
 "claim": "K-new"}`). Every verdict change rewrites the report files without model calls.
 Dependency links (claim A rests on claim B): `GET /api/projects/{id}/links` (`links[]`,
-`orphans[]`), `PUT /api/projects/{id}/links` (`{"action": "add|confirm|reject|clear", "dependent":
-"K-...", "premise": "K-...", "kind": "derives|restates|repeats", "group": "A", "note": "..."}`;
-the response has `previous` for Undo and `warning` when the link closes a cycle), `POST
+`orphans[]`), `PUT /api/projects/{id}/links` (`{"action": "add|confirm|reject|clear|kind|reverse",
+"dependent": "K-...", "premise": "K-...", "kind": "derives|restates|repeats", "group": "A", "note":
+"..."}`; `kind` changes only the kind of an automatic link (a suggested link stays suggested);
+`reverse` rejects the link and adds the other direction; the response has `previous` (and
+`previous_all`) for Undo and `warning` when the link closes a cycle), `POST
 /api/projects/{id}/links/detect` (`{"llm": false}`; re-detects and checks the links: uncached
 checks call the model), `POST /api/projects/{id}/links/verify` (`{"model": null, "checks": 2}`:
-runs the blind link checks now; calls the model, answers are cached; 400 with no model or the
-demo). Add, confirm or reject a link only when the user decides it; a rejected pair is never
-suggested again. Automatic links cascade only when independent blind checks agree: each link's
-`checks` has `outcome` (verified, rejected, split, reversed, incomplete) and `items[]` (one per
-check: `direction` forward|reverse|none, `kind`, `reason`, `confidence`, `model`). A link with
-`status` rejected and `origin` auto was rejected by the checks; the user can still confirm it.
-Cascade (verdicts passed along active links): `POST /api/projects/{id}/cascade/preview`
-(`{"claim": "L52", "label": "false", "source": null}`: `count` and `affected[]` that would change;
-nothing saved), `GET /api/projects/{id}/cascade/explain?claim=L90` (`because`, `root`,
+runs the blind link checks now and waits; calls the model, answers are cached; 400 with no model
+or the demo), `GET /api/projects/{id}/links/estimate` (what checking the links would cost now:
+`links`, `calls`, `cached`, `cost_usd`/`billing`, `minutes`, `usable`, `measured`; no model call),
+`POST /api/projects/{id}/links/check` (the same checks as a background job of kind `links`: follow
+`/events` (`batch` events), stop with `/runs/cancel`; 409 while another run goes). Add, confirm,
+reject, re-kind or reverse a link only when the user decides it; a rejected pair is never
+suggested again. Automatic links cascade only when independent blind checks agree **and** the
+check model is on the measured list (`measured_models` in `GET /api/config`; extend it with
+`dependencies.trusted_models`): each link's `checks` has `outcome` (verified, rejected, split,
+reversed, incomplete), `unmeasured` (true: verified by a model not on the list, so it stays
+suggested until the user confirms it) and `items[]` (one per check: `direction`
+forward|reverse|none, `kind`, `reason`, `confidence`, `model`). A link with `status` rejected and
+`origin` auto was not confirmed by the checks (the checks miss real links); the user can still
+confirm it. Cascade (verdicts passed along active links): `POST
+/api/projects/{id}/cascade/preview` (`{"claim": "L52", "label": "false", "source": null}`: `count`
+and `affected[]` that would change, and `may_rest[]`: statements linked only by a suggested or
+not-confirmed link, not affected unless the user confirms that link; nothing saved), `GET /api/projects/{id}/cascade/explain?claim=L90` (`because`, `root`,
 `chain_text`, `notes`), `GET /api/projects/{id}/cascade/recheck` (offered re-checks with
 `cost_usd`/`billing`), `POST /api/projects/{id}/runs` with `{"recheck": "cascaded"}` runs them,
 `PUT /api/projects/{id}/kinds` (`{"claim": "K-...", "kind": "assumption"}`; only when the user
@@ -147,6 +158,8 @@ texclaim verdict main.tex:88 true paper/ --source smith2020             # judge 
 texclaim reanchor K-3fa9c2e1b0 confirm paper/   # a verdict whose sentence was rewritten
 texclaim links list paper/ [--claim L88] [--status suggested] [--json]   # what rests on what
 texclaim links add L120 L88 paper/ --kind derives   # only when the user decides (also confirm, reject, clear)
+texclaim links kind L120 L88 restates paper/  # only the kind; a suggested link stays suggested
+texclaim links reverse L120 L88 paper/        # the checks say it runs the other way (user decides)
 texclaim links detect paper/ [--llm]          # re-detect and check links; --llm also asks the model for links
 texclaim links verify paper/ [--model M] [--checks 2]   # blind link checks now (calls the model; cached)
 texclaim cascade explain L90 paper/ [--json]  # why a claim has its effective verdict

@@ -91,6 +91,10 @@ def preview(folder: Path, selector: str, label: str, *, source: str | None = Non
         affected.append({**_brief(state, k), "before": a.effective, "after": b.effective,
                          "source_before": a.source, "source_after": b.source})  # fmt: skip
     me = after[claim.key]
+    may_rest = []
+    if label in FAILING and source is None:
+        may_rest = may_rest_on(folder, state, [claim.key, *(a["key"] for a in affected)],
+                               skip={claim.key, *(a["key"] for a in affected)})  # fmt: skip
     return {
         "claim": claim.key,
         "label": label,
@@ -100,7 +104,41 @@ def preview(folder: Path, selector: str, label: str, *, source: str | None = Non
         "effective": me.effective,
         "offers": sum(1 for s in after.values() if s.recheck),
         "offers_before": sum(1 for s in state.statuses.values() if s.recheck),
+        "may_rest": may_rest,
     }
+
+
+FAILING = ("false", "partly", "not-supported")
+
+
+def may_rest_on(folder: Path, state: ds.CascadeState, premises: list[str],
+                skip: set[str]) -> list[dict]:  # fmt: skip
+    """Statements that may rest on `premises` but are not affected: linked to them by a
+    suggested link or by one the checks did not confirm (status rejected, origin auto). Each
+    with the link a person can confirm. Links a person rejected are left out."""
+    from texclaim.db.state_store import open_db
+    from texclaim.deps import detect as dd
+    from texclaim.deps import view as dv
+
+    conn = open_db(folder)
+    try:
+        links = dv.build(folder, state.rows, dd.load(conn)).links
+    finally:
+        conn.close()
+    want = set(premises)
+    out: dict[str, dict] = {}
+    for x in links:
+        if x["premise"] not in want or x["dependent"] in skip or x["kind"] == "basis":
+            continue
+        open_ = x["status"] == "suggested" or (x["status"] == "rejected" and x["origin"] != "human")
+        if not open_ or x["dependent"] in out:
+            continue
+        out[x["dependent"]] = {
+            **_brief(state, x["dependent"]), "premise": x["premise"], "kind": x["kind"],
+            "premise_label": state.labels.get(x["premise"], x["premise"]),
+            "status": x["status"], "outcome": (x.get("checks") or {}).get("outcome"),
+        }  # fmt: skip
+    return list(out.values())
 
 
 def estimate_cost(model: str | None, input_tokens: int, calls: int) -> tuple[float | None, str]:

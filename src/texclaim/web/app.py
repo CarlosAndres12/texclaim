@@ -141,6 +141,7 @@ def create_app(
     def get_config() -> dict:
         from texclaim import envconfig
         from texclaim.config import Settings
+        from texclaim.deps.detect import measured_models
         from texclaim.verifier.cli_agent import AGENTS
 
         d = envconfig.describe()
@@ -166,6 +167,7 @@ def create_app(
                 "links_verify_checks": defaults.dependencies.verify_checks,
                 "cascade_recheck": defaults.cascade.recheck,
             },
+            "measured_models": measured_models(),
         }
 
     @app.put("/api/config")
@@ -689,9 +691,11 @@ def create_app(
     def verify_links(pid: str, body: Annotated[dict | None, Body()] = None) -> dict:
         """Check the automatic links blind with the project's model (or {"model": "..."}),
         {"checks": 1-3} independent checks per link (default 2). Calls the model; answers are
-        cached, so unchanged links cost nothing. Verified links cascade, links every check
-        rejects get status rejected (origin auto), the rest stay suggested. Returns counts and
-        `verify` (verified, rejected, unsure, calls, cached, cost)."""
+        cached, so unchanged links cost nothing. Verified links cascade when the check model is
+        measured (else they stay suggested, `unmeasured`), links every check rejects get status
+        rejected (origin auto), the rest stay suggested. Waits for the checks; the web app uses
+        POST /links/check (a background job). Returns counts and `verify` (verified, rejected,
+        unsure, unmeasured, calls, cached, cost)."""
         from texclaim.config import ConfigError, load_settings
         from texclaim.deps import service as ls
 
@@ -710,6 +714,49 @@ def create_app(
         except ConfigError as e:
             raise HTTPException(400, str(e)) from e
         return {**out, **after_change(p)}
+
+    @app.get("/api/projects/{pid}/links/estimate")
+    def links_estimate(pid: str, model: str | None = None, checks: int | None = None) -> dict:
+        """What "Check links" would do now, without model calls: `links`, `calls` (requests),
+        `cached`, `cost_usd`/`billing`, `minutes`, `agent` (for subscriptions), `model`,
+        `usable` (false with no model or the demo) and `measured` (whether links the checks
+        verify will pass verdicts on, or wait for you to confirm them)."""
+        from texclaim.config import ConfigError, load_settings
+        from texclaim.deps import service as ls
+
+        p = project(pid)
+        try:
+            settings = ls.with_checks(load_settings(p.path, cli=p.settings.overrides()),
+                                      model, checks)  # fmt: skip
+            return ls.links_estimate(p.path, settings)
+        except ConfigError as e:
+            raise HTTPException(404, str(e)) from e
+
+    @app.post("/api/projects/{pid}/links/check")
+    def check_links(pid: str, body: Annotated[dict | None, Body()] = None) -> dict:
+        """ "Check links": the blind link checks as a background job (`kind` "links"; follow it
+        with GET /events, stop it with POST /runs/cancel). {"model": null, "checks": null}.
+        409 while another run is going; 400 with no model or the demo."""
+        from texclaim.config import ConfigError, load_settings
+        from texclaim.deps import service as ls
+
+        p = project(pid)
+        body = body or {}
+        try:
+            checks = int(body["checks"]) if body.get("checks") is not None else None
+        except (TypeError, ValueError) as e:
+            raise HTTPException(422, "checks must be 1, 2 or 3") from e
+        try:
+            settings = ls.with_checks(load_settings(p.path, cli=p.settings.overrides()),
+                                      body.get("model") or None, checks)  # fmt: skip
+            ls.usable_check_model(settings)
+        except ConfigError as e:
+            raise HTTPException(400, str(e)) from e
+        try:
+            job = jobs.start_links(p, model=body.get("model") or None, checks=checks)
+        except RuntimeError as e:
+            raise HTTPException(409, str(e)) from e
+        return job.snapshot()
 
     @app.get("/api/projects/{pid}/corrections.bib")
     def download_corrections(pid: str) -> Response:

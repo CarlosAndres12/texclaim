@@ -25,12 +25,18 @@ config_app = typer.Typer(
     help="Keys, default model and other global settings (the .env file).", no_args_is_help=True
 )
 links_app = typer.Typer(
-    help="Dependency links between claims: list, add, confirm, reject, detect, verify.",
+    help="Dependency links between claims: list, add, confirm, reject, kind, reverse, detect, "
+    "verify.",
     no_args_is_help=True,
 )
 app.add_typer(config_app, name="config")
 app.add_typer(sources_app, name="sources")
 app.add_typer(links_app, name="links")
+
+OFFLINE_HELP = (
+    "Don't look up sources or bibliography online. Your text is still sent to the model you "
+    "chose; to keep everything on this computer, use a local model."
+)
 cascade_app = typer.Typer(
     help="How verdicts pass from a statement to those that rest on it: explain, preview.",
     no_args_is_help=True,
@@ -186,7 +192,7 @@ def check(
     ] = None,
     concurrency: Annotated[int | None, typer.Option("--concurrency")] = None,
     max_cost: Annotated[float | None, typer.Option("--max-cost", help="LLM budget in USD.")] = None,
-    offline: Annotated[bool, typer.Option("--offline", help="No network requests.")] = False,
+    offline: Annotated[bool, typer.Option("--offline", help=OFFLINE_HELP)] = False,
     pdf_dir: Annotated[list[str] | None, typer.Option("--pdf-dir")] = None,
     dry_run: Annotated[bool, typer.Option("--dry-run", help="Plan only; no LLM calls.")] = False,
     fail_on: Annotated[
@@ -417,7 +423,7 @@ def _dry_run_output(outcome, settings, verifier) -> None:
 def fetch(
     folder: FolderArg = Path("."),
     main_file: Annotated[str | None, typer.Option("--main", help="Root .tex file.")] = None,
-    offline: Annotated[bool, typer.Option("--offline", help="No network requests.")] = False,
+    offline: Annotated[bool, typer.Option("--offline", help=OFFLINE_HELP)] = False,
     openalex_api_key: Annotated[
         str | None, typer.Option("--openalex-api-key", help="Prefer the environment or keyring.")
     ] = None,
@@ -809,6 +815,11 @@ def cascade_preview(
         typer.echo(f"  {a['label']}: {a['before'] or '-'} -> {a['after'] or '-'}  {a['text'][:80]}")
     if x["offers"] != x["offers_before"]:
         typer.echo(f"  re-checks offered: {x['offers_before']} -> {x['offers']}")
+    if x.get("may_rest"):
+        typer.echo(f"{len(x['may_rest'])} more may rest on this; they are not affected until you "
+                   "confirm the link (`texclaim links confirm DEPENDENT PREMISE`):")  # fmt: skip
+        for m in x["may_rest"]:
+            typer.echo(f"  {m['label']} <- {m['premise_label']}  {m['text'][:80]}")
 
 
 @app.command()
@@ -896,13 +907,15 @@ _KIND = {"repeats": "=", "restates": "~", "derives": "<", "basis": "?"}
 
 
 CHECK_OUTCOME = {
-    "verified": "checked by {n} independent checks: they agree",
-    "rejected": "rejected by the checks ({n} independent checks: no link)",
-    "reversed": "the {n} independent checks say it runs the other way",
-    "split": "the {n} independent checks disagree",
-    "incomplete": "not checked yet",
+    "verified": "Confirmed by {n} separate model checks",
+    "unmeasured": "The checks agree; confirm to apply (this model is not on the measured list)",
+    "rejected": "Not confirmed by the model's checks",
+    "reversed": "The checks think it runs the other way (`texclaim links reverse` turns it round)",
+    "split": "The model's checks disagree; your call",
+    "incomplete": "Not checked (no model, or the budget ran out)",
 }
 DIRECTION = {"forward": "rests on it", "reverse": "the other way round", "none": "no link"}
+STATUS = {"active": "passes verdicts on", "suggested": "suggested", "rejected": "REJECTED"}
 
 
 def check_lines(checks: dict | None) -> list[str]:
@@ -911,7 +924,13 @@ def check_lines(checks: dict | None) -> list[str]:
         return []
     items = checks.get("items") or []
     n = len(items)
-    out = [CHECK_OUTCOME.get(checks.get("outcome"), checks.get("outcome") or "").format(n=n)]
+    outcome = checks.get("outcome") or ""
+    if outcome == "verified" and checks.get("unmeasured"):
+        outcome = "unmeasured"
+    if outcome == "verified" and n == 1:
+        out = ["Confirmed by the model's check"]
+    else:
+        out = [CHECK_OUTCOME.get(outcome, outcome).format(n=n)]
     for i, c in enumerate(items, start=1):
         if c is None:
             out.append(f"  check {i}: no answer")
@@ -926,10 +945,12 @@ def check_lines(checks: dict | None) -> list[str]:
 
 def _link_line(x: dict) -> str:
     d, p = x["dependent_at"], x["premise_at"]
-    st = {"active": "active", "suggested": "suggested", "rejected": "REJECTED"}[x["status"]]
+    st = STATUS[x["status"]]
     if x["status"] == "rejected" and x["origin"] != "human":
-        st = "REJECTED BY THE CHECKS"
+        st = "NOT CONFIRMED BY THE MODEL'S CHECKS"
     who = "you" if x["origin"] == "human" else x["method"]
+    if x.get("human") == "kind":
+        who += ", kind set by you"
     group = f" group {x['group']}" if x.get("group") else ""
     checks = "".join(f"\n    {ln}" for ln in check_lines(x.get("checks")))
     return (
@@ -965,7 +986,10 @@ def links_list(
     ] = None,
     status: Annotated[
         str | None,
-        typer.Option("--status", help="active, suggested or rejected (by you or by the checks)."),
+        typer.Option(
+            "--status",
+            help="active, suggested or rejected (by you, or not confirmed by the model's checks).",
+        ),
     ] = None,
     as_json: Annotated[bool, typer.Option("--json")] = False,
 ) -> None:
@@ -1040,6 +1064,29 @@ def links_reject(
     _link_edit("reject", dependent, premise, folder, note=note)
 
 
+@links_app.command("kind")
+def links_kind(
+    dependent: Annotated[str, typer.Argument()],
+    premise: Annotated[str, typer.Argument()],
+    kind: Annotated[str, typer.Argument(help="repeats, restates or derives.")],
+    folder: FolderArg = Path("."),
+) -> None:
+    """Change only the kind of an automatic link: a suggested link stays suggested (confirm it
+    separately)."""
+    _link_edit("kind", dependent, premise, folder, kind=kind)
+
+
+@links_app.command("reverse")
+def links_reverse(
+    dependent: Annotated[str, typer.Argument()],
+    premise: Annotated[str, typer.Argument()],
+    folder: FolderArg = Path("."),
+) -> None:
+    """Turn a link round (when the checks say it runs the other way): rejects `dependent <-
+    premise` and adds `premise <- dependent`. Only when the user decides it."""
+    _link_edit("reverse", dependent, premise, folder)
+
+
 @links_app.command("clear")
 def links_clear(
     dependent: Annotated[str, typer.Argument()],
@@ -1075,7 +1122,8 @@ def links_detect(
 
 def _links_summary(st: dict) -> None:
     calls = f", {st['model_calls']} model call(s)" if st["model_calls"] else ""
-    rejected = f", {st['rejected']} rejected by the checks" if st.get("rejected") else ""
+    rejected = (f", {st['rejected']} not confirmed by the model's checks"
+                if st.get("rejected") else "")  # fmt: skip
     typer.echo(f"{st['links']} links: {st['active']} active, {st['suggested']} suggested"
                f"{rejected}{calls}")  # fmt: skip
     v = st.get("verify")
@@ -1083,6 +1131,10 @@ def _links_summary(st: dict) -> None:
         typer.echo(f"link checks ({v['checks']} per link, {v['model']}): {v['verified']} verified, "
                    f"{v['rejected']} rejected, {v['unsure']} left as suggestions; "
                    f"{v['calls']} model call(s), {v['cached']} cached")  # fmt: skip
+        if v.get("unmeasured"):
+            typer.echo(f"{v['unmeasured']} verified link(s) stay suggested: {v['model']} is not on "
+                       "the measured list, so the checks agree but you confirm them "
+                       "(`texclaim links confirm`)")  # fmt: skip
         if v["budget_exhausted"]:
             typer.echo("stopped at the maximum cost; the rest stay suggested", err=True)
 
@@ -1098,8 +1150,9 @@ def links_verify(
     ] = None,
 ) -> None:
     """Check the automatic links of the last check blind (calls the model; answers are cached,
-    so unchanged links cost nothing). Verified links cascade; links every check rejects are
-    shown as rejected by the checks; the rest stay suggested."""
+    so unchanged links cost nothing). Verified links cascade when the check model is on the
+    measured list (otherwise they wait for you to confirm them); links every check rejects are
+    shown as not confirmed by the model's checks; the rest stay suggested."""
     from texclaim.config import ConfigError
     from texclaim.deps import service as ls
 

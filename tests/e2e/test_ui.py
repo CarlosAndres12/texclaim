@@ -156,7 +156,11 @@ def test_full_check_flow(server, page: Page):
     page.get_by_role("combobox", name="Model").click()
     page.get_by_role("option", name="demo", exact=True).click()
     page.get_by_test_id("scope-two").click()
-    page.get_by_role("switch", name="Offline (do not download sources)").click()
+    page.get_by_role("switch", name="Don't look up sources or bibliography online").click()
+    # offline stops lookups only: the text still goes to the model
+    expect(
+        page.get_by_text("Your text is still sent to the model you chose (demo)")
+    ).to_be_visible()
     expect(page.get_by_test_id("save-settings")).to_have_text("Saved")  # auto-saved
 
     page.get_by_test_id("start-run").click()
@@ -245,7 +249,7 @@ def test_not_found_page(server, page: Page):
 def test_unsaved_settings_apply_to_the_run(server, page: Page):
     pid = _create_latex_project(server)
     page.goto(f"{server}/projects/{pid}/settings?lang=en")
-    page.get_by_role("switch", name="Offline (do not download sources)").click()
+    page.get_by_role("switch", name="Don't look up sources or bibliography online").click()
     page.get_by_role("combobox", name="Model").click()
     page.get_by_role("option", name="demo", exact=True).click()
     page.get_by_test_id("start-run").click()  # immediately, before the auto-save delay
@@ -542,7 +546,7 @@ def test_dependency_links_confirm_reject_add_and_reload(server, page: Page):
     expect(ours).to_have_attribute("data-origin", "human")
     base.get_by_test_id("link-reject").click()
     expect(base).to_have_count(0)
-    expect(panel.get_by_test_id("links-rejected-toggle")).to_contain_text("1 rejected link")
+    expect(panel.get_by_test_id("links-rejected-toggle")).to_contain_text("1 link you rejected")
 
     # add a premise by hand: pick another claim
     panel.get_by_test_id("link-add-open").click()
@@ -608,19 +612,18 @@ class _LinkChecker:
         return json.dumps({"items": out}), 0.0
 
 
-def test_link_checks_verified_with_reasons_and_rejected_by_the_checks(
-    server, page: Page, monkeypatch
-):
+def test_link_checks_verified_with_reasons_and_not_confirmed(server, page: Page, monkeypatch):
     import httpx
 
     pid = _checked_project(server)
     monkeypatch.setattr("texclaim.check.make_verifier",
                         lambda s, api_key=None: _LinkChecker(s.model))  # fmt: skip
-    r = httpx.post(f"{server}/api/projects/{pid}/links/verify", json={"model": "fake/links"},
-                   timeout=60)  # fmt: skip
+    # a model on the measured list: links its checks verify pass verdicts on
+    r = httpx.post(f"{server}/api/projects/{pid}/links/verify",
+                   json={"model": "cli:codex/gpt-6-luna"}, timeout=60)  # fmt: skip
     assert r.status_code == 200, r.text
     v = r.json()["verify"]
-    assert v["verified"] >= 1 and v["rejected"] >= 1 and v["checks"] == 2
+    assert v["verified"] >= 1 and v["rejected"] >= 1 and v["checks"] == 2 and not v["unmeasured"]
     # the demo model cannot check links
     assert httpx.post(f"{server}/api/projects/{pid}/links/verify", json={}).status_code == 400
 
@@ -632,27 +635,31 @@ def test_link_checks_verified_with_reasons_and_rejected_by_the_checks(
     ours = relies.filter(has_text="Ours | 91.2")
     expect(ours).to_have_attribute("data-status", "active")
     expect(ours).to_have_attribute("data-kind", "restates")
+    expect(ours).to_contain_text("Says the same in other words")  # read from this side
+    expect(ours).to_contain_text("passes verdicts on")
     checks = ours.get_by_test_id("link-checks")
     expect(checks).to_have_attribute("data-outcome", "verified")
-    expect(checks).to_contain_text("checked by 2 independent checks")
+    expect(checks).to_contain_text("Confirmed by 2 separate model checks")
     checks.get_by_test_id("link-checks-toggle").click()
     reasons = ours.get_by_test_id("link-check-reasons")
     expect(reasons.locator("li")).to_have_count(2)
     expect(reasons).to_contain_text("Check 1:")
     expect(reasons).to_contain_text("Both give 91.2 for our model.")
-    expect(reasons).to_contain_text("fake/links")
+    expect(reasons).to_contain_text("cli:codex/gpt-6-luna")
 
-    # the Baseline row was rejected by the checks: hidden, shown behind the toggle, confirmable
-    expect(relies.filter(has_text="Baseline | 88.0")).to_have_count(0)
-    panel.get_by_test_id("links-rejected-toggle").click()
-    rejected = panel.get_by_test_id("rejected-links").get_by_test_id("link-row")
-    base = rejected.filter(has_text="Baseline | 88.0")
-    expect(base).to_contain_text("rejected by the checks")
+    # the Baseline row was not confirmed by the checks: shown with the suggestions, dashed,
+    # never struck through; the collapsed list holds only links a person rejected
+    base = relies.filter(has_text="Baseline | 88.0")
+    expect(base).to_have_count(1)
+    expect(base).to_have_attribute("data-shown", "suggested")
+    expect(base).to_have_class(re.compile("border-dashed"))
+    expect(base.locator(".line-through")).to_have_count(0)
+    expect(base).to_contain_text("Not confirmed by the model's checks")
     expect(base.get_by_test_id("link-checks")).to_have_attribute("data-outcome", "rejected")
+    expect(panel.get_by_test_id("links-rejected-toggle")).to_have_count(0)
     base.get_by_test_id("link-confirm").click()
-    confirmed = relies.filter(has_text="Baseline | 88.0")
-    expect(confirmed).to_have_attribute("data-status", "active")
-    expect(confirmed).to_have_attribute("data-origin", "human")
+    expect(base).to_have_attribute("data-status", "active")
+    expect(base).to_have_attribute("data-origin", "human")
 
     # the CLI-facing report agrees
     rep = httpx.get(f"{server}/api/projects/{pid}/report.json").json()
@@ -661,6 +668,139 @@ def test_link_checks_verified_with_reasons_and_rejected_by_the_checks(
     assert link["checks"]["outcome"] == "verified" and link["status"] == "active"
     assert "checked by 2 independent checks" in httpx.get(
         f"{server}/api/projects/{pid}/report.md").text  # fmt: skip
+
+    # a model not on the measured list: the checks agree, but the link waits for the person
+    r = httpx.post(f"{server}/api/projects/{pid}/links/verify", json={"model": "fake/links"},
+                   timeout=60)  # fmt: skip
+    assert r.status_code == 200 and r.json()["verify"]["unmeasured"] >= 1, r.text
+    page.reload()
+    panel = page.get_by_test_id("claim-detail").get_by_test_id("dependency-panel")
+    ours = (
+        panel.get_by_test_id("relies-on").get_by_test_id("link-row").filter(has_text="Ours | 91.2")
+    )
+    expect(ours).to_have_attribute("data-status", "suggested")
+    expect(ours.get_by_test_id("link-checks")).to_contain_text("The checks agree; confirm to apply")
+
+
+def test_kind_change_keeps_a_suggested_link_suggested(server, page: Page):
+    import httpx
+
+    pid = _checked_project(server)
+    page.goto(f"{server}/projects/{pid}/claims?lang=en")
+    page.get_by_test_id("claims-search").fill("compact model reaches 91.2")
+    page.get_by_test_id("claim-row").first.locator("button").first.click()
+    panel = page.get_by_test_id("claim-detail").get_by_test_id("dependency-panel")
+    ours = (
+        panel.get_by_test_id("relies-on").get_by_test_id("link-row").filter(has_text="Ours | 91.2")
+    )
+    expect(ours).to_have_attribute("data-status", "suggested")
+    expect(ours.get_by_test_id("link-checks")).to_contain_text("Not checked (no model")
+    ours.get_by_role("combobox", name="Kind of link").click()
+    page.get_by_role("option", name="Repeats").click()
+    expect(ours).to_have_attribute("data-kind", "repeats")
+    expect(ours).to_have_attribute("data-status", "suggested")
+    expect(ours).to_contain_text("Repeats it word for word")
+    expect(ours).to_contain_text("kind set by you")
+    rep = httpx.get(f"{server}/api/projects/{pid}/links").json()
+    link = next(x for x in rep["links"] if x["premise_at"]["text"].startswith("Ours | 91.2")
+                and "91.2%" in x["dependent_at"]["text"])  # fmt: skip
+    assert link["status"] == "suggested" and link["kind"] == "repeats"
+    # confirming is a separate action
+    ours.get_by_test_id("link-confirm").click()
+    expect(ours).to_have_attribute("data-status", "active")
+    expect(ours).to_have_attribute("data-kind", "repeats")
+
+
+def test_false_verdict_shows_what_may_rest_on_it(server, page: Page):
+    import httpx
+
+    pid = _checked_project(server)
+    httpx.put(f"{server}/api/projects/{pid}/settings",
+              json={"cascade_recheck": "never"}).raise_for_status()  # fmt: skip
+    links = httpx.get(f"{server}/api/projects/{pid}/links").json()["links"]
+    link = next(x for x in links if x["premise_at"]["text"].startswith("Ours | 91.2")
+                and "91.2%" in x["dependent_at"]["text"])  # fmt: skip
+    assert link["status"] == "suggested"
+    page.goto(f"{server}/projects/{pid}/claims?lang=en&c={link['premise']}")
+    detail = page.get_by_test_id("claim-detail")
+    # the preview already says it
+    detail.get_by_test_id("verdict-false").hover()
+    expect(detail.get_by_test_id("may-rest")).to_contain_text("may rest on this")
+    detail.get_by_test_id("verdict-false").click()
+    expect(detail.get_by_test_id("verdict-picker")).to_have_attribute("data-label", "false")
+    result = detail.get_by_test_id("verdict-result")
+    expect(result).to_contain_text("more may rest on this; they are not affected until you "
+                                   "confirm the link")  # fmt: skip
+    result.get_by_test_id("may-rest-review").click()
+    item = result.locator(f"[data-testid='may-rest-item'][data-key='{link['dependent']}']")
+    expect(item).to_contain_text("91.2")
+    item.get_by_test_id("may-rest-confirm").click()
+    expect(item.get_by_test_id("may-rest-confirmed")).to_be_visible()
+    links = httpx.get(f"{server}/api/projects/{pid}/links").json()["links"]
+    now = next(x for x in links if x["id"] == link["id"])
+    assert now["status"] == "active" and now["origin"] == "human"
+    claims = httpx.get(f"{server}/api/projects/{pid}/claims").json()["claims"]
+    dep = next(c for c in claims if c["key"] == link["dependent"])
+    assert dep["verdict_source"] == "cascade"  # confirmed: the False now passes on
+
+
+def test_check_links_button_estimate_progress_outcome(server, page: Page, monkeypatch):
+    import httpx
+
+    pid = _checked_project(server)
+    # the demo model cannot check links
+    page.goto(f"{server}/projects/{pid}/claims?lang=en")
+    page.get_by_test_id("check-links").click()
+    expect(page.get_by_test_id("check-links-no-model")).to_contain_text(
+        "Choose a model in Settings to check links")  # fmt: skip
+    calls = []
+
+    def make(s, api_key=None):
+        v = _LinkChecker(s.model)
+        ask = v.ask
+
+        async def counted(messages, max_tokens=2000):
+            calls.append(1)
+            return await ask(messages, max_tokens)
+
+        v.ask = counted
+        return v
+
+    monkeypatch.setattr("texclaim.check.make_verifier", make)
+    httpx.put(
+        f"{server}/api/projects/{pid}/settings", json={"model": "cli:codex"}
+    ).raise_for_status()  # another test cached Luna
+    page.reload()
+    page.get_by_test_id("check-links").click()
+    est = page.get_by_test_id("check-links-estimate")
+    expect(est).to_contain_text(
+        re.compile(
+            r"Check \d+ links with the model: \d+ requests?, "
+            r"about 1 min, billed to your Codex subscription"
+        )
+    )
+    n = int(est.get_attribute("data-calls") or "0")
+    assert n >= 1
+    page.get_by_test_id("check-links-start").click()
+    outcome = page.get_by_test_id("check-links-outcome")
+    expect(outcome).to_contain_text("Links checked:", timeout=20000)
+    expect(outcome).to_have_attribute("data-calls", str(n))
+    assert len(calls) == n
+    log = httpx.get(f"{server}/api/projects/{pid}/runs/current").json()["log"]
+    assert [e for e in log if e["type"] == "batch"][-1]["done"] == n
+    # the link the checks verified now passes verdicts on
+    page.get_by_test_id("claims-search").fill("compact model reaches 91.2")
+    page.get_by_test_id("claim-row").first.locator("button").first.click()
+    relies = page.get_by_test_id("claim-detail").get_by_test_id("relies-on")
+    expect(relies.get_by_test_id("link-row").filter(has_text="Ours | 91.2")).to_have_attribute(
+        "data-status", "active")  # fmt: skip
+    # a second click: everything is cached, no model call
+    page.get_by_test_id("check-links").click()
+    expect(page.get_by_test_id("check-links-estimate")).to_contain_text("already checked")
+    page.get_by_test_id("check-links-start").click()
+    expect(page.get_by_test_id("check-links-outcome")).to_have_attribute("data-calls", "0",
+                                                                         timeout=20000)  # fmt: skip
+    assert len(calls) == n
 
 
 def _checked_project(server: str) -> str:
