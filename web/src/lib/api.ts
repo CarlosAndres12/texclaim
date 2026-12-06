@@ -52,6 +52,15 @@ export interface LocalProbe {
   error?: string;
 }
 
+export interface AgentModels {
+  agent: string;
+  installed: boolean;
+  /** cli: the CLI's own listing; cache: Codex's cached catalog; curated: texclaim's short list */
+  source: "cli" | "cache" | "curated";
+  error: string | null;
+  models: { id: string; label: string }[];
+}
+
 export interface WebSettings {
   model: string | null;
   claim_scope: "auto" | "sentence" | "two" | "paragraph";
@@ -348,6 +357,8 @@ export const api = {
     req<TestResult>("/api/config/test", json("POST", body)),
   probeLocal: (target: "llamacpp" | "ollama") =>
     req<LocalProbe>("/api/config/test", json("POST", { target })),
+  agentModels: (agent: string, refresh = false) =>
+    req<AgentModels>(`/api/config/agents/${agent}/models${refresh ? "?refresh=true" : ""}`),
   projects: () => req<Project[]>("/api/projects"),
   project: (id: string) => req<Project>(`/api/projects/${id}`),
   createProject: (files: File[], name: string) => {

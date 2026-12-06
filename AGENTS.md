@@ -88,7 +88,7 @@ arxiv, asta, abstract), `openalex_max_usd`, `arxiv_max_downloads`, `pdf_dirs`,
 Other endpoints: `POST /api/projects` (multipart `files`, `name`), `POST /api/projects/local`
 (`{"path": "/abs/folder"}`), `POST /api/projects/{id}/runs` (`{"force": false, "dry_run": false}`),
 `GET /api/projects/{id}/events` (SSE progress), `GET /api/projects/{id}/report`,
-`GET /api/projects/{id}/report.{md,json,html,docx}`, `GET /api/projects/{id}/graph`,
+`GET /api/config/agents/{agent}/models` (models an agent CLI offers), `GET /api/projects/{id}/report.{md,json,html,docx}`, `GET /api/projects/{id}/graph`,
 `GET /api/projects/{id}/annotated.pdf`, `PUT /api/projects/{id}/review/{finding_id}`
 (`{"status": "dismissed", "note": "..."}`). Record a review only when the user decides it.
 

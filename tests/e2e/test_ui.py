@@ -292,7 +292,34 @@ def test_recheck_everything_asks_first(server, page: Page):
     expect(page.get_by_test_id("run-state")).to_contain_text("Estimate finished", timeout=30_000)
 
 
-def test_global_settings_page(server, page: Page, tmp_path):
+FAKE_PI = """#!/bin/sh
+case "$*" in
+  *--list-models*) printf 'provider  model                    context  max-out  thinking  images\\n'
+    printf 'anthropic claude-haiku-5-5         1M       128K     yes       yes\\n'
+    printf 'omlx      Inkling-2-Mini-MLX-8bit  786.4K   32.8K    yes       yes\\n' ;;
+  *) echo 'the fake pi only lists models' >&2; exit 1 ;;
+esac
+"""
+
+
+@pytest.fixture
+def fake_agent_clis(tmp_path):
+    """Only a fake pi on PATH: its model list is mocked and no real agent CLI is run."""
+    from texclaim.verifier import cli_models
+
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    (bin_dir / "pi").write_text(FAKE_PI)
+    (bin_dir / "pi").chmod(0o755)
+    old = os.environ["PATH"]
+    os.environ["PATH"] = os.pathsep.join([str(bin_dir), "/usr/bin", "/bin"])
+    cli_models.clear_cache()
+    yield
+    os.environ["PATH"] = old
+    cli_models.clear_cache()
+
+
+def test_global_settings_page(server, page: Page, tmp_path, fake_agent_clis):
     page.goto(f"{server}/settings?lang=en")
     expect(page.get_by_role("heading", name="Settings", exact=True)).to_be_visible()
     # default model: demo, saved and tested
@@ -311,10 +338,26 @@ def test_global_settings_page(server, page: Page, tmp_path):
     assert "sk-e2e-secret-value" not in page.content()
     row.get_by_role("button", name="Remove").click()
     expect(row).to_contain_text("Not set")
-    # agent CLI cards are listed
+    # agent CLI cards are listed; an installed CLI's own models can be picked from a list
     expect(page.get_by_test_id("agent-claude")).to_be_visible()
+    pi = page.get_by_test_id("agent-pi")
+    expect(pi.get_by_test_id("agent-models-pi")).to_contain_text("2 models listed by pi")
+    pi.get_by_role("combobox", name="Model name for cli:pi").click()
+    pi.get_by_role("option", name="omlx/Inkling-2-Mini-MLX-8bit").click()
+    expect(pi.get_by_role("combobox", name="Model name for cli:pi")).to_have_value(
+        "omlx/Inkling-2-Mini-MLX-8bit"
+    )
+    pi.get_by_role("button", name="Use as default").click()
+    expect(page.get_by_test_id("health")).to_contain_text("cli:pi/omlx/Inkling-2-Mini-MLX-8bit")
+    # typing filters the list and any other name can still be typed
+    pi.get_by_role("combobox", name="Model name for cli:pi").fill("haiku")
+    expect(pi.get_by_role("option")).to_have_count(1)
+    pi.get_by_role("combobox", name="Model name for cli:pi").fill("my-provider/my-model")
+    expect(pi).to_contain_text("Not in the list")
     # every kind of model can be chosen here: a provider's model ...
     row.get_by_label("Model name for openai").fill("gpt-5")
+    # Enter keeps the name typed and closes the suggestions
+    row.get_by_label("Model name for openai").press("Enter")
     row.get_by_role("button", name="Use as default").click()
     expect(page.get_by_test_id("health")).to_contain_text("openai/gpt-5")
     # ... a local server's URL and settings ...

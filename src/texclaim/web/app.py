@@ -153,6 +153,17 @@ def create_app(store: ProjectStore | None = None) -> FastAPI:
             raise HTTPException(400, str(e)) from e
         return get_config()
 
+    @app.get("/api/config/agents/{agent}/models")
+    async def agent_models(agent: str, refresh: bool = False) -> dict:
+        """The models an agent CLI offers (its own listing when it has one, else a curated list).
+        Never calls a model; a CLI that hangs or fails still answers with the curated list."""
+        from texclaim.verifier.cli_models import list_agent_models
+
+        try:
+            return await list_agent_models(agent, refresh=refresh)
+        except ValueError as e:
+            raise HTTPException(404, str(e)) from e
+
     @app.post("/api/config/test")
     async def test_config(body: Annotated[dict, Body()]) -> dict:
         """Body: {"target": "model", "model": "cli:claude"}, {"target": "openalex"}, "asta", or

@@ -399,3 +399,22 @@ def test_review_survives_rerun_and_dismiss_suppresses(client):
     u = next(u for u in client.get(f"/api/projects/{pid}/report").json()["units"]
              if u["id"] == f["id"])  # fmt: skip
     assert u["review"] is None and not u["suppressed"]
+
+
+def test_config_agent_models(client, monkeypatch):
+    """Each agent CLI card lists that CLI's models; the listing itself is mocked here."""
+    from texclaim.verifier import cli_models
+
+    seen = []
+
+    async def fake(agent, *, refresh=False, timeout=cli_models.TIMEOUT):
+        seen.append((agent, refresh))
+        if agent not in ("claude", "codex", "pi", "agy"):
+            raise ValueError("unknown")
+        return {"agent": agent, "installed": True, "source": "cli", "error": None,
+                "models": [{"id": "omlx/Inkling-2-Mini-MLX-8bit", "label": ""}]}  # fmt: skip
+
+    monkeypatch.setattr(cli_models, "list_agent_models", fake)
+    r = client.get("/api/config/agents/pi/models?refresh=true").json()
+    assert r["models"][0]["id"] == "omlx/Inkling-2-Mini-MLX-8bit" and seen == [("pi", True)]
+    assert client.get("/api/config/agents/nope/models").status_code == 404

@@ -63,3 +63,14 @@ for each intended verdict under `by_verdict`.
 The paywalled-source labels depend on what texclaim can download: if some source finds the full
 text, the claim gets a real verdict instead of UNCHECKABLE. `tests/test_evals.py` checks that every
 label is a unit texclaim checks and that every planted error applies.
+
+For a model on a local OpenAI-compatible server (oMLX, LM Studio, vLLM, llama.cpp), send several
+requests at once and give each one room for the 60k-token evidence budget, for example:
+
+```bash
+LLAMACPP_API_BASE=http://<host>:8000/v1 LLAMACPP_PARALLEL=4 LLAMACPP_CONTEXT=262144 \
+  make eval-synthetic MODEL=llamacpp/<model>
+```
+
+texclaim divides the context among the parallel requests (here 65,536 tokens each). With a thinking
+model most of the time goes to thinking (about 2,000 tokens per claim).

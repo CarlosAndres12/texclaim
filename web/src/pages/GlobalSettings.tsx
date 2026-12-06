@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
-  BookOpen, Bot, CheckCircle2, Cpu, Search, CircleSlash, FlaskConical, KeyRound, Loader2, Lock, Save, Server, SlidersHorizontal, Trash2, XCircle,
+  BookOpen, Bot, CheckCircle2, Cpu, Search, CircleSlash, FlaskConical, KeyRound, Loader2, Lock, RefreshCw, Save, Server, SlidersHorizontal, Trash2, XCircle,
 } from "lucide-react";
 import { api, type GlobalConfig, type LocalProbe, type TestResult } from "@/lib/api";
 import { friendlyError } from "@/lib/errors";
@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Select } from "@/components/ui/select";
+import { Combobox, type ComboOption } from "@/components/ui/combobox";
 import { Alert, Skeleton } from "@/components/ui/misc";
 import { ErrorState, PageHeader } from "@/components/common";
 
@@ -34,10 +35,6 @@ const PROVIDER_FOR_KEY: Record<string, string> = {
   OPENROUTER_API_KEY: "openrouter/anthropic/claude-haiku-5-5",
 };
 
-const AGENT_MODELS: Record<string, string[]> = {
-  claude: ["haiku", "sonnet", "opus"],
-  pi: ["anthropic/claude-haiku-5-5", "openai/gpt-5-mini", "google/gemini-2.5-flash"],
-};
 const PROVIDER_MODELS: Record<string, string[]> = {
   anthropic: ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"],
   openai: ["gpt-5-mini", "gpt-5"],
@@ -50,9 +47,9 @@ const PROVIDER_MODELS: Record<string, string[]> = {
 };
 
 /** Pick the model part after a fixed prefix (cli:claude/… or anthropic/…), test it, make it the default. */
-function ModelPicker({ prefix, sep, initial, suggestions, placeholder, saved, onUse, emptyOk }: {
-  prefix: string; sep: string; initial: string; suggestions: string[]; placeholder: string;
-  saved: string; onUse: (m: string) => void; emptyOk?: boolean;
+function ModelPicker({ prefix, sep, initial, suggestions, placeholder, saved, onUse, emptyOk, loading, status }: {
+  prefix: string; sep: string; initial: string; suggestions: (string | ComboOption)[]; placeholder: string;
+  saved: string; onUse: (m: string) => void; emptyOk?: boolean; loading?: boolean; status?: React.ReactNode;
 }) {
   const { t } = useTranslation();
   const [name, setName] = React.useState(initial);
@@ -60,15 +57,15 @@ function ModelPicker({ prefix, sep, initial, suggestions, placeholder, saved, on
   const [result, setResult] = React.useState<TestResult | null>(null);
   const full = name.trim() ? `${prefix}${sep}${name.trim()}` : emptyOk ? prefix : "";
   const test = useMutation({ mutationFn: (m: string) => api.testConfig({ target: "model", model: m }), onSuccess: setResult });
-  const listId = `models-${prefix.replace(/[^a-z0-9]/gi, "-")}`;
+  const options = suggestions.map((o) => (typeof o === "string" ? { value: o } : o));
   return (
     <div className="space-y-1.5">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="font-mono text-xs text-muted-foreground">{prefix}{sep}</span>
-        <Input list={listId} value={name} onChange={(e) => { setName(e.target.value); setResult(null); }} placeholder={placeholder}
-          aria-label={`${t("config.modelName")} ${prefix}`} className="h-8 min-w-0 flex-1 font-mono text-xs" />
-        <datalist id={listId}>{suggestions.map((m) => <option key={m} value={m} />)}</datalist>
+      <div className="flex items-center gap-1.5">
+        <span className="shrink-0 font-mono text-xs text-muted-foreground">{prefix}{sep}</span>
+        <Combobox value={name} onChange={(v) => { setName(v); setResult(null); }} options={options} placeholder={placeholder}
+          ariaLabel={`${t("config.modelName")} ${prefix}`} className="flex-1" loading={loading} emptyText={t("config.noModelMatch")} />
       </div>
+      {status}
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant="outline" onClick={() => full && test.mutate(full)} disabled={!full || test.isPending}>
           {test.isPending ? <Loader2 className="animate-spin" /> : <FlaskConical />}{t("config.test")}
@@ -78,6 +75,55 @@ function ModelPicker({ prefix, sep, initial, suggestions, placeholder, saved, on
         </Button>
       </div>
       <TestBadge r={result} />
+    </div>
+  );
+}
+
+/** One agent CLI: its models come from the CLI itself when it can list them (never a model call). */
+function AgentCard({ name, installed, saved, onUse }: { name: string; installed: boolean; saved: string; onUse: (m: string) => void }) {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["agent-models", name], queryFn: () => api.agentModels(name), enabled: installed, staleTime: 5 * 60_000 });
+  const refresh = useMutation({
+    mutationFn: () => api.agentModels(name, true),
+    onSuccess: (d) => qc.setQueryData(["agent-models", name], d),
+  });
+  const d = q.data;
+  const busy = q.isFetching || refresh.isPending;
+  const options: ComboOption[] = (d?.models ?? []).map((m) => {
+    const slash = name === "pi" ? m.id.indexOf("/") : -1;
+    return { value: m.id, hint: m.label || undefined, group: slash > 0 ? m.id.slice(0, slash) : undefined };
+  });
+  const source = !d ? (busy ? t("config.agentModels.loading") : "")
+    : d.source === "cli" ? t("config.agentModels.cli", { n: d.models.length, agent: AGENT_NAMES[name] })
+    : d.source === "cache" ? t("config.agentModels.cache", { n: d.models.length })
+    : name === "claude" ? t("config.agentModels.claude")
+    : t("config.agentModels.curated", { agent: AGENT_NAMES[name] });
+  return (
+    <div className="space-y-2 rounded-lg border p-3" data-testid={`agent-${name}`}>
+      <div className="flex items-center justify-between">
+        <p className="font-medium">{AGENT_NAMES[name]}</p>
+        <Badge variant="outline" className={installed ? "border-supported/40 text-supported" : "text-muted-foreground"}>
+          {installed ? t("config.installed") : t("config.notInstalled")}
+        </Badge>
+      </div>
+      {!installed && <p className="font-mono text-xs text-muted-foreground">cli:{name}</p>}
+      {installed && (
+        <ModelPicker prefix={`cli:${name}`} sep="/" emptyOk saved={saved} onUse={onUse}
+          initial={savedPart(saved, `cli:${name}`, "/")} suggestions={options} loading={busy}
+          placeholder={t("config.agentModelPlaceholder")}
+          status={
+            <div className="flex items-start gap-1 text-[11px] text-muted-foreground" data-testid={`agent-models-${name}`}>
+              <span className="min-w-0 flex-1 break-words" title={d?.error ?? undefined}>{source}{d?.error ? ` (${d.error})` : ""}</span>
+              {name !== "claude" && (
+                <button type="button" onClick={() => refresh.mutate()} disabled={busy} aria-label={`${t("config.agentModels.refresh")} ${AGENT_NAMES[name]}`}
+                  title={t("config.agentModels.refresh")} className="cursor-pointer rounded p-0.5 hover:bg-accent hover:text-foreground disabled:opacity-45">
+                  <RefreshCw className={cn("size-3", busy && "animate-spin")} />
+                </button>
+              )}
+            </div>
+          } />
+      )}
     </div>
   );
 }
@@ -326,24 +372,9 @@ export default function GlobalSettingsPage() {
           <CardTitle className="flex items-center gap-2"><Bot className="size-4" />{t("config.agentsTitle")}</CardTitle>
           <CardDescription>{t("config.agentsBody")}</CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-3 md:grid-cols-3">
-          {cfg.cli_agents.map((a) => (
-            <div key={a.name} className="space-y-2 rounded-lg border p-3" data-testid={`agent-${a.name}`}>
-              <div className="flex items-center justify-between">
-                <p className="font-medium">{AGENT_NAMES[a.name]}</p>
-                <Badge variant="outline" className={a.installed ? "border-supported/40 text-supported" : "text-muted-foreground"}>
-                  {a.installed ? t("config.installed") : t("config.notInstalled")}
-                </Badge>
-              </div>
-              <p className="font-mono text-xs text-muted-foreground">cli:{a.name}</p>
-              {a.installed && (
-                <ModelPicker prefix={`cli:${a.name}`} sep="/" emptyOk saved={saved} onUse={useModel}
-                  initial={savedPart(saved, `cli:${a.name}`, "/")} suggestions={AGENT_MODELS[a.name] ?? []}
-                  placeholder={t("config.agentModelPlaceholder")} />
-              )}
-            </div>
-          ))}
-          <p className="text-xs text-muted-foreground md:col-span-3">{t("config.agentsSafety")}</p>
+        <CardContent className="grid gap-3 md:grid-cols-2">
+          {cfg.cli_agents.map((a) => <AgentCard key={a.name} name={a.name} installed={a.installed} saved={saved} onUse={useModel} />)}
+          <p className="text-xs text-muted-foreground md:col-span-2">{t("config.agentsSafety")}</p>
         </CardContent>
       </Card>
 
