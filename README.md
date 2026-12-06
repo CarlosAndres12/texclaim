@@ -296,7 +296,7 @@ texclaim never bypasses access controls.
 
 ```bash
 uv sync --all-extras                    # exact versions from uv.lock
-make test lint            # uses .venv when it exists, otherwise the tools on PATH
+make test lint                          # uses .venv when it exists, otherwise the tools on PATH
 make web                                # rebuild the React UI into src/texclaim/web/static
 make e2e                                # browser tests (Playwright, Chromium)
 TEXCLAIM_LIVE_TESTS=1 pytest -m live    # real network and LLM calls, opt-in
