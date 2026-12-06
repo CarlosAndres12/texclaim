@@ -218,9 +218,11 @@ subscription); never the Mac's local models or this PC's CPU.
    holds only the manifest of hashes.
 3. **Second model**: the second check uses `cli:claude` (alternative (b) in section 6 becomes the
    primary's second check if L3 shows it is more independent; otherwise it stays alternative (b)).
-4. **If the primary fails**: the cascade uses links a person confirmed **and links confirmed by a
-   stricter agent check**: all three framings agreeing, with the second check on `cli:claude`. That
-   stricter configuration is pre-registered as fallback (c) and scored in the same L4 sitting; if it
-   also fails the bars, only person-confirmed links cascade. (Reading of the answer "and agents
-   checks"; to be corrected if meant otherwise.)
+4. **If the primary fails**: agents decide instead of a person. The fallback (c) is a stricter agent
+   check (all three framings agreeing, the second check on `cli:claude`); it is pre-registered and
+   scored in the same L4 sitting, and if it passes, its verified links cascade. If it also fails, only
+   person-confirmed links cascade, and the report says so. The check models are **configurable from the
+   web app** (one model per check, so a stronger model can be chosen), added to L3; a model not on the
+   measured list still only suggests (L1).
+   L3–L5 run through without stopping (author's answer).
 5. Cost ceiling 25 % of a run's calls and 6. `overstates_premise` as a note only: the proposed defaults.
