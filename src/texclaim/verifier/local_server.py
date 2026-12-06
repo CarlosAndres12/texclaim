@@ -22,6 +22,7 @@ PREFIX = "llamacpp"
 DEFAULT_BASE = "http://127.0.0.1:8080/v1"
 NO_KEY = "sk-no-key-required"
 LOCAL_TIMEOUT = 900  # seconds per request for models on your own hardware
+LOCAL_MAX_OUTPUT = 3000  # tokens per verdict; a runaway generation ends as invalid output
 
 
 def is_local(model: str | None) -> bool:

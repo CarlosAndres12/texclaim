@@ -142,3 +142,28 @@ def test_local_models_get_a_long_timeout():
         v = LiteLLMVerifier(m)
         assert v._kwargs()["timeout"] == local_server.LOCAL_TIMEOUT and v.num_retries == 1
     assert LiteLLMVerifier("openai/gpt-5")._kwargs()["timeout"] == 120
+
+
+async def test_local_verdicts_have_an_output_cap(monkeypatch):
+    from types import SimpleNamespace
+
+    from texclaim.verifier.llm_client import VerifyRequest
+
+    sent = []
+
+    async def fake(**kw):
+        sent.append(kw)
+        msg = SimpleNamespace(content="{}")
+        return SimpleNamespace(choices=[SimpleNamespace(message=msg)], usage=None)
+
+    for model, capped in (("llamacpp/qwen3", True), ("ollama/qwen3", True),
+                          ("anthropic/claude-haiku-5-5", False)):  # fmt: skip
+        v = LiteLLMVerifier(model)
+        monkeypatch.setattr(v, "_complete", fake)
+        try:
+            await v.verify(VerifyRequest(unit=None, evidence=None, messages=[]))
+        except Exception:  # noqa: BLE001 - "{}" is not a valid verdict; only the request matters
+            pass
+        assert ("max_tokens" in sent[-1]) is capped
+        if capped:
+            assert sent[-1]["max_tokens"] == local_server.LOCAL_MAX_OUTPUT

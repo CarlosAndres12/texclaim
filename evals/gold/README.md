@@ -26,3 +26,16 @@ Then run `make eval MODEL=<model>` (add `ARGS="--perturb"` for synthetic perturb
 keys). Results land in `evals/results/<date>-<model>.json`; copy the headline numbers into
 `PROGRESS.md`. The v1 release bar is `CONTRADICTED` precision >= 0.8 and a false-alarm rate on
 supported units <= 10%; the numbers are recorded either way.
+
+## End-to-end check on the example papers
+
+`make eval-papers MODEL=<model>` runs the whole pipeline (parsing, source download, evidence,
+verification) on `examples/latex`, `examples/markdown` and `examples/demo_atencion`. Then it runs
+a copy of each with planted errors (changed numbers and reversed statements). The expected
+verdicts are in `evals/papers_gold.jsonl`: 36 labelled checks from the examples' README tables
+plus 13 planted errors. It reports findings precision and recall, the false-alarm rate on correct
+statements and verdict accuracy, each with a 95% Wilson interval, plus cost, model calls and time.
+`make eval-table` writes the comparison of every model run so far to `evals/RESULTS.md`.
+
+The set is small and the cited papers are famous, so a model may know them from training. Use it
+to compare models and catch regressions; it does not replace labels from your own papers.

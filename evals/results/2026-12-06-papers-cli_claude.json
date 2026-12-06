@@ -1,0 +1,721 @@
+{
+  "model": "cli:claude",
+  "date": "2026-12-06T07:18:58.433487+00:00",
+  "findings_precision": {
+    "value": 1.0,
+    "k": 27,
+    "n": 27,
+    "ci95": [
+      0.875,
+      1.0
+    ]
+  },
+  "findings_recall": {
+    "value": 1.0,
+    "k": 27,
+    "n": 27,
+    "ci95": [
+      0.875,
+      1.0
+    ]
+  },
+  "false_alarm_rate": {
+    "value": 0.0,
+    "k": 0,
+    "n": 19,
+    "ci95": [
+      0.0,
+      0.168
+    ]
+  },
+  "verdict_accuracy": {
+    "value": 1.0,
+    "k": 49,
+    "n": 49,
+    "ci95": [
+      0.927,
+      1.0
+    ]
+  },
+  "not_checked": 0,
+  "cost_usd": 0.0,
+  "llm_calls": 83,
+  "seconds": 190.4,
+  "runs": [
+    {
+      "paper": "latex",
+      "status": "completed",
+      "exit": 0,
+      "llm_cost_usd": 0.0,
+      "llm_calls": 19,
+      "verified": 19,
+      "reused": 0,
+      "seconds": 33.7
+    },
+    {
+      "paper": "latex+planted",
+      "status": "completed",
+      "exit": 0,
+      "llm_cost_usd": 0.0,
+      "llm_calls": 14,
+      "verified": 14,
+      "reused": 5,
+      "seconds": 26.8
+    },
+    {
+      "paper": "markdown",
+      "status": "completed",
+      "exit": 0,
+      "llm_cost_usd": 0.0,
+      "llm_calls": 11,
+      "verified": 11,
+      "reused": 0,
+      "seconds": 29.0
+    },
+    {
+      "paper": "markdown+planted",
+      "status": "completed",
+      "exit": 0,
+      "llm_cost_usd": 0.0,
+      "llm_calls": 8,
+      "verified": 8,
+      "reused": 3,
+      "seconds": 19.4
+    },
+    {
+      "paper": "demo_atencion",
+      "status": "completed",
+      "exit": 0,
+      "llm_cost_usd": 0.0,
+      "llm_calls": 18,
+      "verified": 18,
+      "reused": 1,
+      "seconds": 50.2
+    },
+    {
+      "paper": "demo_atencion+planted",
+      "status": "completed",
+      "exit": 0,
+      "llm_cost_usd": 0.0,
+      "llm_calls": 13,
+      "verified": 13,
+      "reused": 6,
+      "seconds": 31.3
+    }
+  ],
+  "rows": [
+    {
+      "paper": "latex",
+      "line": 11,
+      "key": "@self",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "latex",
+      "line": 12,
+      "key": "@self",
+      "expect": [
+        "SUPPORTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": null,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "latex",
+      "line": 17,
+      "key": "vaswani2017attention",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "latex",
+      "line": 18,
+      "key": "vaswani2017attention",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "latex",
+      "line": 19,
+      "key": "he2016deep",
+      "expect": [
+        "SUPPORTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": null,
+      "pred": "PARTIALLY_SUPPORTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "latex",
+      "line": 20,
+      "key": "devlin2019bert",
+      "expect": [
+        "CONTRADICTED",
+        "NOT_FOUND",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "NOT_FOUND",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "latex",
+      "line": 23,
+      "key": "kingma2015adam",
+      "expect": [
+        "CONTRADICTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "latex",
+      "line": 24,
+      "key": "ioffe2015batch",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "latex",
+      "line": 25,
+      "key": "he2016deep",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "latex",
+      "line": 25,
+      "key": "vaswani2017attention",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "latex",
+      "line": 26,
+      "key": "devlin2019bert",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "latex",
+      "line": 30,
+      "key": "kingma2015adam",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "latex",
+      "line": 53,
+      "key": "@self",
+      "expect": [
+        "CONTRADICTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "latex",
+      "line": 54,
+      "key": "@self",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "latex+planted",
+      "line": 11,
+      "key": "@self",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "latex+planted",
+      "line": 17,
+      "key": "vaswani2017attention",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "latex+planted",
+      "line": 18,
+      "key": "vaswani2017attention",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "latex+planted",
+      "line": 24,
+      "key": "ioffe2015batch",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "latex+planted",
+      "line": 26,
+      "key": "devlin2019bert",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "markdown",
+      "line": 8,
+      "key": "@self",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "markdown",
+      "line": 14,
+      "key": "vaswani2017attention",
+      "expect": [
+        "CONTRADICTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "markdown",
+      "line": 15,
+      "key": "he2016deep",
+      "expect": [
+        "SUPPORTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": null,
+      "pred": "PARTIALLY_SUPPORTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "markdown",
+      "line": 16,
+      "key": "devlin2019bert",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "markdown",
+      "line": 20,
+      "key": "kingma2015adam",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "markdown",
+      "line": 21,
+      "key": "ioffe2015batch",
+      "expect": [
+        "PARTIALLY_SUPPORTED",
+        "CONTRADICTED"
+      ],
+      "flag": true,
+      "pred": "PARTIALLY_SUPPORTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "markdown",
+      "line": 37,
+      "key": "@self",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "markdown",
+      "line": 38,
+      "key": "@self",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "markdown+planted",
+      "line": 8,
+      "key": "@self",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "markdown+planted",
+      "line": 16,
+      "key": "devlin2019bert",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "markdown+planted",
+      "line": 20,
+      "key": "kingma2015adam",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "demo_atencion",
+      "line": 12,
+      "key": "@self",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "demo_atencion",
+      "line": 13,
+      "key": "@self",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "demo_atencion",
+      "line": 17,
+      "key": "vaswani2017",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "demo_atencion",
+      "line": 18,
+      "key": "vaswani2017",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "demo_atencion",
+      "line": 19,
+      "key": "devlin2019",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "demo_atencion",
+      "line": 20,
+      "key": "liu2019",
+      "expect": [
+        "CONTRADICTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "demo_atencion",
+      "line": 21,
+      "key": "brown2020",
+      "expect": [
+        "CONTRADICTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "demo_atencion",
+      "line": 24,
+      "key": "beltagy2020",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "demo_atencion",
+      "line": 25,
+      "key": "beltagy2020",
+      "expect": [
+        "PARTIALLY_SUPPORTED",
+        "CONTRADICTED"
+      ],
+      "flag": true,
+      "pred": "PARTIALLY_SUPPORTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "demo_atencion",
+      "line": 26,
+      "key": "vaswani2017",
+      "expect": [
+        "NOT_FOUND",
+        "CONTRADICTED"
+      ],
+      "flag": true,
+      "pred": "NOT_FOUND",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "demo_atencion",
+      "line": 27,
+      "key": "ba2016",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "demo_atencion",
+      "line": 55,
+      "key": "@self",
+      "expect": [
+        "CONTRADICTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "demo_atencion",
+      "line": 56,
+      "key": "@self",
+      "expect": [
+        "CONTRADICTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "demo_atencion",
+      "line": 57,
+      "key": "@self",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "demo_atencion+planted",
+      "line": 12,
+      "key": "@self",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "demo_atencion+planted",
+      "line": 18,
+      "key": "vaswani2017",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "demo_atencion+planted",
+      "line": 19,
+      "key": "devlin2019",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "demo_atencion+planted",
+      "line": 24,
+      "key": "beltagy2020",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "demo_atencion+planted",
+      "line": 27,
+      "key": "ba2016",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    }
+  ],
+  "note": "rescored after dropping the latex:30 perturbation (mislabelled)"
+}

@@ -180,3 +180,45 @@ def test_scifact_loader(tmp_path):
     assert all(g["scope"] == "abstract" for g in got) and got[0]["source_text"] == "Abstract 1."
     rows = asyncio.run(run_items(got, FakeVerifier(), Settings(), tmp_path))
     assert all(r["pred"] == "SUPPORTED" for r in rows)  # fake always supports; plumbing only
+
+
+# ---- end-to-end evaluation on the example papers ------------------------------------------------
+def test_papers_gold_plants_apply_to_the_examples(tmp_path):
+    import shutil
+    from pathlib import Path
+
+    from papers import PAPERS, load_gold, plant
+
+    gold = load_gold()
+    assert {g["paper"] for g in gold} == set(PAPERS)
+    root = Path(__file__).resolve().parent.parent / "examples"
+    for name in PAPERS:
+        shutil.copytree(root / name, tmp_path / name)
+        items = [g for g in gold if g["paper"] == name]
+        assert plant(tmp_path / name, items) == sum(1 for g in items if g.get("perturb"))
+    for g in gold:
+        assert g["flag"] in (True, False, None) and g["expect"]
+
+
+def test_papers_scoring():
+    from papers import score, summarize
+
+    items = [
+        {"paper": "p", "line": 1, "key": "a", "expect": ["SUPPORTED"], "flag": False,
+         "perturb": {"from": "1", "to": "2"}},
+        {"paper": "p", "line": 2, "key": "b", "expect": ["CONTRADICTED"], "flag": True},
+        {"paper": "p", "line": 3, "key": "c", "expect": ["SUPPORTED"], "flag": None},
+        {"paper": "p", "line": 4, "key": "d", "expect": ["CONTRADICTED"], "flag": True},
+    ]  # fmt: skip
+    rep = {"units": [
+        {"line": 1, "bib_key": "a", "verdict": "NOT_FOUND"},
+        {"line": 2, "bib_key": "b", "verdict": "CONTRADICTED"},
+        {"line": 3, "bib_key": "c", "verdict": "PARTIALLY_SUPPORTED"},
+    ]}  # fmt: skip
+    rows = score(rep, items, perturbed=False)
+    s = summarize(rows)
+    assert s["findings_precision"]["k"] == 1 and s["findings_precision"]["n"] == 2  # c ignored
+    assert s["findings_recall"]["n"] == 2 and s["findings_recall"]["k"] == 1  # d not checked
+    assert s["false_alarm_rate"]["value"] == 1.0 and s["not_checked"] == 1
+    planted = score(rep, items, perturbed=True)
+    assert len(planted) == 1 and planted[0]["correct"] is False and planted[0]["flagged"]

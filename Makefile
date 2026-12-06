@@ -1,4 +1,4 @@
-.PHONY: install-global test lint eval web serve examples e2e
+.PHONY: install-global test lint eval eval-papers eval-table web serve examples e2e
 
 install-global:
 	./scripts/install.sh
@@ -13,6 +13,13 @@ lint:
 eval:
 	@test -n "$(MODEL)" || { echo "usage: make eval MODEL=<model>"; exit 2; }
 	python evals/run.py --model "$(MODEL)" $(ARGS)
+
+eval-papers:
+	@test -n "$(MODEL)" || { echo "usage: make eval-papers MODEL=<model>"; exit 2; }
+	python evals/papers.py --model "$(MODEL)" $(ARGS)
+
+eval-table:
+	python evals/papers.py --table
 
 web:
 	cd web && npm install --no-audit --no-fund && npx tsc -b --noEmit && npx vite build

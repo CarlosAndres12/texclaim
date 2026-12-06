@@ -124,6 +124,9 @@ class LiteLLMVerifier:
         kw = self._kwargs()
         kw["messages"] = request.messages
         kw["response_format"] = VerifierOutput if self.supports_schema else {"type": "json_object"}
+        if local_server.is_local(self.model):
+            # small local models can loop until the context is full; a verdict needs < 1500
+            kw.setdefault("max_tokens", local_server.LOCAL_MAX_OUTPUT)
         try:
             resp = await self._complete(**kw)
         except Exception as e:  # noqa: BLE001 - provider errors are many; never log the key

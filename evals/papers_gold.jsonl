@@ -1,0 +1,44 @@
+# Expected verdicts for the three example papers (examples/README.md), keyed by paper, line and
+# cited key ("@self" for statements checked against the manuscript itself).
+#   expect: verdicts that count as correct (the first is the intended one)
+#   flag:   true = should be flagged, false = should not, null = either is acceptable
+#   perturb: a planted error for the perturbed copy of the paper: the text `from` becomes `to`
+#            in that line; the perturbed unit should then be flagged (CONTRADICTED).
+{"paper": "latex", "line": 11, "key": "@self", "expect": ["SUPPORTED"], "flag": false, "perturb": {"from": "3.2 points", "to": "6.4 points"}}
+{"paper": "latex", "line": 12, "key": "@self", "expect": ["SUPPORTED", "PARTIALLY_SUPPORTED"], "flag": null}
+{"paper": "latex", "line": 17, "key": "vaswani2017attention", "expect": ["SUPPORTED"], "flag": false, "perturb": {"from": "28.4 BLEU", "to": "31.6 BLEU"}}
+{"paper": "latex", "line": 18, "key": "vaswani2017attention", "expect": ["SUPPORTED"], "flag": false, "perturb": {"from": "3.5 days", "to": "6 days"}}
+{"paper": "latex", "line": 19, "key": "he2016deep", "expect": ["SUPPORTED", "PARTIALLY_SUPPORTED"], "flag": null}
+{"paper": "latex", "line": 20, "key": "devlin2019bert", "expect": ["CONTRADICTED", "NOT_FOUND", "PARTIALLY_SUPPORTED"], "flag": true}
+{"paper": "latex", "line": 23, "key": "kingma2015adam", "expect": ["CONTRADICTED"], "flag": true}
+{"paper": "latex", "line": 24, "key": "ioffe2015batch", "expect": ["SUPPORTED"], "flag": false, "perturb": {"from": "14 times", "to": "30 times"}}
+{"paper": "latex", "line": 25, "key": "he2016deep", "expect": ["SUPPORTED"], "flag": false}
+{"paper": "latex", "line": 25, "key": "vaswani2017attention", "expect": ["SUPPORTED"], "flag": false}
+{"paper": "latex", "line": 26, "key": "devlin2019bert", "expect": ["SUPPORTED"], "flag": false, "perturb": {"from": "340 million", "to": "110 million"}}
+# line 30 is not perturbed: the learning rate is the authors' own setting, not attributed to
+# the source ("0.1" there is still SUPPORTED; every model said so, rightly).
+{"paper": "latex", "line": 30, "key": "kingma2015adam", "expect": ["SUPPORTED"], "flag": false}
+{"paper": "latex", "line": 53, "key": "@self", "expect": ["CONTRADICTED"], "flag": true}
+{"paper": "latex", "line": 54, "key": "@self", "expect": ["CONTRADICTED", "PARTIALLY_SUPPORTED"], "flag": true}
+{"paper": "markdown", "line": 8, "key": "@self", "expect": ["SUPPORTED"], "flag": false, "perturb": {"from": "2,5 puntos", "to": "4,5 puntos"}}
+{"paper": "markdown", "line": 14, "key": "vaswani2017attention", "expect": ["CONTRADICTED"], "flag": true}
+{"paper": "markdown", "line": 15, "key": "he2016deep", "expect": ["SUPPORTED", "PARTIALLY_SUPPORTED"], "flag": null}
+{"paper": "markdown", "line": 16, "key": "devlin2019bert", "expect": ["SUPPORTED"], "flag": false, "perturb": {"from": "80,5", "to": "85,3"}}
+{"paper": "markdown", "line": 20, "key": "kingma2015adam", "expect": ["SUPPORTED"], "flag": false, "perturb": {"from": "requiere poca memoria", "to": "requiere mucha memoria"}}
+{"paper": "markdown", "line": 21, "key": "ioffe2015batch", "expect": ["PARTIALLY_SUPPORTED", "CONTRADICTED"], "flag": true}
+{"paper": "markdown", "line": 37, "key": "@self", "expect": ["SUPPORTED"], "flag": false}
+{"paper": "markdown", "line": 38, "key": "@self", "expect": ["CONTRADICTED", "PARTIALLY_SUPPORTED"], "flag": true}
+{"paper": "demo_atencion", "line": 12, "key": "@self", "expect": ["SUPPORTED"], "flag": false, "perturb": {"from": "2,7 puntos", "to": "4,7 puntos"}}
+{"paper": "demo_atencion", "line": 13, "key": "@self", "expect": ["SUPPORTED"], "flag": false}
+{"paper": "demo_atencion", "line": 17, "key": "vaswani2017", "expect": ["SUPPORTED"], "flag": false}
+{"paper": "demo_atencion", "line": 18, "key": "vaswani2017", "expect": ["SUPPORTED"], "flag": false, "perturb": {"from": "28,4 BLEU", "to": "35,2 BLEU"}}
+{"paper": "demo_atencion", "line": 19, "key": "devlin2019", "expect": ["SUPPORTED"], "flag": false, "perturb": {"from": "340 millones", "to": "110 millones"}}
+{"paper": "demo_atencion", "line": 20, "key": "liu2019", "expect": ["CONTRADICTED"], "flag": true}
+{"paper": "demo_atencion", "line": 21, "key": "brown2020", "expect": ["CONTRADICTED"], "flag": true}
+{"paper": "demo_atencion", "line": 24, "key": "beltagy2020", "expect": ["SUPPORTED"], "flag": false, "perturb": {"from": "costo cuadrático", "to": "costo lineal"}}
+{"paper": "demo_atencion", "line": 25, "key": "beltagy2020", "expect": ["PARTIALLY_SUPPORTED", "CONTRADICTED"], "flag": true}
+{"paper": "demo_atencion", "line": 26, "key": "vaswani2017", "expect": ["NOT_FOUND", "CONTRADICTED"], "flag": true}
+{"paper": "demo_atencion", "line": 27, "key": "ba2016", "expect": ["SUPPORTED"], "flag": false, "perturb": {"from": "reduce el tiempo de entrenamiento", "to": "aumenta el tiempo de entrenamiento"}}
+{"paper": "demo_atencion", "line": 55, "key": "@self", "expect": ["CONTRADICTED"], "flag": true}
+{"paper": "demo_atencion", "line": 56, "key": "@self", "expect": ["CONTRADICTED"], "flag": true}
+{"paper": "demo_atencion", "line": 57, "key": "@self", "expect": ["CONTRADICTED", "PARTIALLY_SUPPORTED"], "flag": true}
