@@ -83,7 +83,7 @@ skill tells you to avoid.
   The manuscript is never touched.
 - **Reviewer-reply mode:** check only the claims that changed between two versions of the paper.
 
-## Phase 21 : accuracy measurement
+## Phase 21 : accuracy measurement (done; local qwen result added when its CPU run ends)
 
 - Build a synthetic gold set from the planted errors: the demo paper plus perturbations of the
   three examples. With it, `make eval` produces numbers without the author labelling 50 units.
@@ -97,7 +97,7 @@ skill tells you to avoid.
 
   Paid runs need the author's approval and a budget.
 
-## Phase 22 : engineering
+## Phase 22 : engineering (done)
 
 - GitHub Actions: tests, lint, type-check and the e2e run on every push.
 - Packaging: a PyPI release (`pipx install texclaim`) and a Docker image with pandoc, for

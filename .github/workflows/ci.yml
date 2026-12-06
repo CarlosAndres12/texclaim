@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pandoc
+      - run: uv sync --locked --all-extras
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest -q --ignore=tests/e2e
+        env:
+          TEXCLAIM_NO_DOTENV: "1"
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        working-directory: web
+      - run: npx tsc -b --noEmit
+        working-directory: web
+      - run: npx vite build
+        working-directory: web
+      - name: The committed build matches the sources
+        run: |
+          if [ -n "$(git status --porcelain -- src/texclaim/web/static)" ]; then
+            git status --short -- src/texclaim/web/static
+            echo "::error::src/texclaim/web/static is out of date: run 'make web' and commit"
+            exit 1
+          fi
+
+  e2e:
+    runs-on: ubuntu-latest
+    needs: [python, web]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked --all-extras
+      - run: uv run playwright install --with-deps chromium
+      - run: uv run pytest -q tests/e2e
+        env:
+          TEXCLAIM_NO_DOTENV: "1"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-results
+          path: test-results/
+          if-no-files-found: ignore

@@ -133,6 +133,17 @@ Code edits under `src/texclaim/` take effect immediately. A new dependency, a ch
 or a version bump needs `texclaim self-install` (or `make install-global`) again.
 On Windows run `pipx install --editable . --force` directly.
 
+**Docker** (web app with pandoc; no agent CLIs inside, so use a provider key, a local server or
+`demo`):
+
+```bash
+docker build -t texclaim .
+docker run --rm -p 8765:8765 -v texclaim-data:/data --env-file .env texclaim
+```
+
+Once a version is released, `pipx install texclaim` and `ghcr.io/carlosandres12/texclaim` work
+too.
+
 ## Configure
 
 A model is required; there is no default. Any LiteLLM model string works:
@@ -280,7 +291,7 @@ texclaim never bypasses access controls.
 ## Development
 
 ```bash
-uv venv && uv pip install -e '.[dev]'
+uv sync --all-extras                    # exact versions from uv.lock
 make test lint
 make web                                # rebuild the React UI into src/texclaim/web/static
 make e2e                                # browser tests (Playwright, Chromium)
@@ -289,5 +300,13 @@ TEXCLAIM_LIVE_TESTS=1 pytest -m live    # real network and LLM calls, opt-in
 
 The web UI lives in `web/` (Vite, React, TypeScript, Tailwind, Radix). `npm run dev` there proxies
 `/api` to a running `texclaim serve`.
+
+CI (`.github/workflows/ci.yml`) runs lint, the unit tests on Python 3.11 and 3.13, the type check,
+a check that the committed web build matches the sources, and the browser tests. Pushing a tag
+`vX.Y.Z` that matches `__version__` publishes to PyPI (trusted publishing) and to GHCR
+(`release.yml`).
+
+`make eval-papers MODEL=<model>` measures accuracy end to end on the example papers (see
+`evals/gold/README.md`); `evals/RESULTS.md` compares the models measured so far.
 
 See `PROGRESS.md` for build status and `DECISIONS.md` for design choices made along the way.
