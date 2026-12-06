@@ -313,7 +313,7 @@ def test_api_preview_explain_recheck_kinds_stale_watch(linked, tmp_path):
     with TestClient(create_app(ProjectStore(tmp_path / "data")), base_url="http://127.0.0.1") as c:
         pid = c.post("/api/projects/local", json={"path": str(linked)}).json()["id"]
         base = f"/api/projects/{pid}"
-        c.put(f"{base}/settings", json={"model": "demo", "offline": True})
+        c.put(f"{base}/settings", json={"model": "demo", "offline": True, "cascade_recheck": "ask"})
         r = c.post(f"{base}/cascade/preview", json={"claim": L_TRAIN, "label": "false"}).json()
         assert r["count"] == 1 and r["affected"][0]["label"] == L_CONC
         r = c.put(f"{base}/verdicts", json={"claim": L_TRAIN, "label": "false"}).json()
@@ -354,3 +354,7 @@ def test_mcp_claim_status(linked):
     out = GraphTools(linked).claim_status(L_CONC)
     assert out["verdict_source"] == "cascade" and out["chain_text"]
     assert out["effective_verdict"] == "NOT_FOUND" and out["recheck"]
+
+
+def test_recheck_is_automatic_by_default():
+    assert Settings().cascade.recheck == "auto"

@@ -32,7 +32,7 @@ Markdown and Word manuscripts need `pandoc`.
 | Way | Model string | Needs |
 | --- | --- | --- |
 | Agent CLI already logged in | `cli:claude`, `cli:claude/haiku`, `cli:codex`, `cli:codex/<model>`, `cli:pi`, `cli:pi/<provider/model>`, `cli:agy`, `cli:agy/<model>` | The CLI installed and logged in; **no API key** |
-| Provider API key | `anthropic/claude-haiku-5-5`, `openai/gpt-5-mini`, `gemini/gemini-2.5-flash`, `ollama/qwen3`, `llamacpp/<name>`, … (any LiteLLM string) | The provider's key (not needed for Ollama or a llama.cpp `llama-server`) |
+| Provider API key | `anthropic/claude-haiku-5-5`, `openai/gpt-5-mini`, `gemini/gemini-2.5-flash`, `ollama/qwen3`, `llamacpp/<name>` (alias `local/<name>`: any OpenAI-compatible local server), … (any LiteLLM string) | The provider's key (not needed for Ollama or a llama.cpp `llama-server`) |
 | Demo | `demo` | Nothing; fake verdicts for trying the UI |
 
 `texclaim config show` lists which agent CLIs are installed. Prefer `cli:claude` or `cli:pi`:
@@ -88,7 +88,7 @@ Per-project settings (`GET/PUT /api/projects/{id}/settings`) accept: `model`, `c
 arxiv, asta, abstract), `openalex_max_usd`, `arxiv_max_downloads`, `pdf_dirs`,
 `extra_cite_commands`, `internal_max_claims`, `screening` (auto|llm|heuristic|none),
 `links_detect` (free|llm|off), `evidence_links` (auto|active|suggested), `cascade_recheck`
-(ask|auto|never), `watch` (true only for local-folder projects: re-check when files change).
+(auto|ask|never; default auto), `watch` (true only for local-folder projects: re-check when files change).
 `null` means the default.
 
 Other endpoints: `POST /api/projects` (multipart `files`, `name`), `POST /api/projects/local`

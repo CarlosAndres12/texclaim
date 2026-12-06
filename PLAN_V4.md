@@ -224,7 +224,7 @@ CONTRADICTED; U = neutral (UNCHECKABLE or not checked); ⊤ = no cap.
   adding, rejecting or re-kinding a link, or a model result changing a claim's ranked value. The
   set: the `@self` units of every claim reachable over active and basis links, plus R16 targets,
   minus claims with a ranked human verdict and contexts that already have a result.
-  `cascade.recheck = ask|auto|never` (default `ask`) applies to person-caused sets; model-caused
+  `cascade.recheck = auto|ask|never` (default `auto`, the author's answer) applies to person-caused sets; model-caused
   sets are only offered. One pass in topological order; each claim once, with its final context.
 - **R15 Basis links** (4.2) never cap; when their premise changes, the dependent gets
   `counter_evidence_changed` and a re-check offer. This is how raising a premise can help.

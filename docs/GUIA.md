@@ -35,7 +35,7 @@ necesita editar un archivo. Hay cuatro opciones:
 2. **Un modelo local: sin clave de API, nada sale de su red.** En *Modelos locales*, para un
    `llama-server` de llama.cpp u Ollama: indique la URL del servidor si no es la predeterminada
    (y, para llama.cpp, su `--api-key` y cuántas solicitudes enviar a la vez), pulse **Buscar
-   modelos** y luego **Probar** y **Usar por defecto** junto a un modelo (`llamacpp/<nombre>`,
+   modelos** y luego **Probar** y **Usar por defecto** junto a un modelo (`llamacpp/<nombre>` o `local/<nombre>`,
    `ollama/<nombre>`).
 3. **Una clave de API.** En *Claves de API de proveedores de modelos* (Anthropic, OpenAI, Gemini,
    Mistral, DeepSeek, Groq, OpenRouter, Azure) pegue la clave y pulse **Guardar**. Cada clave
@@ -72,7 +72,7 @@ los informes se escriben junto a su manuscrito.
 | Idioma de las explicaciones | Idioma de explicaciones e informes (auto sigue al manuscrito) |
 | Costo máximo | La ejecución se detiene antes de superarlo |
 | Sin conexión | Usa solo los PDF que usted dio y la caché |
-| Nuevas verificaciones tras sus veredictos | Cuando su veredicto o un vínculo cambia aquello en lo que se apoya una afirmación: *Preguntar* (un botón ofrece verificarla de nuevo, con su costo), *Volver a verificar enseguida* o *Nunca* |
+| Nuevas verificaciones tras sus veredictos | Cuando su veredicto o un vínculo cambia aquello en lo que se apoya una afirmación: *Volver a verificar enseguida* (predeterminado; usa el modelo, dentro del presupuesto), *Preguntar* (un botón ofrece verificarla de nuevo, con su costo) o *Nunca* |
 | Volver a verificar cuando cambien los archivos | Solo carpetas locales: verifica de nuevo 5 segundos después de que usted (o un agente) guarde un archivo; al modelo solo van las afirmaciones cambiadas y las que se apoyan en ellas; se detiene al llegar al costo máximo |
 | **Avanzado** | Evidencia (texto completo o pasajes), límites de tokens, verificaciones en paralelo, qué fuentes probar y en qué orden, límites de OpenAlex/arXiv, carpetas de PDF, macros de cita adicionales, cómo se eligen las afirmaciones sin cita, cómo se buscan los vínculos de dependencia |
 

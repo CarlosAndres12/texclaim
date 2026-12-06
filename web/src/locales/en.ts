@@ -541,7 +541,7 @@ const en = {
       SOURCES_DISAGREE: "Its sources disagree",
     },
     setting: "Re-checks after your verdicts",
-    settingHint: "When your verdict or link changes what a statement rests on: ask before re-checking, re-check at once, or never.",
+    settingHint: "When your verdict or link changes what a statement rests on: re-check at once (uses the model, within the budget), ask before re-checking, or never.",
     mode: { ask: "Ask (offer a button)", auto: "Re-check at once", never: "Never" },
     watch: "Re-check when files change",
     watchHint: "Watches the folder and checks again 5 seconds after you (or an agent) save. Only changed statements and those resting on them are sent to the model. Stops when the maximum cost is spent.",

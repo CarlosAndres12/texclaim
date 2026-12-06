@@ -218,3 +218,19 @@ async def test_ping_reports_a_reply_spent_on_thinking(monkeypatch):
     r = await model_test.test_model("llamacpp/thinker")
     assert r["ok"] and "thinking" in r["reply"], r
     assert sent["max_tokens"] >= 1024  # room to think before "OK"
+
+
+def test_local_is_an_alias_of_llamacpp(monkeypatch):
+    from texclaim.verifier import local_server as ls
+
+    assert ls.is_llamacpp("local/Inkling-2-Mini") and ls.is_local("local/Inkling-2-Mini")
+    assert not ls.is_llamacpp("localai/x")
+    for name in ("API_BASE", "API_KEY", "PARALLEL", "CONTEXT", "MAX_OUTPUT"):
+        monkeypatch.delenv(f"LLAMACPP_{name}", raising=False)
+    monkeypatch.setenv("LOCAL_API_BASE", "http://mac.lan:8000")
+    monkeypatch.setenv("LOCAL_PARALLEL", "4")
+    kw = ls.litellm_kwargs("local/Inkling-2-Mini")
+    assert kw["model"] == "openai/Inkling-2-Mini" and kw["api_base"] == "http://mac.lan:8000/v1"
+    assert ls.parallel() == 4
+    monkeypatch.setenv("LLAMACPP_PARALLEL", "2")  # the LLAMACPP_ name wins
+    assert ls.parallel() == 2

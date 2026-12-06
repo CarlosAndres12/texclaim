@@ -1,4 +1,4 @@
-"""llama.cpp's ``llama-server`` as the model: ``llamacpp/<name>``.
+"""llama.cpp's ``llama-server`` as the model: ``llamacpp/<name>``, or ``local/<name>`` (the same).
 
 llama-server speaks the OpenAI chat API, so calls go through LiteLLM's OpenAI-compatible route
 with an explicit base URL and key. The explicit key matters: without it LiteLLM would send the
@@ -21,6 +21,7 @@ from __future__ import annotations
 import os
 
 PREFIX = "llamacpp"
+ALIASES = ("llamacpp", "local")  # local/<name>: any OpenAI-compatible server on your machine
 DEFAULT_BASE = "http://127.0.0.1:8080/v1"
 NO_KEY = "sk-no-key-required"
 LOCAL_TIMEOUT = 900  # seconds per request for models on your own hardware
@@ -36,11 +37,16 @@ def is_local(model: str | None) -> bool:
 
 
 def is_llamacpp(model: str | None) -> bool:
-    return bool(model) and (model == PREFIX or model.startswith(PREFIX + "/"))
+    return bool(model) and any(model == p or model.startswith(p + "/") for p in ALIASES)
+
+
+def env(name: str) -> str | None:
+    """LLAMACPP_<name>, or LOCAL_<name> as an alias (the LLAMACPP_ name wins when both are set)."""
+    return os.environ.get(f"LLAMACPP_{name}") or os.environ.get(f"LOCAL_{name}")
 
 
 def api_base() -> str:
-    base = (os.environ.get("LLAMACPP_API_BASE") or DEFAULT_BASE).rstrip("/")
+    base = (env("API_BASE") or DEFAULT_BASE).rstrip("/")
     return base if base.endswith("/v1") else base + "/v1"
 
 
@@ -52,13 +58,13 @@ def litellm_kwargs(model: str) -> dict:
     return {
         "model": f"openai/{name}",
         "api_base": api_base(),
-        "api_key": os.environ.get("LLAMACPP_API_KEY") or NO_KEY,
+        "api_key": env("API_KEY") or NO_KEY,
     }
 
 
 def _int_env(name: str) -> int | None:
     try:
-        v = int(os.environ.get(name) or 0)
+        v = int(env(name) or 0)
     except ValueError:
         return None
     return v if v > 0 else None
@@ -66,12 +72,12 @@ def _int_env(name: str) -> int | None:
 
 def max_output() -> int:
     """Output tokens allowed for one local verdict (LLAMACPP_MAX_OUTPUT or LOCAL_MAX_OUTPUT)."""
-    return _int_env("LLAMACPP_MAX_OUTPUT") or LOCAL_MAX_OUTPUT
+    return _int_env("MAX_OUTPUT") or LOCAL_MAX_OUTPUT
 
 
 def parallel() -> int:
     try:
-        return max(1, int(os.environ.get("LLAMACPP_PARALLEL") or 1))
+        return max(1, int(env("PARALLEL") or 1))
     except ValueError:
         return 1
 
@@ -81,7 +87,7 @@ def context_window(timeout: float = 5.0) -> int | None:
     divided by the requests texclaim keeps in flight (None if unknown)."""
     import httpx
 
-    configured = _int_env("LLAMACPP_CONTEXT")
+    configured = _int_env("CONTEXT")
     if configured:
         return configured // parallel()
 
@@ -97,7 +103,7 @@ def context_window(timeout: float = 5.0) -> int | None:
 
 
 def _headers() -> dict:
-    key = os.environ.get("LLAMACPP_API_KEY")
+    key = env("API_KEY")
     return {"Authorization": f"Bearer {key}"} if key else {}
 
 

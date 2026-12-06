@@ -328,8 +328,8 @@ export default function SettingsTab({ project }: { project: Project }) {
           <Row label={t("cascade.setting")} hint={t("cascade.settingHint")}>
             <div className="w-72"><Select ariaLabel={t("cascade.setting")} value={s.cascade_recheck ?? "__default"}
               onValueChange={(v) => set("cascade_recheck", v === "__default" ? null : (v as "ask" | "auto" | "never"))}
-              options={[{ value: "__default", label: t("advanced.default", { value: t("cascade.mode.ask") }) },
-                ...(["ask", "auto", "never"] as const).map((v) => ({ value: v, label: t(`cascade.mode.${v}`) }))]} /></div>
+              options={[{ value: "__default", label: t("advanced.default", { value: t("cascade.mode.auto") }) },
+                ...(["auto", "ask", "never"] as const).map((v) => ({ value: v, label: t(`cascade.mode.${v}`) }))]} /></div>
           </Row>
           {project.external && (
             <Row label={t("cascade.watch")} hint={t("cascade.watchHint")}>

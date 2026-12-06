@@ -113,7 +113,9 @@ def estimate_cost(model: str | None, input_tokens: int, calls: int) -> tuple[flo
         return 0.0, "demo"
     if model.startswith("cli:"):
         return None, "subscription"
-    if model.startswith(("llamacpp", "ollama/")):
+    from texclaim.verifier import local_server
+
+    if local_server.is_local(model):
         return None, "local"
     try:
         import litellm

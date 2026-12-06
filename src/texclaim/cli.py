@@ -387,10 +387,12 @@ def _dry_run_output(outcome, settings, verifier) -> None:
                 conn.close()
         elif u.strategy == "passages":
             tokens += settings.evidence.passage_budget_tokens
+    from texclaim.verifier import local_server
+
     cost = ""
     if settings.model and settings.model.startswith("cli:"):
         cost = ", billed to your agent CLI's subscription (no per-call cost)"
-    elif settings.model and settings.model.startswith(("llamacpp", "ollama/")):
+    elif settings.model and local_server.is_local(settings.model):
         cost = ", local model (no per-call cost)"
     elif settings.model:
         try:

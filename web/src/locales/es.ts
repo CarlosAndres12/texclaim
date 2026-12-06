@@ -543,7 +543,7 @@ const es: Messages = {
       SOURCES_DISAGREE: "Sus fuentes no coinciden",
     },
     setting: "Nuevas verificaciones tras sus veredictos",
-    settingHint: "Cuando su veredicto o un vínculo cambia aquello en lo que se apoya una afirmación: preguntar antes de volver a verificar, hacerlo enseguida o nunca.",
+    settingHint: "Cuando su veredicto o un vínculo cambia aquello en lo que se apoya una afirmación: volver a verificar enseguida (usa el modelo, dentro del presupuesto), preguntar antes o nunca.",
     mode: { ask: "Preguntar (con un botón)", auto: "Volver a verificar enseguida", never: "Nunca" },
     watch: "Volver a verificar cuando cambien los archivos",
     watchHint: "Vigila la carpeta y verifica de nuevo 5 segundos después de que usted (o un agente) guarde. Solo se envían al modelo las afirmaciones cambiadas y las que se apoyan en ellas. Se detiene al gastar el coste máximo.",

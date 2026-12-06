@@ -260,8 +260,10 @@ unpublished or confidential work, point `model` at a local backend such as Ollam
 ### Local models with llama.cpp
 
 Start [llama.cpp](https://github.com/ggml-org/llama.cpp)'s server with a context of at least 16k
-tokens, then use the model string `llamacpp/<name>` (the name is only a label for a server that
-serves one model):
+tokens, then use the model string `llamacpp/<name>` or, the same thing, `local/<name>` (the name is only a
+label for a server that serves one model). Any OpenAI-compatible server works this way, such as
+oMLX, LM Studio or vLLM; the settings `LLAMACPP_*` can also be given as `LOCAL_*` environment
+variables (`LOCAL_API_BASE`, `LOCAL_API_KEY`, …):
 
 ```bash
 llama-server -m Qwen3.5-4B-Q4_K_M.gguf -c 32768 --port 8080

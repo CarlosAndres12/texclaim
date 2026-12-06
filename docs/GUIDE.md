@@ -34,7 +34,7 @@ a file. There are four options:
 2. **A local model: no API key, nothing leaves your network.** Under *Local models*, for a
    llama.cpp `llama-server` or Ollama: set the server URL if it is not the default (and, for
    llama.cpp, its `--api-key` and how many requests to send at once), press **Find models**, then
-   **Test** and **Use as default** next to a model (`llamacpp/<name>`, `ollama/<name>`).
+   **Test** and **Use as default** next to a model (`llamacpp/<name>` or `local/<name>`, `ollama/<name>`).
 3. **An API key.** Under *Model provider API keys* (Anthropic, OpenAI, Gemini, Mistral, DeepSeek,
    Groq, OpenRouter, Azure) paste the key and press **Save**. Each key has a model box below it:
    pick or type that provider's model (for example `claude-haiku-5-5`), press **Test**, then
@@ -68,7 +68,7 @@ your manuscript.
 | Explanation language | Language of explanations and reports (auto follows the manuscript) |
 | Maximum cost | The run stops before exceeding it |
 | Offline | Use only PDFs you provided and the cache |
-| Re-checks after your verdicts | When your verdict or link changes what a statement rests on: *Ask* (a button offers the re-check, with its cost), *Re-check at once*, or *Never* |
+| Re-checks after your verdicts | When your verdict or link changes what a statement rests on: *Re-check at once* (the default; uses the model, within the budget), *Ask* (a button offers the re-check, with its cost), or *Never* |
 | Re-check when files change | Local folders only: checks again 5 seconds after you (or an agent) save a file; only changed statements and those resting on them go to the model; stops at the maximum cost |
 | **Advanced** | Evidence (full text or passages), token limits, parallel checks, which sources to try and in what order, OpenAlex/arXiv limits, PDF folders, extra citation macros, how uncited statements are screened, how dependency links are found |
 

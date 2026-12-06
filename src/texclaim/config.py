@@ -83,10 +83,11 @@ class DependencySettings(BaseModel):
 class CascadeSettings(BaseModel):
     """What happens when a verdict passes on to the statements that rest on it (PLAN_V4 §5)."""
 
-    # re-checks after your verdicts and link edits: ask (offer them with an estimate), auto (run
-    # them with the next check), never (do not offer them). Sets caused by a model's verdict are
+    # re-checks after your verdicts and link edits: auto (the default: run them at once in the web
+    # app, with the next check in the CLI), ask (offer them with an estimate), never (do not offer
+    # them). Sets caused by a model's verdict are
     # only offered. `check --recheck cascaded` runs every offered re-check.
-    recheck: Literal["ask", "auto", "never"] = "ask"
+    recheck: Literal["ask", "auto", "never"] = "auto"
 
 
 class Settings(BaseModel):
