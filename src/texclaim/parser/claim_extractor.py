@@ -195,6 +195,7 @@ def split_sentences(seg: str, starters: frozenset[int] = frozenset()) -> list[tu
 SELF_KEY = "@self"
 _ABSTRACT_ENV = re.compile(r"\\begin\{abstract\}(.*?)\\end\{abstract\}", re.S)
 _MIN_INTERNAL_WORDS = 6
+_MIN_ROW_WORDS = 2
 
 
 class _Extractor:
@@ -264,7 +265,7 @@ class _Extractor:
         for idx, (a, b) in enumerate(ranges):
             own = [c for c in cites if a <= c.start < b]
             if not own:
-                if self.internal and kind != "table_row":
+                if self.internal:
                     self.emit_internal(idx, a, b, kind, norms)
                 continue
             ctx = " ".join(n for i, n in enumerate(norms) if abs(i - idx) == 1 and n)
@@ -313,8 +314,12 @@ class _Extractor:
             self.res.claims.append(claim)
 
     def emit_internal(self, idx: int, a: int, b: int, kind: str, norms: list[str]) -> None:
+        """An uncited statement: checked against the manuscript (`@self`), except table rows,
+        which only join the claim inventory (origin `uncited`, no units)."""
         text_norm = norms[idx]
-        if len(re.findall(r"\w+", text_norm)) < _MIN_INTERNAL_WORDS or text_norm.endswith("?"):
+        words = len(re.findall(r"\w+", text_norm))
+        row = kind == "table_row"
+        if words < (_MIN_ROW_WORDS if row else _MIN_INTERNAL_WORDS) or text_norm.endswith("?"):
             return
         ctx = " ".join(n for i, n in enumerate(norms) if abs(i - idx) == 1 and n)
         claim = ClaimRec(
@@ -331,10 +336,13 @@ class _Extractor:
             context_norm=collapse(ctx),
             prev_norm=collapse(norms[idx - 1] if idx > 0 else ""),
             para_norm=collapse(" ".join(n for n in norms if n)),
-            origin="internal",
+            origin="uncited" if row else "internal",
             role=self.role(a),
         )
-        claim.citations.append(CitationRec(SELF_KEY, "", None, None, [SELF_KEY], text_norm, a, a))
+        if not row:
+            claim.citations.append(
+                CitationRec(SELF_KEY, "", None, None, [SELF_KEY], text_norm, a, a)
+            )
         self.res.claims.append(claim)
 
     def role(self, offset: int) -> str:

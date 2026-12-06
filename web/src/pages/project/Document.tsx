@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowDown, FileText } from "lucide-react";
-import { api, type Project, type Unit, type Verdict } from "@/lib/api";
+import { api, shownVerdict, type Project, type Unit, type Verdict } from "@/lib/api";
 import { cleanClaim, cn, VERDICT_COLOR, VERDICTS } from "@/lib/utils";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -34,7 +34,7 @@ export default function DocumentTab({ project }: { project: Project }) {
     if (!report || !file) return m;
     for (const u of report.units) {
       if (u.file !== file.path || u.suppressed) continue;
-      if (onlyFlagged && !FLAGGED.has(u.verdict)) continue;
+      if (onlyFlagged && !FLAGGED.has(shownVerdict(u))) continue;
       for (let l = u.line; l <= Math.max(u.line, u.line_end); l++) {
         const arr = m.get(l) ?? [];
         arr.push(u);
@@ -55,13 +55,13 @@ export default function DocumentTab({ project }: { project: Project }) {
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
   if (!file) return <EmptyState icon={<FileText />} title={t("document.empty")} />;
 
-  const flaggedLines = [...byLine.entries()].filter(([, us]) => us.some((u) => FLAGGED.has(u.verdict))).map(([l]) => l).sort((a, b) => a - b);
+  const flaggedLines = [...byLine.entries()].filter(([, us]) => us.some((u) => FLAGGED.has(shownVerdict(u)))).map(([l]) => l).sort((a, b) => a - b);
   const jump = () => {
     const next = flaggedLines.find((l) => l > (openLine ?? 0)) ?? flaggedLines[0];
     if (next) { lineRefs.current[next]?.scrollIntoView({ block: "center", behavior: "smooth" }); setOpenLine(next); }
   };
   const fileCounts: Partial<Record<Verdict, number>> = {};
-  report?.units.filter((u) => u.file === file.path).forEach((u) => (fileCounts[u.verdict] = (fileCounts[u.verdict] ?? 0) + 1));
+  report?.units.filter((u) => u.file === file.path).forEach((u) => (fileCounts[shownVerdict(u)] = (fileCounts[shownVerdict(u)] ?? 0) + 1));
   const opened = openLine != null ? byLine.get(openLine) : undefined;
   const seen = new Set<string>();
 
@@ -85,7 +85,7 @@ export default function DocumentTab({ project }: { project: Project }) {
             {file.lines.map((text, i) => {
               const n = i + 1;
               const us = byLine.get(n);
-              const w = us ? worst(us.map((u) => u.verdict)) : undefined;
+              const w = us ? worst(us.map((u) => shownVerdict(u))) : undefined;
               return (
                 <div key={n} ref={(el) => { lineRefs.current[n] = el; }}
                   className={cn("group grid grid-cols-[72px_1fr]", w && "cursor-pointer", openLine === n && "ring-1 ring-inset ring-foreground/35")}
@@ -106,9 +106,9 @@ export default function DocumentTab({ project }: { project: Project }) {
             <Card><CardContent className="space-y-4 pt-5">
               <p className="font-mono text-xs text-muted-foreground">{file.path}:{openLine}</p>
               {opened.filter((u) => !seen.has(u.unit_key) && seen.add(u.unit_key)).map((u) => (
-                <div key={u.unit_key} className="margin-note space-y-2" style={{ ["--note" as string]: VERDICT_COLOR[u.verdict] }}>
+                <div key={u.unit_key} className="margin-note space-y-2" style={{ ["--note" as string]: VERDICT_COLOR[shownVerdict(u)] }}>
                   <div className="flex items-center justify-between gap-2">
-                    <VerdictBadge verdict={u.verdict} />
+                    <VerdictBadge verdict={shownVerdict(u)} />
                     <span className="font-mono text-xs text-muted-foreground">{u.bib_key === "@self" ? t("findings.selfSource") : u.bib_key}</span>
                   </div>
                   <p className="font-serif text-[15px] leading-snug">{cleanClaim(u.claim_text)}</p>

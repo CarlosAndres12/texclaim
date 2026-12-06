@@ -12,6 +12,7 @@ from texclaim.config import Settings
 from texclaim.reporting import review as rv
 from texclaim.reporting import suppressions as sup
 from texclaim.sources.global_cache import GlobalCache
+from texclaim.verdicts import view as vw
 from texclaim.verifier.validate import claim_outcome
 from texclaim.versions import PROMPT_VERSION, REPORT_SCHEMA_VERSION
 
@@ -90,7 +91,7 @@ def build_report(
         "SELECT c.unit_key, c.bib_key, c.cite_command, c.prenote, c.postnote, c.group_keys,"
         " cl.claim_pk, cl.claim_hash, cl.file_path, cl.line_start, cl.line_end, cl.char_start,"
         " cl.char_end, cl.section_path, cl.unit_kind, cl.raw_latex, cl.text_norm, cl.origin AS"
-        " claim_origin, cl.role,"
+        " claim_origin, cl.role, cl.claim_key,"
         " res.result_id, res.run_id AS result_run, res.origin, res.verdict, res.reason_code,"
         " res.citation_function, res.evidence_scope, res.claim_scope, res.analysis,"
         " res.what_is_wrong, res.what_source_says, res.suggested_fix, res.confidence,"
@@ -103,17 +104,13 @@ def build_report(
         " ORDER BY cl.claim_pk, c.citation_pk"
     ).fetchall()
     units: dict[str, dict] = {}
-    by_claim: dict[int, dict[str, str]] = {}
-    claim_loc: dict[int, dict] = {}
+    units_by_claim: dict[int, list[dict]] = {}
     for r in rows:
         if r["verdict"] is None:
             continue
-        if r["claim_origin"] != "internal":  # claim-level flags apply to cited claims only
-            by_claim.setdefault(r["claim_pk"], {})[r["bib_key"]] = r["verdict"]
-        claim_loc.setdefault(
-            r["claim_pk"], {"file": r["file_path"], "line": r["line_start"], "text": r["raw_latex"]}
-        )
         if r["unit_key"] in units:
+            if units[r["unit_key"]] not in units_by_claim.setdefault(r["claim_pk"], []):
+                units_by_claim[r["claim_pk"]].append(units[r["unit_key"]])
             continue
         quotes = []
         for q in json.loads(r["evidence_json"] or "[]"):
@@ -152,35 +149,16 @@ def build_report(
             and r["origin"] == "llm",
             "suppressed": reason is not None, "suppression_reason": reason,
             "suppression_source": source, "claim_hash": r["claim_hash"],
-            "review": rv.get(reviews, r["claim_hash"], r["bib_key"]),
+            "review": rv.get(reviews, r["claim_hash"], r["bib_key"]), "claim_key": r["claim_key"],
         }  # fmt: skip
+        units_by_claim.setdefault(r["claim_pk"], []).append(units[r["unit_key"]])
     unit_list = list(units.values())
 
-    findings: list[dict] = []
-    for u in sorted(
-        (u for u in unit_list if u["verdict"] in FLAGGED), key=lambda u: FLAG_ORDER[u["verdict"]]
-    ):
-        findings.append({**u, "kind": "unit"})
-    for pk, verdicts in by_claim.items():
-        flags = claim_outcome(verdicts)
-        loc = claim_loc[pk]
-        if flags["no_support"]:
-            findings.append(
-                {"kind": "claim", "id": f"C-{pk}", "flag": "no_support", "file": loc["file"],
-                 "line": loc["line"], "claim_latex": loc["text"], "suppressed": False,
-                 "detail": "no cited source supports this claim",
-                 "keys": sorted(verdicts)}
-            )  # fmt: skip
-        if flags["padding"]:
-            findings.append(
-                {"kind": "claim", "id": f"C-{pk}", "flag": "padding", "file": loc["file"],
-                 "line": loc["line"], "claim_latex": loc["text"], "suppressed": False,
-                 "detail": "possible padding citation: " + ", ".join(flags["padding"]),
-                 "keys": flags["padding"]}
-            )  # fmt: skip
-    for u in unit_list:
-        if u["needs_review"] and u["verdict"] not in FLAGGED:
-            findings.append({**u, "kind": "unit"})
+    crows = vw.claim_rows(conn)
+    view = vw.human_view(paper, crows)
+    vw.apply_to_units(unit_list, view)
+    claims = vw.build_claims(crows, units_by_claim, view)
+    findings = compute_findings(unit_list, claims, crows, units_by_claim)
 
     issues = []
     for i in conn.execute("SELECT * FROM integrity_issues"):
@@ -214,7 +192,7 @@ def build_report(
 
     models = sorted({u["model"] for u in unit_list if u["model"]})
     this_run = sum(u["verified_this_run"] for u in unit_list)
-    n_claims = conn.execute("SELECT COUNT(*) FROM claims").fetchone()[0]
+    n_claims = sum(1 for c in crows if c.origin != "uncited")
     run_info = {
         "run_id": run["run_id"] if run else None,
         "started_at": run["started_at"] if run else None,
@@ -229,7 +207,9 @@ def build_report(
         "openalex_cost_usd": run["openalex_cost_usd"] if run else 0.0,
         "counts": {
             "claims": n_claims, "units": len(unit_list), "verified_this_run": this_run,
-            "reused": len(unit_list) - this_run,
+            "reused": len(unit_list) - this_run, "inventory": len(crows),
+            "human_verdicts": sum(1 for c in claims if c["human"])
+            + sum(len(c["source_verdicts"]) for c in claims),
         },
         "source_coverage": cov,
         "notes": list(notes or []) + (["\\includeonly is ignored: every included file was checked"]
@@ -240,6 +220,8 @@ def build_report(
         "run": run_info,
         "findings": findings,
         "units": unit_list,
+        "claims": claims,
+        "reanchor": [p.to_json() for p in view.placements],
         "integrity": issues,
         "sources": sources,
         "pdf_dir": settings.pdf_dirs[0] if settings.pdf_dirs else "papers",
@@ -247,20 +229,71 @@ def build_report(
     }
 
 
+def compute_findings(
+    units: list[dict],
+    claims: list[dict],
+    crows: list[vw.ClaimRow],
+    units_by_claim: dict[int, list[dict]],
+) -> list[dict]:
+    """Unit findings from each unit's own verdict (source-scope human, else the model's; claim
+    scope also on `@self`/`@corpus` units), claim flags over cited units, and `human` findings."""
+    findings: list[dict] = []
+    flagged = [u for u in units if u["effective_verdict"] in FLAGGED]
+    for u in sorted(flagged, key=lambda u: FLAG_ORDER[u["effective_verdict"]]):
+        findings.append({**u, "kind": "unit"})
+    for c in crows:
+        if c.origin != "cited":  # claim-level flags apply to cited claims only
+            continue
+        verdicts = {u["bib_key"]: u["effective_verdict"] for u in units_by_claim.get(c.pk, [])}
+        if not verdicts:
+            continue
+        flags = claim_outcome(verdicts)
+        if flags["no_support"]:
+            findings.append(
+                {"kind": "claim", "id": f"C-{c.pk}", "flag": "no_support", "file": c.file,
+                 "line": c.line, "claim_latex": c.latex, "suppressed": False,
+                 "detail": "no cited source supports this claim", "claim_key": c.key,
+                 "keys": sorted(verdicts)}
+            )  # fmt: skip
+        if flags["padding"]:
+            findings.append(
+                {"kind": "claim", "id": f"C-{c.pk}", "flag": "padding", "file": c.file,
+                 "line": c.line, "claim_latex": c.latex, "suppressed": False,
+                 "detail": "possible padding citation: " + ", ".join(flags["padding"]),
+                 "claim_key": c.key, "keys": flags["padding"]}
+            )  # fmt: skip
+    for u in units:
+        if u["needs_review"] and u["verdict_source"] == "model" and u["verdict"] not in FLAGGED:
+            findings.append({**u, "kind": "unit"})
+    findings += vw.human_findings(claims)
+    return findings
+
+
 def fail_matches(report: dict, fail_on: list[str]) -> list[str]:
-    """Unsuppressed findings that match `--fail-on` (verdicts, claim flags, integrity codes)."""
+    """Unsuppressed findings that match `--fail-on` (verdicts, claim flags, `human`, integrity
+    codes). Unit findings match on the unit's verdict (a person's source-scope verdict first)."""
     wanted = {x.strip().lower() for x in fail_on}
     hit = []
     for f in report["findings"]:
         if f["suppressed"]:
             continue
-        if f["kind"] == "claim":
+        kind = f.get("kind", "unit")
+        if kind == "claim":
             if f["flag"] in wanted:
                 hit.append(f["id"])
-        elif f["verdict"].lower() in wanted or (f["needs_review"] and "needs_review" in wanted):
-            hit.append(f["id"])
+        elif kind == "human":
+            if "human" in wanted:
+                hit.append(f["id"])
+        elif kind == "unit":
+            verdict = f.get("effective_verdict") or f["verdict"]
+            human = f.get("verdict_source") == "human"
+            if verdict.lower() in wanted or (
+                f["needs_review"] and not human and "needs_review" in wanted
+            ):
+                hit.append(f["id"])
     for u in report["units"]:
-        if u["verdict"] == "UNCHECKABLE" and not u["suppressed"] and "uncheckable" in wanted:
+        verdict = u.get("effective_verdict") or u["verdict"]
+        if verdict == "UNCHECKABLE" and not u["suppressed"] and "uncheckable" in wanted:
             hit.append(u["id"])
     for i in report["integrity"]:
         if not i["suppressed"] and i["code"].lower() in wanted:

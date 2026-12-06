@@ -96,7 +96,8 @@ def _locate(pages: list[_Page], claim: str, hint: int) -> tuple[int, float] | No
 
 def _body(u: dict, lang: str) -> str:
     T = TEXT[lang]
-    verdict = LABELS[lang]["verdicts"].get(u["verdict"], u["verdict"])
+    shown = u.get("effective_verdict") or u["verdict"]
+    verdict = LABELS[lang]["verdicts"].get(shown, shown)
     head = f"texclaim {u['id']} · {verdict}"
     if u.get("bib_key") and u["bib_key"] != "@self":
         head += f" · {T['source']}: {u['bib_key']}"
@@ -147,8 +148,8 @@ def annotate_pdf(pdf: Path, report: dict, out: Path, lang: str = "en") -> dict:
             y -= 18
         taken.setdefault(i, []).append(y)
         x = pages[i].width - 28
-        _note(writer, i, x, y, _body(f, lang), COLOURS.get(f["verdict"], (0.5, 0.5, 0.5)),
-              f"texclaim {f['id']}")  # fmt: skip
+        colour = COLOURS.get(f.get("effective_verdict") or f["verdict"], (0.5, 0.5, 0.5))
+        _note(writer, i, x, y, _body(f, lang), colour, f"texclaim {f['id']}")
         placed += 1
     if unplaced and pages:
         text = (

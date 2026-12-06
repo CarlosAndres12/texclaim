@@ -33,6 +33,7 @@ PLAIN = {
     "TEXCLAIM_REPORT_LANGUAGE": "Default explanation language (auto|en|es)",
     "TEXCLAIM_CLAIM_SCOPE": "Default claim length (auto|sentence|two|paragraph)",
     "TEXCLAIM_MAX_USD": "Default maximum LLM cost per run (USD)",
+    "TEXCLAIM_REVIEWER": "Your name, recorded on the verdicts you set",
     "AZURE_API_BASE": "Azure OpenAI endpoint",
     "AZURE_API_VERSION": "Azure OpenAI API version",
     "OLLAMA_API_BASE": "Ollama server URL",

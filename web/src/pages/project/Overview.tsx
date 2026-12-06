@@ -4,7 +4,7 @@ import {
   ArrowRight, FileArchive, FileCode2, FileJson, FileText, FileType2, ListChecks, Play,
 } from "lucide-react";
 import type { Project, Verdict } from "@/lib/api";
-import { urls } from "@/lib/api";
+import { shownVerdict, urls } from "@/lib/api";
 import { cleanClaim, displayKey, formatCost, formatDate, VERDICT_COLOR, VERDICTS } from "@/lib/utils";
 import { Alert } from "@/components/ui/misc";
 import { Loader2 } from "lucide-react";
@@ -78,7 +78,7 @@ export default function OverviewTab({ project }: { project: Project }) {
   const internal: Partial<Record<Verdict, number>> = {};
   for (const u of report.units) {
     const bucket = u.claim_origin === "internal" ? internal : cited;
-    bucket[u.verdict] = (bucket[u.verdict] ?? 0) + 1;
+    bucket[shownVerdict(u)] = (bucket[shownVerdict(u)] ?? 0) + 1;
   }
   const flagged = report.findings.filter((f) => f.kind === "unit" && !f.suppressed).slice(0, 6);
   const cov = report.run.source_coverage;
@@ -169,8 +169,8 @@ export default function OverviewTab({ project }: { project: Project }) {
                 {flagged.map((f) => (
                   <li key={f.id}>
                     <Link to={`/projects/${project.id}/findings?f=${f.id}`} className="group -mx-2 block rounded-md px-2 py-4 transition-colors hover:bg-accent/60">
-                      <div className="margin-note" style={{ ["--note" as string]: f.verdict ? VERDICT_COLOR[f.verdict] : undefined }}>
-                        {f.verdict && <VerdictBadge verdict={f.verdict} />}
+                      <div className="margin-note" style={{ ["--note" as string]: (f.effective_verdict ?? f.verdict) ? VERDICT_COLOR[(f.effective_verdict ?? f.verdict)!] : undefined }}>
+                        {(f.effective_verdict ?? f.verdict) && <VerdictBadge verdict={(f.effective_verdict ?? f.verdict)!} />}
                         <p className="mt-1.5 line-clamp-2 font-serif text-[16px] leading-snug">{cleanClaim(f.claim_text || f.claim_latex)}</p>
                         <p className="mt-1.5 text-xs text-muted-foreground">
                           <span className="font-mono">{f.file}:{f.line}</span> · <span className="font-mono">{displayKey(f.bib_key, t("findings.selfSource"))}</span>

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections import defaultdict
 
 from texclaim.reporting.json_report import FIXES
@@ -37,6 +38,15 @@ LABELS: dict[str, dict] = {
                      "CONTRADICTED": "Contradicted", "NOT_FOUND": "Not found",
                      "UNCHECKABLE": "Uncheckable"},
         "conf": {"low": "low", "medium": "medium", "high": "high"},
+        "yours": "your verdict", "model_said": "model", "your_verdicts": "Your verdicts",
+        "human_title": "Your verdict", "checks": "the checks say",
+        "unchecked": "not checked", "by": "by",
+        "reanchor": "Verdicts on rewritten text",
+        "reanchor_status": {"carried": "carried over, confirm it",
+                            "suggested": "suggested", "orphaned": "no matching claim"},
+        "labels": {"true": "True", "partly": "Partly true", "false": "False",
+                   "not-supported": "Not supported", "cant-tell": "Can't tell",
+                   "not-applicable": "Not applicable"},
     },
     "es": {
         "title": "Informe de texclaim", "findings": "Hallazgos", "none": "Sin hallazgos.",
@@ -70,6 +80,15 @@ LABELS: dict[str, dict] = {
                      "CONTRADICTED": "Contradicha", "NOT_FOUND": "No encontrada",
                      "UNCHECKABLE": "No verificable"},
         "conf": {"low": "baja", "medium": "media", "high": "alta"},
+        "yours": "su veredicto", "model_said": "modelo", "your_verdicts": "Sus veredictos",
+        "human_title": "Su veredicto", "checks": "las verificaciones dicen",
+        "unchecked": "sin verificar", "by": "por",
+        "reanchor": "Veredictos sobre texto reescrito",
+        "reanchor_status": {"carried": "trasladado, confírmelo", "suggested": "sugerido",
+                            "orphaned": "sin afirmación correspondiente"},
+        "labels": {"true": "Verdadera", "partly": "Parcialmente verdadera", "false": "Falsa",
+                   "not-supported": "Sin respaldo", "cant-tell": "No se puede saber",
+                   "not-applicable": "No aplica"},
     },
 }  # fmt: skip
 
@@ -143,6 +162,22 @@ KEEP_DETAIL = {
 }
 
 
+_ESC_BACKSLASH = re.compile(r"\\(?=[!-/:-@\[-`{-~])")
+_ESC_TAG = re.compile(r"<(?=[A-Za-z/!?])")
+_ESC_LINK = re.compile(r"\](?=[(\[:])")
+
+
+def esc(text: str | None) -> str:
+    """Untrusted text (manuscript, sources, model output, notes) for the Markdown report: no raw
+    HTML tags, autolinks, link destinations or link definitions can come through, so the HTML
+    export cannot carry script (pandoc's gfm reader passes raw HTML through)."""
+    if not text:
+        return ""
+    t = _ESC_BACKSLASH.sub(r"\\\\", str(text))
+    t = _ESC_TAG.sub(r"\\<", t)
+    return _ESC_LINK.sub(r"\\]", t)
+
+
 def show_key(key: str | None) -> str:
     """Numbered references read as [N] (the author never typed 'ref3')."""
     import re
@@ -180,7 +215,7 @@ def _when(iso: str | None) -> str:
 
 
 def _quote(q: dict, key: str, version: str | None, L: dict) -> str:
-    text = q["text"].replace("\n", " ")
+    text = esc(q["text"].replace("\n", " "))
     if key == L["manuscript"]:  # internal evidence: pages are the manuscript's sections
         where = f"{key}" + (f" · {q['page_label']}" if q.get("page_label") else "")
         return f'**{L["evidence"]}:** "{text}"  \n{where}'
@@ -188,7 +223,7 @@ def _quote(q: dict, key: str, version: str | None, L: dict) -> str:
     if q.get("page_label") and str(q["page_label"]) != str(q["page"]):
         where += f" ({L['printed']} {q['page_label']})"
     if q.get("section"):
-        where += f" · {q['section']}"
+        where += f" · {esc(q['section'])}"
     where += f" · {L['match']} {q['score']:g}"
     if version:
         es = L is LABELS["es"]
@@ -198,39 +233,92 @@ def _quote(q: dict, key: str, version: str | None, L: dict) -> str:
     return f'**{L["evidence"]}:** "{text}"  \n{where}'
 
 
+def _human_text(h: dict, L: dict) -> str:
+    out = L["labels"].get(h.get("label") or "", h.get("label") or h["verdict"])
+    if h.get("scope") == "source" and h.get("source"):
+        out += f" ({show_key(h['source'])})"
+    if h.get("note"):
+        out += f" — {esc(h['note'])}"
+    ev = h.get("evidence") or {}
+    if ev.get("doc"):
+        out += " · " + esc(ev["doc"]) + (f" p. {esc(ev['page'])}" if ev.get("page") else "")
+    if h.get("by"):
+        out += f" · {L['by']} {esc(h['by'])}"
+    return out
+
+
 def _finding(f: dict, L: dict) -> str:
     if f["kind"] == "claim":
         return (
-            f"### {f['id']} · {L['claim']} · {f['file']}:{f['line']}\n\n> {f['claim_latex']}\n\n"
-            f"**{L['note']}:** {f['detail']}\n"
+            f"### {f['id']} · {L['claim']} · {f['file']}:{f['line']}\n\n"
+            f"> {esc(f['claim_latex'])}\n\n**{L['note']}:** {f['detail']}\n"
         )
-    title = L["verdicts"].get(f["verdict"], f["verdict"])
-    if f["needs_review"]:
+    if f["kind"] == "human":
+        own = L["verdicts"].get(f["own_verdict"] or "", L["unchecked"])
+        return (
+            f"### {f['id']} · {L['human_title']}: {_human_text(f['human'], L)} · "
+            f"{f['file']}:{f['line']}\n\n> {esc(f['claim_latex'])}\n\n"
+            f"**{L['note']}:** {L['checks']}: {own}\n"
+        )
+    shown = f.get("effective_verdict") or f["verdict"]
+    title = L["verdicts"].get(shown, shown)
+    if f.get("verdict_source") == "human":
+        model = L["verdicts"].get(f["verdict"], f["verdict"])
+        title += f" · {L['yours']} ({L['model_said']}: {model})"
+    elif f["needs_review"]:
         title += f" · {L['needs_review']}"
     if f.get("claim_origin") == "internal":
         title += " · " + (L["roles"].get(f["role"], f["role"]) if f["role"] else L["uncited"])
-    out = [f"### {f['id']} · {title} · {f['file']}:{f['line']}", "", f"> {f['claim_latex']}"]
+    out = [f"### {f['id']} · {title} · {f['file']}:{f['line']}", "", f"> {esc(f['claim_latex'])}"]
+    if f.get("human_verdict"):
+        out += ["", f"**{L['human_title']}:** {_human_text(f['human_verdict'], L)}"]
     for label, k in (
         (L["what_is_wrong"], "what_is_wrong"),
         (L["what_source_says"], "what_source_says"),
     ):
         if f[k]:
-            out += ["", f"**{label}:** {f[k]}"]
+            out += ["", f"**{label}:** {esc(f[k])}"]
     if f["analysis"] and not (f["what_is_wrong"] or f["what_source_says"]):
-        out += ["", f"**{L['analysis']}:** {f['analysis']}"]
+        out += ["", f"**{L['analysis']}:** {esc(f['analysis'])}"]
     for q in f["quotes"]:
         key = L["manuscript"] if f["bib_key"] == "@self" else show_key(f["bib_key"])
         out += ["", _quote(q, key, None if f["bib_key"] == "@self" else f["source_version"], L)]
     if f["suggested_fix"]:
-        out += ["", f"**{L['fix']}:** {f['suggested_fix']}"]
+        out += ["", f"**{L['fix']}:** {esc(f['suggested_fix'])}"]
     rv = f.get("review")
     if rv:
         st = L["review_status"].get(rv["status"], rv["status"])
-        out += ["", f"**{L['review']}:** {st}" + (f" — {rv['note']}" if rv.get("note") else "")]
+        note = f" — {esc(rv['note'])}" if rv.get("note") else ""
+        out += ["", f"**{L['review']}:** {st}{note}"]
     scope = L["scopes"].get(f["evidence_scope"], f["evidence_scope"])
     conf = L["conf"].get(f["confidence"] or "", f["confidence"] or "-")
     out += ["", f"*{L['confidence']}: {conf} · {L['scope']}: {scope} · {L['model']}: {f['model']}*"]
     return "\n".join(out) + "\n"
+
+
+def _human_sections(rep: dict, L: dict) -> list[str]:
+    """Every verdict a person set, and verdicts whose text was rewritten (only when there are)."""
+    lines: list[str] = []
+    mine = [c for c in rep.get("claims", []) if c.get("human") or c.get("source_verdicts")]
+    if mine:
+        lines += [f"## {L['your_verdicts']}", ""]
+        for c in mine:
+            for h in ([c["human"]] if c.get("human") else []) + list(c["source_verdicts"].values()):
+                lines.append(
+                    f"- `{c['key']}` `{c['file']}:{c['line']}` {_human_text(h, L)}: "
+                    f"{esc(c['text'][:160])}"
+                )
+        lines.append("")
+    moved = rep.get("reanchor") or []
+    if moved:
+        lines += [f"## {L['reanchor']}", ""]
+        for p in moved:
+            st = L["reanchor_status"].get(p["status"], p["status"])
+            label = L["labels"].get(p.get("label") or "", p.get("label") or "")
+            new = f" → `{p['candidate']}`: {esc(p['new_text'][:160])}" if p["candidate"] else ""
+            lines.append(f"- `{p['target']}` {label} ({st}): {esc(p['old_text'][:160])}{new}")
+        lines.append("")
+    return lines
 
 
 def render_markdown(rep: dict, lang: str | None = None) -> str:
@@ -252,7 +340,7 @@ def render_markdown(rep: dict, lang: str | None = None) -> str:
         f"- {L['sources']}: {cov['full_text']} {L['full']} · {cov['abstract_only']} "
         f"{L['abstract_only']} · {cov['none']} {L['nosrc']}",
     ]
-    lines += [f"- {L['note']}: {_note(n, es)}" for n in run["notes"]]
+    lines += [f"- {L['note']}: {esc(_note(n, es))}" for n in run["notes"]]
     ch = rep.get("changes")
     if ch:
         lines.append(
@@ -260,9 +348,11 @@ def render_markdown(rep: dict, lang: str | None = None) -> str:
             f" · {len(ch['persisting'])} {L['still_open']}"
         )
     shown = [f for f in rep["findings"] if not f["suppressed"]]
-    cited = [f for f in shown if f.get("claim_origin") != "internal"]
-    concl = [f for f in shown if f.get("claim_origin") == "internal" and f.get("role")]
-    other = [f for f in shown if f.get("claim_origin") == "internal" and not f.get("role")]
+    cited = [f for f in shown if f.get("claim_origin") == "cited" or f["kind"] == "claim"]
+    concl = [f for f in shown if f.get("claim_origin") != "cited" and f["kind"] != "claim"
+             and f.get("role")]  # fmt: skip
+    other = [f for f in shown if f.get("claim_origin") != "cited" and f["kind"] != "claim"
+             and not f.get("role")]  # fmt: skip
     lines += ["", f"## {L['findings']}", ""]
     lines += [_finding(f, L) for f in cited] or [L["none"] + "\n"]
     if concl or other or any(u.get("claim_origin") == "internal" for u in rep["units"]):
@@ -271,11 +361,12 @@ def render_markdown(rep: dict, lang: str | None = None) -> str:
         lines += [f"## {L['internal']}", ""]
         lines += [_finding(f, L) for f in other] or [L["none"] + "\n"]
 
+    lines += _human_sections(rep, L)
     lines += [f"## {L['uncheckable']}", ""]
     groups: dict[str, list[dict]] = defaultdict(list)
     for u in rep["units"]:
         if (
-            u["verdict"] == "UNCHECKABLE"
+            (u.get("effective_verdict") or u["verdict"]) == "UNCHECKABLE"
             and not u["suppressed"]
             # internal statements only when they matter: abstract, conclusions, or a problem
             and (u.get("claim_origin") != "internal" or u.get("role") or u.get("what_is_wrong"))
@@ -304,9 +395,9 @@ def render_markdown(rep: dict, lang: str | None = None) -> str:
         )
         key = f"`{show_key(i['bib_key'])}` " if i["bib_key"] else ""
         sev = SEVERITY_ES.get(i["severity"], i["severity"]) if es else i["severity"]
-        detail = INTEGRITY_ES.get(i["code"], i["detail"]) if es else i["detail"]
+        detail = INTEGRITY_ES.get(i["code"], esc(i["detail"])) if es else esc(i["detail"])
         if es and i["code"] in KEEP_DETAIL:  # the values themselves are the point
-            detail += f" ({i['detail']})"
+            detail += f" ({esc(i['detail'])})"
         lines.append(f"- **{sev}** {i['code']} {loc}{key}{detail} ({i['id']})")
     if not active:
         lines.append(L["nothing"])
@@ -320,7 +411,7 @@ def render_markdown(rep: dict, lang: str | None = None) -> str:
         prov = PROVIDERS.get(s["provider"] or "", (s["provider"] or "",) * 2)[1 if es else 0]
         ver = VERSIONS.get(s["version"] or "", (s["version"] or "",) * 2)[1 if es else 0]
         lines.append(
-            f"| {show_key(s['bib_key'])} | {s['openalex_id'] or ''} | {prov} | "
+            f"| {esc(show_key(s['bib_key']))} | {s['openalex_id'] or ''} | {prov} | "
             f"{ver} | {_status(s['status'], es)} | {link} |"
         )
     hidden = [f for f in rep["findings"] if f["suppressed"]] + [
@@ -328,6 +419,6 @@ def render_markdown(rep: dict, lang: str | None = None) -> str:
     ]
     lines += ["", f"## {L['suppressed']}", "", f"{len(hidden)} {L['n_suppressed']}."]
     for h in hidden:
-        why = h.get("suppression_reason") or L["n_suppressed"]
+        why = esc(h.get("suppression_reason")) or L["n_suppressed"]
         lines.append(f"- {h['id']}: {why}")
     return "\n".join(lines) + "\n"

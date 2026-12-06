@@ -94,7 +94,7 @@ def build_graph(conn: sqlite3.Connection, verifier=None, title: str = "Manuscrip
     # Internal claims that were never checked (screened out) are left out of the graph
     keep = [
         c for c in claims
-        if c["origin"] != "internal" or any(r["verdict"] for r in by_claim[c["claim_pk"]])
+        if c["origin"] == "cited" or any(r["verdict"] for r in by_claim[c["claim_pk"]])
     ]  # fmt: skip
     entities, cost = asyncio.run(_extract(conn, keep, verifier))
 

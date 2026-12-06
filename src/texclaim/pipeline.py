@@ -32,6 +32,14 @@ class Prepared:
     budget: RunBudget
 
 
+def inventory_only(parsed: ParseResult) -> None:
+    """Uncited statements stay in the claim inventory without a `@self` unit."""
+    for c in parsed.claims:
+        if c.origin == "internal":
+            c.origin = "uncited"
+            c.citations = [k for k in c.citations if k.bib_key != "@self"]
+
+
 def prepare(
     folder: Path,
     settings: Settings,
@@ -45,9 +53,11 @@ def prepare(
     stage = on_stage or (lambda _name: None)
     stage("parse")
     fmt = formats.prepare(folder, settings.main)
-    parsed = parse_manuscript(
-        folder, fmt.main, settings.extra_cite_commands, internal=settings.internal.enabled
-    )
+    # Uncited sentences are always extracted: they are the claim inventory (verdicts can be set
+    # on them). Without internal checks they get no `@self` unit, so nothing new is checked.
+    parsed = parse_manuscript(folder, fmt.main, settings.extra_cite_commands, internal=True)
+    if not settings.internal.enabled:
+        inventory_only(parsed)
     formats.remap(fmt, parsed)
     bibdb = parse_bib_files(folder, parsed.root, parsed.bib_resources)
     cache = GlobalCache(paths.global_cache_dir(cache_dir))
@@ -80,8 +90,8 @@ def prepare(
                     results[SELF_KEY] = self_result(
                         conn, doc, detect_language(doc.full_text[:5000])
                     )
-                else:  # nothing to check against: drop the internal claims
-                    parsed.claims = [c for c in parsed.claims if c.origin != "internal"]
+                else:  # nothing to check against: the uncited claims stay inventory only
+                    inventory_only(parsed)
             write_snapshot(conn, parsed, bibdb, results)
             results.pop("@self", None)  # the manuscript is not a cited work
             gc_sources(conn)

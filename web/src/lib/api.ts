@@ -179,7 +179,84 @@ export interface Unit {
   suppression_source?: "file" | "pragma" | null;
   claim_hash?: string;
   review?: Review | null;
+  /** Report schema 2: the claim this unit belongs to, and a person's verdict on it */
+  claim_key?: string;
+  effective_verdict?: Verdict;
+  human_verdict?: HumanVerdict | null;
+  verdict_source?: "human" | "model";
 }
+
+export type VerdictLabel = "true" | "partly" | "false" | "not-supported" | "cant-tell" | "not-applicable";
+export const VERDICT_LABELS: VerdictLabel[] = ["true", "partly", "false", "not-supported", "cant-tell", "not-applicable"];
+/** The stored verdict each label stands for (for the colour of the picker). */
+export const LABEL_VERDICT: Record<VerdictLabel, Verdict> = {
+  true: "SUPPORTED", partly: "PARTIALLY_SUPPORTED", false: "CONTRADICTED",
+  "not-supported": "NOT_FOUND", "cant-tell": "UNCHECKABLE", "not-applicable": "UNCHECKABLE",
+};
+
+export interface HumanVerdict {
+  verdict: Verdict;
+  label: VerdictLabel;
+  reason: string | null;
+  scope: "claim" | "source";
+  source: string | null;
+  note: string | null;
+  evidence: { doc?: string; page?: string } | null;
+  by: string | null;
+  at: string | null;
+  carried: { from: string; old_text: string; reason: string } | null;
+}
+
+export interface ClaimRow {
+  key: string;
+  ordinal: number;
+  text: string;
+  claim_latex: string;
+  file: string;
+  line: number;
+  line_end: number;
+  section: string;
+  role: "" | "abstract" | "conclusion";
+  origin: "cited" | "internal" | "uncited";
+  unit_kind: string;
+  keys: string[];
+  units: string[];
+  own_verdict: Verdict | null;
+  own_reason: string | null;
+  human: HumanVerdict | null;
+  source_verdicts: Record<string, HumanVerdict>;
+  effective_verdict: Verdict | null;
+  verdict_source: "human" | "model" | null;
+}
+
+export interface Placement {
+  target: string;
+  claim: string;
+  scope: "claim" | "source";
+  source: string | null;
+  status: "carried" | "suggested" | "orphaned";
+  candidate: string | null;
+  reason: string;
+  score: number;
+  default_action: "confirm" | "attach" | "delete";
+  old_text: string;
+  new_text: string;
+  verdict: Verdict;
+  label: VerdictLabel;
+  note: string | null;
+  file: string | null;
+  line: number | null;
+}
+
+export interface VerdictChange {
+  claim: string;
+  target: string;
+  previous: { label: VerdictLabel; note?: string; evidence?: { doc?: string; page?: string } } | null;
+  record: { label: VerdictLabel } | null;
+}
+
+/** The verdict a unit stands for: a person's when set, else the model's. */
+export const shownVerdict = (u: { verdict: Verdict; effective_verdict?: Verdict }) => u.effective_verdict ?? u.verdict;
 
 export type ReviewStatus = "open" | "accepted" | "dismissed" | "fixed";
 export interface Review { status: ReviewStatus; note: string; updated: string }
@@ -194,7 +271,7 @@ export interface Changes {
 
 export interface Finding extends Partial<Unit> {
   id: string;
-  kind: "unit" | "claim";
+  kind: "unit" | "claim" | "human";
   file: string;
   line: number;
   claim_latex: string;
@@ -235,6 +312,8 @@ export interface Report {
   sources: { bib_key: string; status: string; provider: string | null; link: string | null }[];
   changes?: Changes | null;
   compiled_pdf?: string | null;
+  claims?: ClaimRow[];
+  reanchor?: Placement[];
 }
 
 export interface Outline {
@@ -399,6 +478,10 @@ export const api = {
       body: fd,
     });
   },
+  setVerdict: (id: string, body: { claim: string; label: VerdictLabel | "clear"; source?: string | null; note?: string; evidence?: unknown }) =>
+    req<VerdictChange>(`/api/projects/${id}/verdicts`, json("PUT", body)),
+  placeVerdict: (id: string, body: { target: string; action: "confirm" | "attach" | "delete"; claim?: string }) =>
+    req<{ target: string; action: string; new_target: string | null }>(`/api/projects/${id}/verdicts/confirm`, json("POST", body)),
   graph: (id: string, rebuild = false) =>
     req<GraphData>(`/api/projects/${id}/graph${rebuild ? "?rebuild=true" : ""}`),
 };

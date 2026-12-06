@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "run": {
     "run_id": "<RUN>",
     "started_at": "<TS>",
@@ -18,7 +18,9 @@
       "claims": 12,
       "units": 17,
       "verified_this_run": 13,
-      "reused": 4
+      "reused": 4,
+      "inventory": 13,
+      "human_verdicts": 0
     },
     "source_coverage": {
       "full_text": 3,
@@ -82,6 +84,10 @@
       "suppression_source": null,
       "claim_hash": "<SHA64>",
       "review": null,
+      "claim_key": "K-7f70fe343a",
+      "human_verdict": null,
+      "effective_verdict": "CONTRADICTED",
+      "verdict_source": "model",
       "kind": "unit"
     }
   ],
@@ -139,7 +145,11 @@
       "suppression_reason": null,
       "suppression_source": null,
       "claim_hash": "<SHA64>",
-      "review": null
+      "review": null,
+      "claim_key": "K-4b53be6b50",
+      "human_verdict": null,
+      "effective_verdict": "SUPPORTED",
+      "verdict_source": "model"
     },
     {
       "id": "F-87a40084",
@@ -194,7 +204,11 @@
       "suppression_reason": null,
       "suppression_source": null,
       "claim_hash": "<SHA64>",
-      "review": null
+      "review": null,
+      "claim_key": "K-83f3e4c112",
+      "human_verdict": null,
+      "effective_verdict": "SUPPORTED",
+      "verdict_source": "model"
     },
     {
       "id": "F-c45cbf83",
@@ -249,7 +263,11 @@
       "suppression_reason": null,
       "suppression_source": null,
       "claim_hash": "<SHA64>",
-      "review": null
+      "review": null,
+      "claim_key": "K-83f3e4c112",
+      "human_verdict": null,
+      "effective_verdict": "SUPPORTED",
+      "verdict_source": "model"
     },
     {
       "id": "F-f58b8238",
@@ -304,7 +322,11 @@
       "suppression_reason": null,
       "suppression_source": null,
       "claim_hash": "<SHA64>",
-      "review": null
+      "review": null,
+      "claim_key": "K-83f3e4c112",
+      "human_verdict": null,
+      "effective_verdict": "SUPPORTED",
+      "verdict_source": "model"
     },
     {
       "id": "F-be3de9bc",
@@ -359,7 +381,11 @@
       "suppression_reason": null,
       "suppression_source": null,
       "claim_hash": "<SHA64>",
-      "review": null
+      "review": null,
+      "claim_key": "K-1f722bc596",
+      "human_verdict": null,
+      "effective_verdict": "SUPPORTED",
+      "verdict_source": "model"
     },
     {
       "id": "F-bdcf02f9",
@@ -414,7 +440,11 @@
       "suppression_reason": null,
       "suppression_source": null,
       "claim_hash": "<SHA64>",
-      "review": null
+      "review": null,
+      "claim_key": "K-1f722bc596",
+      "human_verdict": null,
+      "effective_verdict": "SUPPORTED",
+      "verdict_source": "model"
     },
     {
       "id": "F-4ddbee71",
@@ -469,7 +499,11 @@
       "suppression_reason": null,
       "suppression_source": null,
       "claim_hash": "<SHA64>",
-      "review": null
+      "review": null,
+      "claim_key": "K-698331a01f",
+      "human_verdict": null,
+      "effective_verdict": "SUPPORTED",
+      "verdict_source": "model"
     },
     {
       "id": "F-5ef89859",
@@ -511,7 +545,11 @@
       "suppression_reason": null,
       "suppression_source": null,
       "claim_hash": "<SHA64>",
-      "review": null
+      "review": null,
+      "claim_key": "K-698331a01f",
+      "human_verdict": null,
+      "effective_verdict": "UNCHECKABLE",
+      "verdict_source": "model"
     },
     {
       "id": "F-042fd455",
@@ -566,7 +604,11 @@
       "suppression_reason": null,
       "suppression_source": null,
       "claim_hash": "<SHA64>",
-      "review": null
+      "review": null,
+      "claim_key": "K-7f70fe343a",
+      "human_verdict": null,
+      "effective_verdict": "CONTRADICTED",
+      "verdict_source": "model"
     },
     {
       "id": "F-10af10d3",
@@ -608,7 +650,11 @@
       "suppression_reason": null,
       "suppression_source": null,
       "claim_hash": "<SHA64>",
-      "review": null
+      "review": null,
+      "claim_key": "K-d522c7d584",
+      "human_verdict": null,
+      "effective_verdict": "UNCHECKABLE",
+      "verdict_source": "model"
     },
     {
       "id": "F-f1401fbb",
@@ -663,7 +709,11 @@
       "suppression_reason": null,
       "suppression_source": null,
       "claim_hash": "<SHA64>",
-      "review": null
+      "review": null,
+      "claim_key": "K-07e8d4fc98",
+      "human_verdict": null,
+      "effective_verdict": "SUPPORTED",
+      "verdict_source": "model"
     },
     {
       "id": "F-3d5b7934",
@@ -718,7 +768,11 @@
       "suppression_reason": null,
       "suppression_source": null,
       "claim_hash": "<SHA64>",
-      "review": null
+      "review": null,
+      "claim_key": "K-07e8d4fc98",
+      "human_verdict": null,
+      "effective_verdict": "SUPPORTED",
+      "verdict_source": "model"
     },
     {
       "id": "F-548ed510",
@@ -760,7 +814,11 @@
       "suppression_reason": null,
       "suppression_source": null,
       "claim_hash": "<SHA64>",
-      "review": null
+      "review": null,
+      "claim_key": "K-93c0768d09",
+      "human_verdict": null,
+      "effective_verdict": "UNCHECKABLE",
+      "verdict_source": "model"
     },
     {
       "id": "F-1ccea3f0",
@@ -802,7 +860,11 @@
       "suppression_reason": null,
       "suppression_source": null,
       "claim_hash": "<SHA64>",
-      "review": null
+      "review": null,
+      "claim_key": "K-ea6b08efa4",
+      "human_verdict": null,
+      "effective_verdict": "UNCHECKABLE",
+      "verdict_source": "model"
     },
     {
       "id": "F-c3822df1",
@@ -857,7 +919,11 @@
       "suppression_reason": null,
       "suppression_source": null,
       "claim_hash": "<SHA64>",
-      "review": null
+      "review": null,
+      "claim_key": "K-4afc6a9c2c",
+      "human_verdict": null,
+      "effective_verdict": "SUPPORTED",
+      "verdict_source": "model"
     },
     {
       "id": "F-a263585b",
@@ -912,7 +978,11 @@
       "suppression_reason": null,
       "suppression_source": null,
       "claim_hash": "<SHA64>",
-      "review": null
+      "review": null,
+      "claim_key": "K-4e8681252e",
+      "human_verdict": null,
+      "effective_verdict": "SUPPORTED",
+      "verdict_source": "model"
     },
     {
       "id": "F-64eb8a4d",
@@ -967,9 +1037,347 @@
       "suppression_reason": null,
       "suppression_source": null,
       "claim_hash": "<SHA64>",
-      "review": null
+      "review": null,
+      "claim_key": "K-3b466a8758",
+      "human_verdict": null,
+      "effective_verdict": "SUPPORTED",
+      "verdict_source": "model"
     }
   ],
+  "claims": [
+    {
+      "key": "K-4b53be6b50",
+      "ordinal": 1,
+      "text": "We follow Smith et al. and then train a model.",
+      "claim_latex": "We follow Smith et al.~\\cite{smith2020} and then train a model.",
+      "file": "main.tex",
+      "line": 9,
+      "line_end": 9,
+      "section": "Methods",
+      "role": "",
+      "origin": "cited",
+      "unit_kind": "sentence",
+      "keys": [
+        "smith2020"
+      ],
+      "units": [
+        "F-c9475256"
+      ],
+      "own_verdict": "SUPPORTED",
+      "own_reason": null,
+      "human": null,
+      "source_verdicts": {},
+      "effective_verdict": "SUPPORTED",
+      "verdict_source": "model"
+    },
+    {
+      "key": "K-83f3e4c112",
+      "ordinal": 1,
+      "text": "Transformers and CNNs dominate vision benchmarks.",
+      "claim_latex": "Transformers \\cite{vaswani2017} and CNNs \\cite{lecun1998} dominate vision benchmarks \\cite{dosovitskiy2021}.",
+      "file": "sections/intro.tex",
+      "line": 2,
+      "line_end": 2,
+      "section": "Introduction",
+      "role": "",
+      "origin": "cited",
+      "unit_kind": "sentence",
+      "keys": [
+        "vaswani2017",
+        "lecun1998",
+        "dosovitskiy2021"
+      ],
+      "units": [
+        "F-87a40084",
+        "F-c45cbf83",
+        "F-f58b8238"
+      ],
+      "own_verdict": "SUPPORTED",
+      "own_reason": null,
+      "human": null,
+      "source_verdicts": {},
+      "effective_verdict": "SUPPORTED",
+      "verdict_source": "model"
+    },
+    {
+      "key": "K-1f722bc596",
+      "ordinal": 1,
+      "text": "We follow Smith et al. closely, cf. Fig. 3 in.",
+      "claim_latex": "We follow Smith et al. \\cite{smith2020} closely, cf. Fig. 3 in \\citet{lecun1998}.",
+      "file": "sections/intro.tex",
+      "line": 3,
+      "line_end": 3,
+      "section": "Introduction",
+      "role": "",
+      "origin": "cited",
+      "unit_kind": "sentence",
+      "keys": [
+        "smith2020",
+        "lecun1998"
+      ],
+      "units": [
+        "F-be3de9bc",
+        "F-bdcf02f9"
+      ],
+      "own_verdict": "SUPPORTED",
+      "own_reason": null,
+      "human": null,
+      "source_verdicts": {},
+      "effective_verdict": "SUPPORTED",
+      "verdict_source": "model"
+    },
+    {
+      "key": "K-698331a01f",
+      "ordinal": 1,
+      "text": "See also the survey, e.g. by.",
+      "claim_latex": "See also the survey \\citep[see][Thm.~2, p.~14]{smith2020}, e.g. by \\citet{doe2024}.",
+      "file": "sections/intro.tex",
+      "line": 4,
+      "line_end": 4,
+      "section": "Introduction",
+      "role": "",
+      "origin": "cited",
+      "unit_kind": "sentence",
+      "keys": [
+        "smith2020",
+        "doe2024"
+      ],
+      "units": [
+        "F-4ddbee71",
+        "F-5ef89859"
+      ],
+      "own_verdict": "SUPPORTED",
+      "own_reason": null,
+      "human": null,
+      "source_verdicts": {},
+      "effective_verdict": "SUPPORTED",
+      "verdict_source": "model"
+    },
+    {
+      "key": "K-7f70fe343a",
+      "ordinal": 1,
+      "text": "Neural nets are used widely.",
+      "claim_latex": "Neural nets are used widely \\cite{lecun1998}.",
+      "file": "sections/intro.tex",
+      "line": 7,
+      "line_end": 7,
+      "section": "Introduction",
+      "role": "",
+      "origin": "cited",
+      "unit_kind": "item",
+      "keys": [
+        "lecun1998"
+      ],
+      "units": [
+        "F-042fd455"
+      ],
+      "own_verdict": "CONTRADICTED",
+      "own_reason": null,
+      "human": null,
+      "source_verdicts": {},
+      "effective_verdict": "CONTRADICTED",
+      "verdict_source": "model"
+    },
+    {
+      "key": "K-d522c7d584",
+      "ordinal": 1,
+      "text": "This is discussed in.",
+      "claim_latex": "This is discussed in \\cite{footnoted2021}.",
+      "file": "sections/intro.tex",
+      "line": 9,
+      "line_end": 9,
+      "section": "Introduction",
+      "role": "",
+      "origin": "cited",
+      "unit_kind": "footnote",
+      "keys": [
+        "footnoted2021"
+      ],
+      "units": [
+        "F-10af10d3"
+      ],
+      "own_verdict": "UNCHECKABLE",
+      "own_reason": null,
+      "human": null,
+      "source_verdicts": {},
+      "effective_verdict": "UNCHECKABLE",
+      "verdict_source": "model"
+    },
+    {
+      "key": "K-07e8d4fc98",
+      "ordinal": 1,
+      "text": "Hybrid models combine both.",
+      "claim_latex": "Hybrid models \\cite{vaswani2017, lecun1998} combine both.",
+      "file": "sections/sub/related.tex",
+      "line": 2,
+      "line_end": 2,
+      "section": "Introduction > Related Work",
+      "role": "",
+      "origin": "cited",
+      "unit_kind": "sentence",
+      "keys": [
+        "vaswani2017",
+        "lecun1998"
+      ],
+      "units": [
+        "F-f1401fbb",
+        "F-3d5b7934"
+      ],
+      "own_verdict": "SUPPORTED",
+      "own_reason": null,
+      "human": null,
+      "source_verdicts": {},
+      "effective_verdict": "SUPPORTED",
+      "verdict_source": "model"
+    },
+    {
+      "key": "K-93c0768d09",
+      "ordinal": 1,
+      "text": "Results from.",
+      "claim_latex": "Results from \\cite{caption2022}.",
+      "file": "sections/sub/related.tex",
+      "line": 4,
+      "line_end": 4,
+      "section": "Introduction > Related Work",
+      "role": "",
+      "origin": "cited",
+      "unit_kind": "caption",
+      "keys": [
+        "caption2022"
+      ],
+      "units": [
+        "F-548ed510"
+      ],
+      "own_verdict": "UNCHECKABLE",
+      "own_reason": null,
+      "human": null,
+      "source_verdicts": {},
+      "effective_verdict": "UNCHECKABLE",
+      "verdict_source": "model"
+    },
+    {
+      "key": "K-a908c7df81",
+      "ordinal": 1,
+      "text": "Model | Acc.",
+      "claim_latex": "Model & Acc.",
+      "file": "sections/sub/related.tex",
+      "line": 6,
+      "line_end": 6,
+      "section": "Introduction > Related Work",
+      "role": "",
+      "origin": "uncited",
+      "unit_kind": "table_row",
+      "keys": [],
+      "units": [],
+      "own_verdict": null,
+      "own_reason": null,
+      "human": null,
+      "source_verdicts": {},
+      "effective_verdict": null,
+      "verdict_source": null
+    },
+    {
+      "key": "K-ea6b08efa4",
+      "ordinal": 1,
+      "text": "ResNet | 76.1",
+      "claim_latex": "ResNet \\cite{he2016} & 76.1",
+      "file": "sections/sub/related.tex",
+      "line": 7,
+      "line_end": 7,
+      "section": "Introduction > Related Work",
+      "role": "",
+      "origin": "cited",
+      "unit_kind": "table_row",
+      "keys": [
+        "he2016"
+      ],
+      "units": [
+        "F-1ccea3f0"
+      ],
+      "own_verdict": "UNCHECKABLE",
+      "own_reason": null,
+      "human": null,
+      "source_verdicts": {},
+      "effective_verdict": "UNCHECKABLE",
+      "verdict_source": "model"
+    },
+    {
+      "key": "K-4afc6a9c2c",
+      "ordinal": 1,
+      "text": "Un modelo reciente (p. ej. Vaswani et al.) mejora los resultados.",
+      "claim_latex": "Un modelo reciente (p. ej. Vaswani et al. \\cite{vaswani2017}) mejora los resultados.",
+      "file": "sections/sub/related.tex",
+      "line": 10,
+      "line_end": 10,
+      "section": "Introduction > Related Work",
+      "role": "",
+      "origin": "cited",
+      "unit_kind": "sentence",
+      "keys": [
+        "vaswani2017"
+      ],
+      "units": [
+        "F-c3822df1"
+      ],
+      "own_verdict": "SUPPORTED",
+      "own_reason": null,
+      "human": null,
+      "source_verdicts": {},
+      "effective_verdict": "SUPPORTED",
+      "verdict_source": "model"
+    },
+    {
+      "key": "K-4e8681252e",
+      "ordinal": 1,
+      "text": "is wrapped.",
+      "claim_latex": "\\mycite{smith2020} is wrapped.",
+      "file": "sections/sub/related.tex",
+      "line": 11,
+      "line_end": 11,
+      "section": "Introduction > Related Work",
+      "role": "",
+      "origin": "cited",
+      "unit_kind": "sentence",
+      "keys": [
+        "smith2020"
+      ],
+      "units": [
+        "F-a263585b"
+      ],
+      "own_verdict": "SUPPORTED",
+      "own_reason": null,
+      "human": null,
+      "source_verdicts": {},
+      "effective_verdict": "SUPPORTED",
+      "verdict_source": "model"
+    },
+    {
+      "key": "K-3b466a8758",
+      "ordinal": 1,
+      "text": "Extra text.",
+      "claim_latex": "Extra text \\cite{lecun1998}.",
+      "file": "sections/sub/extra.tex",
+      "line": 1,
+      "line_end": 1,
+      "section": "Methods",
+      "role": "",
+      "origin": "cited",
+      "unit_kind": "sentence",
+      "keys": [
+        "lecun1998"
+      ],
+      "units": [
+        "F-64eb8a4d"
+      ],
+      "own_verdict": "SUPPORTED",
+      "own_reason": null,
+      "human": null,
+      "source_verdicts": {},
+      "effective_verdict": "SUPPORTED",
+      "verdict_source": "model"
+    }
+  ],
+  "reanchor": [],
   "integrity": [
     {
       "id": "I-ed533262",

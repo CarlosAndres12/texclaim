@@ -6,7 +6,8 @@ from pathlib import Path
 
 from texclaim import paths
 
-GITIGNORE = "*\n!.gitignore\n!config.toml\n!suppressions.toml\n"
+GITIGNORE = "*\n!.gitignore\n!config.toml\n!suppressions.toml\n!verdicts.json\n"
+COMMITTABLE = ("!verdicts.json",)  # added to .gitignore files written by older versions
 
 CONFIG_TEMPLATE = """\
 # texclaim paper config. Safe to commit: never put API keys here.
@@ -24,6 +25,22 @@ def ensure_gitignore(paper: Path) -> None:
     gi = state / ".gitignore"
     if not gi.exists():
         gi.write_text(GITIGNORE, encoding="utf-8")
+        return
+    migrate_gitignore(gi)
+
+
+def migrate_gitignore(gi: Path) -> None:
+    """Let files that became committable through, in a .gitignore that texclaim wrote."""
+    try:
+        text = gi.read_text(encoding="utf-8")
+    except OSError:
+        return
+    lines = text.splitlines()
+    if "!suppressions.toml" not in lines:  # not ours, or edited by hand: leave it alone
+        return
+    missing = [x for x in COMMITTABLE if x not in lines]
+    if missing:
+        gi.write_text(text.rstrip("\n") + "\n" + "\n".join(missing) + "\n", encoding="utf-8")
 
 
 def init_paper(paper: Path) -> list[Path]:
@@ -35,6 +52,8 @@ def init_paper(paper: Path) -> list[Path]:
     if not gi.exists():
         gi.write_text(GITIGNORE, encoding="utf-8")
         created.append(gi)
+    else:
+        migrate_gitignore(gi)
     cfg = paths.paper_config_path(paper)
     if not cfg.exists():
         cfg.write_text(CONFIG_TEMPLATE, encoding="utf-8")

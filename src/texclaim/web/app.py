@@ -70,11 +70,21 @@ def _effective_model(p: Project) -> str | None:
         return p.settings.model
 
 
-def create_app(store: ProjectStore | None = None) -> FastAPI:
+def create_app(
+    store: ProjectStore | None = None,
+    *,
+    host: str | None = None,
+    allow_hosts: list[str] | None = None,
+) -> FastAPI:
+    """`host` is the address the server binds (it decides which Host headers are accepted, see
+    web/security.py); `allow_hosts` adds names such as a LAN hostname."""
+    from texclaim.web.security import GuardMiddleware, HostPolicy
+
     store = store or ProjectStore()
     jobs = JobManager(store)
     app = FastAPI(title="texclaim", version=texclaim.__version__, docs_url="/api/docs")
     app.state.store, app.state.jobs = store, jobs
+    app.add_middleware(GuardMiddleware, policy=HostPolicy(host, allow_hosts))
 
     def project(pid: str) -> Project:
         try:
@@ -89,7 +99,17 @@ def create_app(store: ProjectStore | None = None) -> FastAPI:
         from texclaim.reporting import review
         from texclaim.reporting.annotate import compiled_pdf
 
-        r = review.apply(json.loads(f.read_text(encoding="utf-8")), p.path)
+        r = json.loads(f.read_text(encoding="utf-8"))
+        job = jobs.current(p.id)
+        if "claims" not in r and not (job and job.state == "running"):
+            # a report from texclaim 0.x before claims: rebuilt once from state.db (no model calls)
+            from texclaim.reporting.write import rebuild_reports
+
+            try:
+                r = rebuild_reports(p.path) or r
+            except Exception:  # noqa: BLE001 - the old report still shows
+                pass
+        r = review.apply(r, p.path)
         pdf = compiled_pdf(p.path, r)
         r["compiled_pdf"] = pdf.name if pdf else None
         return r
@@ -419,6 +439,79 @@ def create_app(store: ProjectStore | None = None) -> FastAPI:
             raise HTTPException(422, str(e)) from e
         return {"id": finding_id, "review": rec}
 
+    # ---- claims and your verdicts ---------------------------------------------------------
+    def _verdict_error(e: Exception) -> HTTPException:
+        from texclaim.verdicts.service import SelectorError
+
+        if isinstance(e, SelectorError):
+            detail = {"message": str(e), "candidates": [
+                {"key": c.key, "file": c.file, "line": c.line, "text": c.text[:200]}
+                for c in e.candidates[:20]
+            ]}  # fmt: skip
+            return HTTPException(409 if e.candidates else 404, detail)
+        return HTTPException(422, str(e))
+
+    @app.get("/api/projects/{pid}/claims")
+    def get_claims(pid: str) -> dict:
+        """Every claim (key, location, own / your / effective verdict), and verdicts whose claim
+        was rewritten (`reanchor`: carried, suggested or orphaned)."""
+        r = report(project(pid))
+        if r is None:
+            raise HTTPException(404, "no report yet; run a check first")
+        return {"claims": r.get("claims") or [], "reanchor": r.get("reanchor") or []}
+
+    @app.put("/api/projects/{pid}/verdicts")
+    def put_verdict(pid: str, body: Annotated[dict, Body()]) -> dict:
+        """{"claim": "K-..." | "L88" | "main.tex:88", "label": "true" | "partly" | "false" |
+        "not-supported" | "cant-tell" | "not-applicable" | "clear", "source": null | "<bib key>",
+        "note": "", "evidence": "DOC#PAGE"}. Set a verdict only when the user decides it. The
+        report files are rewritten at once, without model calls."""
+        from texclaim.config import ConfigError
+        from texclaim.verdicts import service
+        from texclaim.verdicts import store as vstore
+
+        p = project(pid)
+        try:
+            out = service.set_verdict(
+                p.path, str(body.get("claim") or ""), str(body.get("label") or ""),
+                source=body.get("source") or None, note=str(body.get("note") or "")[:2000],
+                evidence=body.get("evidence") or None,
+            )  # fmt: skip
+        except (service.SelectorError, vstore.VerdictError) as e:
+            raise _verdict_error(e) from e
+        except ConfigError as e:
+            raise HTTPException(404, str(e)) from e
+        return out
+
+    @app.get("/api/projects/{pid}/verdicts/orphans")
+    def verdict_orphans(pid: str) -> list[dict]:
+        """Verdicts whose claim text was rewritten, with the suggested new claim."""
+        from texclaim.config import ConfigError
+        from texclaim.verdicts import service
+
+        try:
+            return service.placements(project(pid).path)
+        except ConfigError as e:
+            raise HTTPException(404, str(e)) from e
+
+    @app.post("/api/projects/{pid}/verdicts/confirm")
+    def verdict_confirm(pid: str, body: Annotated[dict, Body()]) -> dict:
+        """{"target": "K-old", "action": "confirm" | "attach" | "delete", "claim": "K-new"}."""
+        from texclaim.config import ConfigError
+        from texclaim.verdicts import service
+        from texclaim.verdicts import store as vstore
+
+        p = project(pid)
+        try:
+            return service.resolve(
+                p.path, str(body.get("target") or ""), str(body.get("action") or ""),
+                body.get("claim") or None,
+            )  # fmt: skip
+        except (service.SelectorError, vstore.VerdictError) as e:
+            raise _verdict_error(e) from e
+        except ConfigError as e:
+            raise HTTPException(404, str(e)) from e
+
     @app.get("/api/projects/{pid}/corrections.bib")
     def download_corrections(pid: str) -> Response:
         """Suggested .bib corrections from the last check; the user's .bib is never changed."""
@@ -497,7 +590,8 @@ def create_app(store: ProjectStore | None = None) -> FastAPI:
         counts: dict[str, dict[str, int]] = {}
         for u in r["units"]:
             c = counts.setdefault(u["bib_key"], {})
-            c[u["verdict"]] = c.get(u["verdict"], 0) + 1
+            v = u.get("effective_verdict") or u["verdict"]
+            c[v] = c.get(v, 0) + 1
         out = []
         with _state(p) as (conn, cache):
             from texclaim.sources.files import source_file
@@ -700,8 +794,11 @@ def _nest(flat: dict) -> dict:
 def _summary(r: dict) -> dict:
     from collections import Counter
 
-    verdicts = Counter(u["verdict"] for u in r["units"])
-    internal = Counter(u["verdict"] for u in r["units"] if u.get("claim_origin") == "internal")
+    def shown(u: dict) -> str:  # a person's verdict when set, else the model's
+        return u.get("effective_verdict") or u["verdict"]
+
+    verdicts = Counter(shown(u) for u in r["units"])
+    internal = Counter(shown(u) for u in r["units"] if u.get("claim_origin") == "internal")
     run = r["run"]
     return {
         "verdicts": dict(verdicts),
@@ -711,7 +808,7 @@ def _summary(r: dict) -> dict:
         ),
         "finding_verdicts": dict(
             Counter(
-                f["verdict"]
+                shown(f)
                 for f in r["findings"]
                 if f.get("kind") == "unit" and not f.get("suppressed")
             )
@@ -757,6 +854,8 @@ def _outline(p: Project) -> dict:
     sections: dict[str, dict] = {}
     roles = Counter()
     for c in parsed.claims:
+        if c.origin == "uncited":  # inventory only (table rows): never checked
+            continue
         top = (c.section_path or "").split(" > ")[0] or ("Abstract" if c.role == "abstract" else "")
         if not top:
             top = "Front matter"

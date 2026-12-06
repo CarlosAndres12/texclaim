@@ -13,6 +13,12 @@ texclaim serve --open          # http://127.0.0.1:8765
 
 Everything in this guide can be done from the web app. Nothing requires editing files.
 
+The app answers only on this computer's own names (`localhost`, `127.0.0.1`) and IP addresses.
+With `--host 0.0.0.0` it also answers on this computer's network names (such as `mybox.lan`);
+add any other name with `--allow-host NAME` (or `TEXCLAIM_ALLOW_HOSTS=a,b`). Requests that change
+something must come from the app's own page. There is no login: only open it to a network you
+trust.
+
 ## 2. Connect a model (Settings page)
 
 Open **Settings** in the top bar. Everything about the model is set there; you never need to edit
@@ -77,6 +83,20 @@ Press **Check now**. The *Run* tab shows each step and each verdict as it arrive
   **Your review** marks a finding open, accepted, dismissed or fixed, with a note; it is kept
   across checks while the sentence is unchanged. Dismissed findings leave the report (*Show
   dismissed* brings them back). A red dot marks findings that are new since the last check.
+  **Your verdict** (above the review) records what *you* know: True, Partly true, False, Not
+  supported, Can't tell or N/A. On a check against a cited work you choose whether you judge
+  *this source* (does it support the sentence?) or *the statement* itself. Your verdict counts
+  instead of the model's, the model never re-checks it (not even with *Re-check everything*),
+  and the report files are rewritten at once without calling the model. *Undo* appears after
+  each change. A verdict on the statement does not hide a citation problem: a true sentence can
+  still cite a source that does not say it.
+- **Claims**: every statement of the document, including uncited ones and table rows, with the
+  verdict from the checks and yours. Set or change your verdict here; *Your verdicts* lists them
+  all. When you rewrite a sentence that has your verdict, the verdict follows it only after you
+  confirm: *Verdicts on rewritten text* shows the old and new wording. A verdict moves by itself
+  to the new wording only for punctuation, capitals or typos; if a number, a negation, a
+  quantifier (always, usually), a modal (may, must) or a comparison changed, texclaim suggests
+  deleting it, because you probably fixed the sentence.
 - **Document**: your manuscript coloured by verdict.
 - **Sources**: each cited work's status. View or download its PDF, or upload one that is missing.
   **Bibliography checks** at the top compares every `.bib` entry with OpenAlex, without a model:
@@ -100,12 +120,21 @@ Later runs check only what changed. **Re-check everything** asks before replacin
 | Not found | The whole source was read and does not address the claim |
 | Uncheckable | The available text cannot settle it (no PDF, abstract only, a primary measurement) |
 
+Your verdicts are kept in `.texclaim/verdicts.json`, which `texclaim clean` keeps and which you
+can commit with the paper (the history goes to `verdicts.log.jsonl`, which is not committed). Set
+`TEXCLAIM_REVIEWER` (in Settings or with `texclaim config set`) to sign them. Your review
+(*Accepted*, *Dismissed*…) is separate: dismissing a finding does not change any verdict.
+
 ## 7. Command line equivalents
 
 ```bash
 texclaim config show | set NAME=VALUE | set SECRET_NAME | unset NAME | test [--model M] [--openalex] [--asta]
 texclaim check PAPER [--model M] [--claim-scope auto|sentence|two|paragraph] [--internal-section S] [--dry-run]
 texclaim export PAPER --format html|docx
+texclaim claims PAPER [--mine] [--flagged] [--json]           # keys K-..., verdicts, rewritten text
+texclaim verdict K-3fa9c2e1b0|L88|main.tex:88 true|partly|false|not-supported|cant-tell|not-applicable|clear PAPER \
+    [--source BIBKEY] [--note "why"] [--evidence report.pdf#4]
+texclaim reanchor K-old confirm|attach|delete PAPER [--to K-new]
 texclaim sources export PAPER
 texclaim doctor
 ```
