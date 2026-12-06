@@ -1,11 +1,24 @@
 # texclaim v4 plan: human verdicts, claim dependencies with cascades, folders of documents, non-academic documents
 
-Status: draft v2, waiting for the author's answers (section 13). Made from three independent plans
-(a complete design, a user-scenario design and a minimal design) written without seeing each other,
-then revised after three independent reviews (engineering feasibility against the code, an
-adversarial review of the cascade rules, and five non-academic users walked through the plan).
-Section 14 lists what the reviews changed. Phase numbers continue PLAN_V3.md. Every phase ends with
-`make test lint` and `make e2e`, a DECISIONS.md row per choice, and GUIDE/GUIA/AGENTS updates.
+Status: draft v2 with the author's first answers (2026-12-06):
+
+- **Order**: verdicts and cascade first (phases 23 → 24 → 25), then non-academic documents and
+  folders (26a → 26b → 27 → 27b → 28), then evaluation (29) and multi-document projects (30).
+- **"Claim type"** means both the verdict and the kind of statement, and a change to a claim's
+  text must also be re-checked and cascade (rule R22).
+- **Users**: all of them (reports and policies, contracts, news and quotes, statistics and wikis),
+  and general documents in general. Phases 27b (tables) and 30 (multi-document wikis) are in scope.
+- **False premise**: the plan's rule (repeats → False; derives or restates → Not supported, with a
+  re-check offered).
+- The remaining questions (section 13, 5–13) take the proposed defaults unless the author says
+  otherwise.
+
+Made from three independent plans (a complete design, a user-scenario design and a minimal design)
+written without seeing each other, then revised after three independent reviews (engineering
+feasibility against the code, an adversarial review of the cascade rules, and five non-academic
+users walked through the plan). Section 14 lists what the reviews changed. Phase numbers continue
+PLAN_V3.md. Every phase ends with `make test lint` and `make e2e`, a DECISIONS.md row per choice,
+and GUIDE/GUIA/AGENTS updates.
 
 ## 0. The request
 
@@ -226,6 +239,17 @@ CONTRADICTED; U = neutral (UNCHECKABLE or not checked); ⊤ = no cap.
 - **R20 Findings.** `human` and `cascade` (`premise_failed` when E ≤ N, `premise_weak` when E = P)
   plus the notes above. `--fail-on` accepts them; the default is unchanged. `fail_matches` switches
   on finding kind.
+- **R22 Kind and text changes.** (a) A person can set a claim's **kind** (fact, result, assumption,
+  definition, opinion, forecast, obligation, procedure); it changes the prompt rules for that claim
+  and is stored with its verdict. An **assumption**, opinion or forecast is neutral for its own
+  verdict (not checked as a fact), and every claim that rests on it, directly or through a chain,
+  gets the note `rests_on_assumption` (or `rests_on_opinion`) naming it; changing the kind back
+  removes the notes. A model can propose a kind; only a person's kind is binding. (b) When a
+  claim's **text** changes, its units are new and are re-checked on the next run (as today), and
+  every claim that depends on it, directly or through a chain, has its `@self` unit re-checked in
+  the same run with the new premise text (a text change always re-checks; it does not wait for
+  `cascade.recheck`). Its human verdict follows RA1–RA5: only cosmetic edits carry; any other edit
+  is re-checked by the model and the old verdict is offered as a suggestion.
 - **R21 Properties** (Hypothesis tests): pure, idempotent, order-independent for the same inputs;
   removing an input restores the previous output; monotone in unit verdicts, human verdicts and
   added links, except exact-context lifts and new any-group members; neutral transitions tested as
@@ -480,14 +504,14 @@ indexing and before checking; runs are resumable and can be prioritised (summary
 | --- | --- | --- |
 | 23 Claims and human verdicts | claim keys and inventory, own verdict, `verdicts.json` (scopes, evidence, reviewer, log), re-anchoring RA1–RA5, report rebuild without model calls, `compute_findings`, `claims[]`, schema 2, CLI/API/UI picker and Claims tab; Host/Origin checks and export escaping (security fixes for today's app) | tests + e2e; academic projects re-run with 0 calls; v3 projects open |
 | 24 Dependency links | duplicates, `self_spans`, evidence and basis links, cues, human edits, UI panel, graph layer, `evals/deps` for academic papers | link precision recorded; rejects persist |
-| 25 Cascade | R1–R21, context results and resolver, re-check offers, what-if, findings, chains, Undo, MCP | fixtures and properties green; cascade gold 100% with gold links; free undo byte-identical |
+| 25 Cascade | R1–R22 (claim kinds, text-change re-checks), context results and resolver, re-check offers, what-if, findings, chains, Undo, MCP | fixtures and properties green; cascade gold 100% with gold links; free undo byte-identical |
 | 26a Non-academic documents | profiles (stored), claim types and prompts, screening variant, formats (HTML, ODT, RTF, TXT, PDF, URL), Spanish splitter, labels per profile, examples `policy_en` and `news_en` | academic eval unchanged; format fixtures |
 | 26b Citations and reference document | link/footnote citations, pinpoint references, `--against DOC`, non-PDF source route, web fetch with guards, deterministic document checks, DOCX-with-comments export | contract + memo example passes; fetch guards tested |
 | 27 Folder of documents | corpus index and readers, privacy (allowed providers, folder classes), `_p_corpus`, `@corpus`, multi-document evidence, precedence and metadata, coverage, per-document view, evidence matrix | 1,000-file scale test; retrieval recall@6 ≥ 0.9 |
 | 27b Tables | structured tables, number extraction, lookup and arithmetic in code | table lookup accuracy recorded on the Spanish brief |
 | 28 Attributions and quotations | attribution resolution and map, quotes and speakers, transcripts with timestamps | attribution accuracy ≥ 0.9; planted misquotes caught offline |
 | 29 Evaluation | `evals/docs`, model comparison including the Mac's local models, tuning, docs, blind usability round | bars met or misses documented |
-| 30 (if wanted) Multi-document projects | every page a manuscript, the others its folder; links, cascades and contradictions across pages | — |
+| 30 Multi-document projects | every page a manuscript, the others its folder; links, cascades and contradictions across pages | — |
 
 Two chains: 23 → 24 → 25 (verdicts and cascade) and 26a → 26b → 27 → 27b → 28 (non-academic and
 folders). For non-academic users the reviewers recommend 23 → 26a → 26b → 27 → 28 → 24 → 25 (Q1).
@@ -513,15 +537,10 @@ the extra.
 
 ## 13. Questions for the author
 
-1. **Order**: verdicts and cascade first (23–25), or non-academic documents and folders first
-   (23 → 26a → 26b → 27 → 28, then 24–25)?
-2. **"Claim type"**: when you said "if the claim type is changed, it should cascade", did you mean
-   the verdict (true/false/…), or the kind of statement (assumption, result, opinion)? If the kind,
-   an "Assumption" mark would be added: neutral itself, with a note on everything resting on it.
-3. **Users in scope**: which of the six users matter for v4? The wiki (phase 30) and statistics
-   tables (27b) are new subsystems.
-4. **False premise**: a dependent that *derives* from or *restates* a false premise becomes Not
-   supported (with a re-check offered); one that *repeats* it word for word becomes False. Agree?
+1. ~~Order~~ answered: verdicts and cascade first.
+2. ~~"Claim type"~~ answered: the verdict and the kind, and text changes are re-checked (R22).
+3. ~~Users in scope~~ answered: all, and general documents.
+4. ~~False premise~~ answered: the plan's rule.
 5. **Obligations and definitions** checked as their own claim types with compliance and contract
    labels (Compliant / Gap / N/A …), and a stored "Not applicable"?
 6. **Re-checks** after your verdicts: ask first with the estimate (proposed), automatic, or never?
