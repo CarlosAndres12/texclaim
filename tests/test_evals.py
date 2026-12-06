@@ -263,3 +263,20 @@ def test_synthetic_gold_matches_the_manuscripts(tmp_path):
         planted = tmp_path / f"{name}+planted"
         shutil.copytree(copy, planted)
         assert plant(planted, items) == sum(1 for g in items if g.get("perturb"))
+
+
+def test_main_file_ignores_reports_and_resume_keeps_state(tmp_path):
+    from papers import _fresh_copy, _main_file
+
+    src = tmp_path / "src"
+    src.mkdir()
+    (src / "vision_es.md").write_text("x\n", encoding="utf-8")
+    (src / "texclaim_report.md").write_text("report\n", encoding="utf-8")  # sorts first
+    assert _main_file(src).name == "vision_es.md"
+    dst = tmp_path / "dst"
+    _fresh_copy(src, dst)
+    assert not (dst / "texclaim_report.md").exists()
+    (dst / ".texclaim").mkdir()
+    (dst / ".texclaim" / "state.db").write_text("finished checks", encoding="utf-8")
+    _fresh_copy(src, dst)  # a second run with --keep resumes from the saved state
+    assert (dst / ".texclaim" / "state.db").read_text(encoding="utf-8") == "finished checks"

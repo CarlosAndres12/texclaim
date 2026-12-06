@@ -60,7 +60,7 @@ def load_gold(path: Path | str = HERE / "papers_gold.jsonl") -> list[dict]:
 
 def _main_file(folder: Path) -> Path:
     for pat in ("main.tex", "*.md"):
-        hits = sorted(folder.glob(pat))
+        hits = sorted(p for p in folder.glob(pat) if not p.name.startswith("texclaim_"))
         if hits:
             return hits[0]
     raise FileNotFoundError(f"no manuscript in {folder}")
@@ -143,6 +143,24 @@ def summarize(rows: list[dict]) -> dict:
     }
 
 
+def _fresh_copy(src: Path, dst: Path, carry_state: bool = False) -> None:
+    """Copy the manuscript `src` to `dst`. With --keep, a `dst` left by an earlier, interrupted
+    run keeps its .texclaim state, so finished checks are reused instead of paid for again."""
+    ignore = shutil.ignore_patterns(
+        "gold.jsonl", "texclaim_*", *(() if carry_state else (".texclaim",))
+    )
+    saved = dst.parent / f".{dst.name}.state"
+    if (dst / ".texclaim").is_dir():
+        shutil.rmtree(saved, ignore_errors=True)
+        shutil.move(dst / ".texclaim", saved)
+    if dst.exists():
+        shutil.rmtree(dst)
+    shutil.copytree(src, dst, ignore=ignore)
+    if saved.exists():
+        shutil.rmtree(dst / ".texclaim", ignore_errors=True)
+        shutil.move(saved, dst / ".texclaim")
+
+
 def run(model: str, max_cost: float, offline: bool, keep: Path | None,
         which: str = "papers") -> dict:  # fmt: skip
     gold = load_gold(which)
@@ -153,16 +171,12 @@ def run(model: str, max_cost: float, offline: bool, keep: Path | None,
         for name, src in papers(which).items():
             items = [g for g in gold if g["paper"] == name]
             orig = base / name
-            if orig.exists():
-                shutil.rmtree(orig)
-            shutil.copytree(src, orig, ignore=shutil.ignore_patterns("gold.jsonl", ".texclaim"))
+            _fresh_copy(src, orig)
             rep, secs, code = check(orig, model, max_cost, offline)
             rows += score(rep, items, perturbed=False)
             runs.append(_run_info(name, rep, secs, code))
             planted = base / f"{name}+planted"
-            if planted.exists():
-                shutil.rmtree(planted)
-            shutil.copytree(orig, planted)  # with .texclaim: unchanged claims are reused
+            _fresh_copy(orig, planted, carry_state=True)  # unchanged claims are reused
             plant(planted, items)
             rep, secs, code = check(planted, model, max_cost, offline)
             rows += score(rep, items, perturbed=True)
@@ -220,7 +234,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--model", help="any texclaim model string (demo, cli:claude, provider/model)")
     ap.add_argument("--max-cost", type=float, default=0.5, help="USD per check run (default 0.5)")
     ap.add_argument("--offline", action="store_true", help="no network (sources from the cache)")
-    ap.add_argument("--keep", type=Path, help="keep the checked copies in this folder")
+    ap.add_argument("--keep", type=Path, help="keep the checked copies in this folder; running "
+                    "again with the same folder resumes, reusing finished checks")  # fmt: skip
     ap.add_argument("--out", type=Path, default=HERE / "results")
     ap.add_argument(
         "--set",
