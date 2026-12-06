@@ -29,6 +29,8 @@ SOURCE_KEYS = {"OPENALEX_API_KEY": "OpenAlex", "ASTA_API_KEY": "Asta / Semantic 
 SECRETS = {**PROVIDER_KEYS, **SOURCE_KEYS}
 PLAIN = {
     "TEXCLAIM_MODEL": "Default model",
+    "TEXCLAIM_VISION_MODEL": "Model that reads figures (default: the main model when it can; "
+    "none = off)",
     "TEXCLAIM_CONTACT_EMAIL": "Contact email for OpenAlex/arXiv",
     "TEXCLAIM_REPORT_LANGUAGE": "Default explanation language (auto|en|es)",
     "TEXCLAIM_CLAIM_SCOPE": "Default claim length (auto|sentence|two|paragraph)",
@@ -41,12 +43,14 @@ PLAIN = {
     "LLAMACPP_PARALLEL": "Requests sent to llama-server at once (default 1)",
     "LLAMACPP_CONTEXT": "Context size of the local server in tokens (default: read from /props)",
     "LLAMACPP_MAX_OUTPUT": "Output tokens per local verdict, thinking included (default 16384)",
+    "LLAMACPP_VISION": "Whether the local server reads images (auto|yes|no; auto probes once)",
 }
 KNOWN = {**SECRETS, **PLAIN}
 _LINE = re.compile(r"^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=")
 _CHOICES = {
     "TEXCLAIM_REPORT_LANGUAGE": {"auto", "en", "es"},
     "TEXCLAIM_CLAIM_SCOPE": {"auto", "sentence", "two", "paragraph"},
+    "LLAMACPP_VISION": {"auto", "yes", "no"},
 }
 
 

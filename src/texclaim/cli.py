@@ -382,6 +382,10 @@ def _dry_run_output(outcome, settings, verifier) -> None:
     tokens = 0
     for u in outcome.queue:
         tokens += estimate_tokens(u.text_norm) + 600
+        if u.is_figure:  # the image (PLAN_V4 §15.2: about 1-2k tokens)
+            from texclaim.figures import IMAGE_TOKENS
+
+            tokens += IMAGE_TOKENS
         if u.strategy == "full":
             from texclaim.db.state_store import open_db
             from texclaim.verifier.evidence import source_chars
@@ -1541,6 +1545,14 @@ def config_test(
     ] = None,
     openalex: Annotated[bool, typer.Option("--openalex")] = False,
     asta: Annotated[bool, typer.Option("--asta")] = False,
+    vision: Annotated[
+        bool,
+        typer.Option(
+            "--vision",
+            help="Send a tiny image to the model that reads figures (TEXCLAIM_VISION_MODEL, else "
+            "the default model); a llama.cpp server's answer is remembered (LLAMACPP_VISION=auto).",
+        ),
+    ] = False,
 ) -> None:
     """Send a tiny request to the model (or OpenAlex/Asta) and report whether it works."""
     import asyncio
@@ -1549,11 +1561,20 @@ def config_test(
     from texclaim.config import load_settings, resolve_secret
 
     checks = []
+    if vision:
+        from texclaim.verifier import vision as vis
+
+        s = load_settings(None)
+        m = model or (s.vision_model if (s.vision_model or "").lower() not in vis.OFF else None)
+        m = m or s.model
+        if not m:
+            raise _fail("no model configured; pass --model or set TEXCLAIM_VISION_MODEL")
+        checks.append((f"{m} (image)", vis.probe(m)))
     if openalex:
         checks.append(("OpenAlex", model_test.test_openalex(resolve_secret("openalex_api_key"))))
     if asta:
         checks.append(("Asta", model_test.test_asta(resolve_secret("asta_api_key"))))
-    if model or not checks:
+    if (model and not vision) or not checks:
         m = model or load_settings(None).model
         if not m:
             raise _fail("no model configured; pass --model or set TEXCLAIM_MODEL")

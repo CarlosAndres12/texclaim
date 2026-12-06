@@ -342,6 +342,13 @@ export default function SettingsTab({ project }: { project: Project }) {
           <Row label={t("settings.offline")} hint={t("settings.offlineHint", { model: s.model || project.effective_model || health?.default_model || "—" })}>
             <Switch checked={s.offline} onCheckedChange={(v) => set("offline", v)} aria-label={t("settings.offline")} data-testid="offline-switch" />
           </Row>
+          <Row label={t("figures.enabled")} hint={t("figures.enabledHint")}>
+            <Switch checked={s.figures_enabled ?? true} onCheckedChange={(v) => set("figures_enabled", v ? null : false)} aria-label={t("figures.enabled")} data-testid="figures-toggle" />
+          </Row>
+          <Row label={t("figures.visionModel")} hint={t("figures.visionModelHint")} htmlFor="vision-model">
+            <Input id="vision-model" className="font-mono md:w-96" placeholder={s.model || ""} value={s.vision_model ?? ""}
+              onChange={(e) => set("vision_model", e.target.value.trim() || null)} />
+          </Row>
           <Row label={t("cascade.setting")} hint={t("cascade.settingHint")}>
             <div className="w-72"><Select ariaLabel={t("cascade.setting")} value={s.cascade_recheck ?? "__default"}
               onValueChange={(v) => set("cascade_recheck", v === "__default" ? null : (v as "ask" | "auto" | "never"))}

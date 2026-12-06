@@ -69,12 +69,22 @@ your manuscript.
 | Maximum cost | The run stops before exceeding it |
 | Don't look up sources or bibliography online | Uses only the PDFs you provided and the cache, and skips the bibliography lookups. Your text is still sent to the model you chose; to keep everything on this computer, use a local model |
 | Re-checks after your verdicts | When your verdict or link changes what a statement rests on: *Re-check at once* (the default; uses the model, within the budget), *Ask* (a button offers the re-check, with its cost), or *Never* |
+| Check statements about figures | Sentences that refer to a figure, and captions, are checked against the figure's image (on by default) |
+| Model that reads figures | Empty: the main model when it reads images (`cli:claude`, `cli:codex`, `cli:pi`, most API models); `none`: off |
 | Re-check when files change | Local folders only: checks again 5 seconds after you (or an agent) save a file; only changed statements and those resting on them go to the model; stops at the maximum cost |
 | **Advanced** | Evidence (full text or passages), token limits, parallel checks, which sources to try and in what order, OpenAlex/arXiv limits, PDF folders, extra citation macros, how uncited statements are screened, how dependency links are found |
 
 Changes save automatically.
 
 ## 5. Run and review
+
+**Figures.** A sentence such as "Accuracy grows with depth (Figure 2)" and each figure caption are
+checked against the figure itself: texclaim renders the figure (TikZ and pgfplots with your
+preamble and no shell escape, PDF, EPS, SVG, PNG/JPG, Graphviz; Mermaid only when `mmdc` is
+installed) and sends the image to the model that reads figures. The finding shows the thumbnail;
+the *Figures* filter lists only these checks. *Can't tell* with "Figure could not be rendered"
+gives the reason (a missing tool or a LaTeX error); "No model that reads images" means you should
+set *Model that reads figures* in Settings. Each image costs about 1-2k input tokens.
 
 Press **Check now**. The *Run* tab shows each step and each verdict as it arrives. Then:
 

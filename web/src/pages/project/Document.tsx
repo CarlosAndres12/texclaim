@@ -13,6 +13,7 @@ import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/misc";
 import { VerdictMark, EmptyState, ErrorState, VerdictBadge, VerdictLegend } from "@/components/common";
 import { useReport } from "./hooks";
+import { FigureThumb, useFigureName } from "@/components/FigureThumb";
 
 const worst = (vs: Verdict[]) => VERDICTS.find((v) => vs.includes(v));
 const FLAGGED = new Set<Verdict>(["CONTRADICTED", "PARTIALLY_SUPPORTED", "NOT_FOUND"]);
@@ -28,6 +29,16 @@ export default function DocumentTab({ project }: { project: Project }) {
   const file = files.find((f) => f.path === params.get("file")) ?? files[0];
   const targetLine = Number(params.get("line") || 0);
   const lineRefs = React.useRef<Record<number, HTMLDivElement | null>>({});
+  const figName = useFigureName();
+  // the manuscript's figures that statements refer to, by the line they start on
+  const figuresAt = React.useMemo(() => {
+    const m = new Map<number, NonNullable<typeof report>["figures"]>();
+    for (const f of report?.figures ?? []) {
+      if (!file || f.file !== file.path || !f.used) continue;
+      m.set(f.line, [...(m.get(f.line) ?? []), f]);
+    }
+    return m;
+  }, [report, file]);
 
   const byLine = React.useMemo(() => {
     const m = new Map<number, Unit[]>();
@@ -95,7 +106,12 @@ export default function DocumentTab({ project }: { project: Project }) {
                     <span className="flex h-6 items-center">{w && <VerdictMark verdict={w} className="size-4 text-[11px]" />}</span>
                     <span>{file.unit === "paragraph" ? `¶${n}` : n}</span>
                   </span>
-                  <span className={cn("px-3 break-words whitespace-pre-wrap", file.unit === "paragraph" && "py-1.5 font-serif text-[15px]")}>{text || " "}</span>
+                  <span className={cn("px-3 break-words whitespace-pre-wrap", file.unit === "paragraph" && "py-1.5 font-serif text-[15px]")}>
+                    {text || " "}
+                    {figuresAt.get(n)?.map((f) => (
+                      <FigureThumb key={f.key} pid={project.id} fig={f} className="my-2 font-sans whitespace-normal" />
+                    ))}
+                  </span>
                 </div>
               );
             })}
@@ -109,9 +125,10 @@ export default function DocumentTab({ project }: { project: Project }) {
                 <div key={u.unit_key} className="margin-note space-y-2" style={{ ["--note" as string]: VERDICT_COLOR[shownVerdict(u)] }}>
                   <div className="flex items-center justify-between gap-2">
                     <VerdictBadge verdict={shownVerdict(u)} />
-                    <span className="font-mono text-xs text-muted-foreground">{u.bib_key === "@self" ? t("findings.selfSource") : u.bib_key}</span>
+                    <span className="font-mono text-xs text-muted-foreground">{u.figure ? figName(u.figure) : u.bib_key === "@self" ? t("findings.selfSource") : u.bib_key}</span>
                   </div>
                   <p className="font-serif text-[15px] leading-snug">{cleanClaim(u.claim_text)}</p>
+                  {u.figure && <FigureThumb pid={project.id} fig={u.figure} />}
                   {(u.what_is_wrong || u.analysis) && <p className="text-xs text-ink-2">{u.what_is_wrong || u.analysis}</p>}
                   <Button variant="link" size="sm" className="h-auto p-0" asChild><Link to={`/projects/${project.id}/findings?f=${u.id}&all=1`}>{t("findings.detail")} →</Link></Button>
                 </div>

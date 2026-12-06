@@ -38,6 +38,12 @@ FIXES = {
     "EVIDENCE_IN_FIGURE_OR_TABLE": "the evidence seems to be in a figure or table; check by hand",
     "OFF_TOPIC_SOURCE": "the cited work does not seem related to the claim; check the citation",
     "OTHER": "the model could not decide; check by hand",
+    "FIGURE_NOT_RENDERED": "the figure could not be turned into an image; install the tool "
+    "named, or check the figure by hand",
+    "NO_VISION_MODEL": "no model that reads images is set; set TEXCLAIM_VISION_MODEL (for "
+    "example cli:claude or cli:codex) and run again",
+    "FIGURE_UNREADABLE": "the value cannot be read reliably from the figure; check by hand, or "
+    "give the data in the figure's source (pgfplots coordinates or a table)",
     "NONE": "",
 }
 
@@ -157,6 +163,7 @@ def build_report(
         }  # fmt: skip
         units_by_claim.setdefault(r["claim_pk"], []).append(units[r["unit_key"]])
     unit_list = list(units.values())
+    figures = _figures(conn, unit_list)
 
     crows = vw.claim_rows(conn)
     view = vw.human_view(paper, crows)
@@ -184,7 +191,7 @@ def build_report(
     sources = []
     cov = {"full_text": 0, "abstract_only": 0, "none": 0}
     for r in conn.execute("SELECT * FROM references_catalog ORDER BY bib_key"):
-        if r["bib_key"] == "@self":  # the manuscript itself is not a cited work
+        if r["bib_key"].startswith("@"):  # the manuscript and its figures are not cited works
             continue
         st = r["source_status"]
         cov[
@@ -237,6 +244,7 @@ def build_report(
         "reanchor": [p.to_json() for p in view.placements],
         "links": links.links,
         "link_orphans": links.orphans,
+        "figures": figures,
         "integrity": issues,
         "sources": sources,
         "pdf_dir": settings.pdf_dirs[0] if settings.pdf_dirs else "papers",
@@ -259,7 +267,11 @@ def compute_findings(
     for c in crows:
         if c.origin != "cited":  # claim-level flags apply to cited claims only
             continue
-        verdicts = {u["bib_key"]: u["effective_verdict"] for u in units_by_claim.get(c.pk, [])}
+        verdicts = {
+            u["bib_key"]: u["effective_verdict"]
+            for u in units_by_claim.get(c.pk, [])
+            if not u["bib_key"].startswith("@")
+        }  # figures are not cited sources
         if not verdicts:
             continue
         flags = claim_outcome(verdicts)
@@ -320,3 +332,39 @@ def fail_matches(report: dict, fail_on: list[str]) -> list[str]:
         if not i["suppressed"] and i["code"].lower() in wanted:
             hit.append(i["id"])
     return hit
+
+
+def _figures(conn: sqlite3.Connection, units: list[dict]) -> list[dict]:
+    """The manuscript's figures (PLAN_V4 §15.2); figure units get `figure` (number, caption,
+    image path relative to the paper folder, render status)."""
+    from texclaim.figures.service import figure_info, figure_rows
+
+    out = []
+    by_key = {}
+    for row in figure_rows(conn):
+        info = figure_info(row)
+        by_key[info["key"]] = info
+        out.append(info)
+    for u in units:
+        info = by_key.get(u["bib_key"])
+        if info is not None:
+            u["figure"] = {
+                k: info[k]
+                for k in (
+                    "key",
+                    "label",
+                    "number",
+                    "caption",
+                    "kind",
+                    "image",
+                    "status",
+                    "reason",
+                    "file",
+                    "line",
+                )
+            }
+            info.setdefault("checks", 0)
+            info["checks"] += 1
+    for info in out:
+        info.setdefault("checks", 0)
+    return out

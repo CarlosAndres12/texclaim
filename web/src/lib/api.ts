@@ -40,7 +40,10 @@ export interface GlobalConfig {
     evidence_links: string;
     links_verify?: string;
     links_verify_checks?: number;
+    figures_enabled?: boolean;
   };
+  /** the model that reads figures by default, or why none does */
+  vision?: { model: string | null; why: string };
 }
 
 export interface TestResult {
@@ -93,7 +96,27 @@ export interface WebSettings {
   links_verify_model?: string | null;
   links_verify_checks?: number | null;
   cascade_recheck?: "ask" | "auto" | "never" | null;
+  /** the model that reads figures; null = the main model when it can; "none" = off */
+  vision_model?: string | null;
+  figures_enabled?: boolean | null;
   watch?: boolean;
+}
+
+/** A figure of the manuscript (PLAN_V4 §15.2) */
+export interface FigureInfo {
+  key: string;
+  label: string | null;
+  number: string;
+  caption: string;
+  kind: string;
+  file: string;
+  line: number;
+  status: "FULL_TEXT" | "FIGURE_NOT_RENDERED" | "UNUSED" | string;
+  reason: string;
+  png_sha?: string | null;
+  image: string | null;
+  used?: boolean;
+  checks?: number;
 }
 
 export interface Summary {
@@ -197,6 +220,8 @@ export interface Unit {
   effective_verdict?: Verdict;
   human_verdict?: HumanVerdict | null;
   verdict_source?: "human" | "model";
+  /** set when the unit checks a statement against a figure of the manuscript */
+  figure?: FigureInfo;
 }
 
 export type VerdictLabel = "true" | "partly" | "false" | "not-supported" | "cant-tell" | "not-applicable";
@@ -469,6 +494,7 @@ export interface Report {
   reanchor?: Placement[];
   links?: ClaimLink[];
   link_orphans?: { target: string; dependent: string; premise: string; status: string }[];
+  figures?: FigureInfo[];
 }
 
 export interface Outline {
@@ -507,7 +533,7 @@ export interface DocFile {
 
 export interface GraphNode {
   id: string;
-  kind: "document" | "section" | "claim" | "work" | "entity";
+  kind: "document" | "section" | "claim" | "work" | "entity" | "figure";
   label: string;
   text?: string;
   verdict?: Verdict | null;
@@ -520,6 +546,10 @@ export interface GraphNode {
   status?: string;
   bib_key?: string;
   year?: string | null;
+  /** figure nodes */
+  number?: string;
+  caption?: string;
+  png_sha?: string | null;
   key?: string;
   degree: number;
   pagerank: number;
@@ -588,7 +618,7 @@ export const api = {
   config: () => req<GlobalConfig>("/api/config"),
   saveConfig: (values: Record<string, string | null>) =>
     req<GlobalConfig>("/api/config", json("PUT", { values })),
-  testConfig: (body: { target: "model" | "openalex" | "asta"; model?: string }) =>
+  testConfig: (body: { target: "model" | "openalex" | "asta" | "vision"; model?: string }) =>
     req<TestResult>("/api/config/test", json("POST", body)),
   probeLocal: (target: "llamacpp" | "ollama") =>
     req<LocalProbe>("/api/config/test", json("POST", { target })),
@@ -664,6 +694,9 @@ export const urls = {
   sourcesZip: (id: string) => `/api/projects/${id}/sources.zip`,
   corrections: (id: string) => `/api/projects/${id}/corrections.bib`,
   annotated: (id: string) => `/api/projects/${id}/annotated.pdf`,
+  /** a rendered figure from the image path in the report (.texclaim/figures/<sha>.png) */
+  figure: (id: string, image: string) =>
+    `/api/projects/${id}/figures/${image.split("/").pop()?.replace(/\.png$/, "")}.png`,
   rawFile: (id: string, path: string) => `/api/projects/${id}/files/raw?path=${encodeURIComponent(path)}`,
   events: (id: string, after = -1) => `/api/projects/${id}/events?after=${after}`,
 };

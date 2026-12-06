@@ -166,8 +166,10 @@ def create_app(
                 "links_verify": defaults.dependencies.verify,
                 "links_verify_checks": defaults.dependencies.verify_checks,
                 "cascade_recheck": defaults.cascade.recheck,
+                "figures_enabled": defaults.figures.enabled,
             },
             "measured_models": measured_models(),
+            "vision": _vision_info(),
         }
 
     @app.put("/api/config")
@@ -211,6 +213,14 @@ def create_app(
             return await model_test.test_openalex(resolve_secret("openalex_api_key"))
         if target == "asta":
             return await model_test.test_asta(resolve_secret("asta_api_key"))
+        if target == "vision":
+            from texclaim.verifier import vision
+
+            s = load_settings(None)
+            model = body.get("model") or vision.resolve(s)[0] or s.vision_model or s.model
+            if not model or str(model).lower() in vision.OFF:
+                return {"ok": False, "seconds": 0, "error": "No vision model chosen"}
+            return await vision.probe(str(model))
         model = body.get("model") or load_settings(None).model
         if not model:
             return {"ok": False, "seconds": 0, "error": "No model chosen"}
@@ -814,6 +824,38 @@ def create_app(
         except Exception as e:  # noqa: BLE001
             raise HTTPException(400, str(e)) from e
 
+    @app.get("/api/projects/{pid}/figures")
+    def figures(pid: str) -> list[dict]:
+        """The manuscript's figures from the last check (number, caption, render status)."""
+        p = project(pid)
+        if not (p.path / ".texclaim" / "state.db").exists():
+            return []
+        from texclaim.figures.service import figure_info, figure_rows
+
+        with _state(p) as (conn, _cache):
+            return [figure_info(r) for r in figure_rows(conn)]
+
+    @app.get("/api/projects/{pid}/figures/{sha}.png")
+    def figure_image(pid: str, sha: str) -> Response:
+        """A rendered figure: only a PNG this project's figures table names, read from the
+        project's render folder (.texclaim/figures), never another path."""
+        import re as _re
+
+        p = project(pid)
+        if not _re.fullmatch(r"[0-9a-f]{64}", sha):
+            raise HTTPException(404, "no such figure")
+        if not (p.path / ".texclaim" / "state.db").exists():
+            raise HTTPException(404, "no such figure")
+        from texclaim.figures.service import figure_rows, png_path
+
+        with _state(p) as (conn, _cache):
+            row = next((r for r in figure_rows(conn) if r["png_sha"] == sha), None)
+        f = png_path(p.path, row) if row is not None else None
+        if f is None:
+            raise HTTPException(404, "no such figure")
+        return FileResponse(f, media_type="image/png",
+                            headers={"Cache-Control": "private, max-age=86400"})  # fmt: skip
+
     @app.get("/api/projects/{pid}/graph")
     def graph(pid: str, rebuild: bool = False) -> dict:
         from texclaim.graph.build import build_graph_for, load_graph
@@ -843,7 +885,7 @@ def create_app(
             from texclaim.sources.files import source_file
 
             for s in r["sources"]:
-                if s["bib_key"] == "@self":
+                if s["bib_key"].startswith("@"):
                     continue
                 try:
                     info = source_file(conn, cache, s["bib_key"])
@@ -925,7 +967,7 @@ def create_app(
             keys = [r[0] for r in conn.execute("SELECT bib_key FROM references_catalog")]
             with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
                 for k in keys:
-                    if k == "@self":
+                    if k.startswith("@"):  # the manuscript and its figures
                         continue
                     info = source_file(conn, cache, k)
                     if info.kind == "pdf" and info.path:
@@ -1109,7 +1151,8 @@ def _outline(p: Project) -> dict:
         s["cited" if c.origin == "cited" else "internal"] += 1
         if c.role:
             roles[c.role] += 1
-    keys = sorted({k.bib_key for c in parsed.claims for k in c.citations if k.bib_key != "@self"})
+    keys = sorted({k.bib_key for c in parsed.claims for k in c.citations
+                   if not k.bib_key.startswith("@")})  # fmt: skip
     return {
         "kind": fmt.kind,
         "main": fmt.original or parsed.root,
@@ -1152,3 +1195,16 @@ def _document(p: Project) -> dict:
         for f in build_graph(p.path, root).files:
             files.append({"path": f.path, "unit": "line", "lines": f.text.splitlines()})
     return {"kind": kind, "files": files}
+
+
+def _vision_info() -> dict:
+    """Which model reads figures by default, and why none does (Settings page)."""
+    from texclaim.config import load_settings
+    from texclaim.verifier import vision
+
+    try:
+        s = load_settings(None)
+        name, why = vision.resolve(s)
+    except Exception as e:  # noqa: BLE001 - shown, never fatal
+        return {"model": None, "why": str(e)[:200]}
+    return {"model": name, "why": why}

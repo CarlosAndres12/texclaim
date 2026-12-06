@@ -104,12 +104,19 @@ def restates(quote: str, statement: str) -> bool:
     return len(short) >= 20 and fuzz.partial_ratio(short, long_) >= 92
 
 
-def finalize(out: VerifierOutput, ev: Evidence, statement: str | None = None) -> Finalized:
-    """Apply the §11.5 rules to one model answer. `statement`: reject self-quotes (internal)."""
+def finalize(
+    out: VerifierOutput, ev: Evidence, statement: str | None = None, figure: bool = False
+) -> Finalized:
+    """Apply the §11.5 rules to one model answer. `statement`: reject self-quotes (internal).
+    `figure`: the image is the evidence, so quotes are optional; one that is not verbatim in the
+    figure's text, or repeats the statement, is dropped instead of asking again."""
     verified: list[dict] = []
     problems: list[str] = []
     for i, q in enumerate(out.quotes[:3], 1):
         m = match_quote(q.text, q.block_id, ev.blocks)
+        if figure and (m is None or (statement and restates(m.block.text[m.start : m.end],
+                                                            statement))):  # fmt: skip
+            continue
         if m is None:
             problems.append(f"quote {i} is not verbatim in [{q.block_id}]")
             continue
@@ -123,7 +130,7 @@ def finalize(out: VerifierOutput, ev: Evidence, statement: str | None = None) ->
     verdict, reason = out.verdict, out.reason_code
     if verdict == "NOT_FOUND" and ev.scope != "full_text":
         return Finalized("UNCHECKABLE", "INSUFFICIENT_EVIDENCE", verified)
-    if verdict in CLAIM_VERDICTS and not verified:
+    if verdict in CLAIM_VERDICTS and not verified and not figure:
         if not problems:
             problems.append("no quote was provided; copy 1 to 3 verbatim excerpts")
         return Finalized(verdict, reason, verified, problems=problems, quote_problem=True)

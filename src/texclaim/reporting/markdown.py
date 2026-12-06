@@ -78,6 +78,12 @@ LABELS: dict[str, dict] = {
         "offered": "a re-check is offered",
         "stale": "{n} claims changed since this report; run `texclaim check` to re-check them.",
         "stale_files": "Files changed since this report ({files}); run `texclaim check`.",
+        "figures": "Figures", "figure": "Figure",
+        "fig_intro": "Statements about the manuscript's figures, checked against each figure's "
+        "image and data by a model that reads images.",
+        "fig_list": "{n} figure(s) referred to: {ok} rendered, {bad} not rendered.",
+        "fig_status": {"FULL_TEXT": "rendered", "FIGURE_NOT_RENDERED": "not rendered",
+                       "UNUSED": "not referred to"},
     },
     "es": {
         "title": "Informe de texclaim", "findings": "Hallazgos", "none": "Sin hallazgos.",
@@ -155,6 +161,12 @@ LABELS: dict[str, dict] = {
         "volver a verificarlas.",
         "stale_files": "Hay archivos que cambiaron desde este informe ({files}); ejecute "
         "`texclaim check`.",
+        "figures": "Figuras", "figure": "Figura",
+        "fig_intro": "Afirmaciones sobre las figuras del manuscrito, contrastadas con la imagen y "
+        "los datos de cada figura por un modelo que lee imágenes.",
+        "fig_list": "{n} figura(s) citadas en el texto: {ok} generadas, {bad} sin generar.",
+        "fig_status": {"FULL_TEXT": "generada", "FIGURE_NOT_RENDERED": "sin generar",
+                       "UNUSED": "no citada en el texto"},
     },
 }  # fmt: skip
 
@@ -370,7 +382,12 @@ def _finding(f: dict, L: dict) -> str:
         title += f" · {L['needs_review']}"
     if f.get("claim_origin") == "internal":
         title += " · " + (L["roles"].get(f["role"], f["role"]) if f["role"] else L["uncited"])
+    fig = f.get("figure")
+    if fig:
+        title += f" · {fig_name(fig, L)}"
     out = [f"### {f['id']} · {title} · {f['file']}:{f['line']}", "", f"> {esc(f['claim_latex'])}"]
+    if fig and fig.get("image"):
+        out += ["", f"![{fig_name(fig, L)}]({fig['image']})"]
     if f.get("human_verdict"):
         out += ["", f"**{L['human_title']}:** {_human_text(f['human_verdict'], L)}"]
     for label, k in (
@@ -383,6 +400,10 @@ def _finding(f: dict, L: dict) -> str:
         out += ["", f"**{L['analysis']}:** {esc(f['analysis'])}"]
     for q in f["quotes"]:
         key = L["manuscript"] if f["bib_key"] == "@self" else show_key(f["bib_key"])
+        if fig:  # a quote from the figure's data: no pages or versions
+            text = esc(q["text"].replace("\n", " "))
+            out += ["", f'**{L["evidence"]}:** "{text}"  \n{fig_name(fig, L)}']
+            continue
         out += ["", _quote(q, key, None if f["bib_key"] == "@self" else f["source_version"], L)]
     if f["suggested_fix"]:
         out += ["", f"**{L['fix']}:** {esc(f['suggested_fix'])}"]
@@ -395,6 +416,27 @@ def _finding(f: dict, L: dict) -> str:
     conf = L["conf"].get(f["confidence"] or "", f["confidence"] or "-")
     out += ["", f"*{L['confidence']}: {conf} · {L['scope']}: {scope} · {L['model']}: {f['model']}*"]
     return "\n".join(out) + "\n"
+
+
+def fig_name(fig: dict, L: dict) -> str:
+    return f"{L['figure']} {fig['number']}".strip() if fig.get("number") else L["figure"]
+
+
+def _figure_section(rep: dict, found: list[dict], L: dict) -> list[str]:
+    figs = [x for x in rep.get("figures") or [] if x.get("used")]
+    if not figs and not found:
+        return []
+    ok = sum(1 for x in figs if x["status"] == "FULL_TEXT")
+    out = [f"## {L['figures']}", "", L["fig_intro"], "",
+           L["fig_list"].format(n=len(figs), ok=ok, bad=len(figs) - ok), ""]  # fmt: skip
+    for x in figs:
+        st = L["fig_status"].get(x["status"], x["status"])
+        why = f": {esc(x['reason'])}" if x.get("reason") else ""
+        cap = f" — {esc(x['caption'][:120])}" if x.get("caption") else ""
+        out.append(f"- **{fig_name(x, L)}** `{x['file']}:{x['line']}` ({st}{why}){cap}")
+    out.append("")
+    out += [_finding(f, L) for f in found] or [L["none"] + "\n"]
+    return out
 
 
 def _human_sections(rep: dict, L: dict) -> list[str]:
@@ -502,6 +544,8 @@ def render_markdown(rep: dict, lang: str | None = None) -> str:
     shown = [f for f in rep["findings"] if not f["suppressed"]]
     inherited = [f for f in shown if f["kind"] == "cascade"]
     shown = [f for f in shown if f["kind"] != "cascade"]
+    on_figures = [f for f in shown if f.get("figure")]
+    shown = [f for f in shown if not f.get("figure")]
     cited = [f for f in shown if f.get("claim_origin") == "cited" or f["kind"] == "claim"]
     concl = [f for f in shown if f.get("claim_origin") != "cited" and f["kind"] != "claim"
              and f.get("role")]  # fmt: skip
@@ -515,6 +559,7 @@ def render_markdown(rep: dict, lang: str | None = None) -> str:
         lines += [f"## {L['internal']}", ""]
         lines += [_finding(f, L) for f in other] or [L["none"] + "\n"]
 
+    lines += _figure_section(rep, on_figures, L)
     if inherited:
         lines += [f"## {L['cascade']}", "", L["cascade_intro"], ""]
         lines += [_cascade_finding(f, rep, L) for f in inherited]
@@ -535,6 +580,12 @@ def render_markdown(rep: dict, lang: str | None = None) -> str:
         lines.append(f"### {reason} ({len(groups[reason])})")
         for u in groups[reason]:
             hint = fix.format(key=u["bib_key"], pdf_dir=rep["pdf_dir"])
+            if (
+                u.get("figure")
+                and u.get("analysis")
+                and reason in ("FIGURE_NOT_RENDERED", "NO_VISION_MODEL")
+            ):
+                hint = f"{esc(u['analysis'])}; {hint}"
             lines.append(
                 f"- `{u['file']}:{u['line']}` `{show_key(u['bib_key'])}`"
                 + (f": {hint}" if hint else "")

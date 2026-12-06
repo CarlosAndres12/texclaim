@@ -137,7 +137,7 @@ def _as_v3(paper):
         " WHERE unit_key = r.unit_key);"
         " DROP INDEX claims_by_key; ALTER TABLE claims DROP COLUMN claim_key;"
         " ALTER TABLE claims DROP COLUMN ordinal; DROP TABLE self_spans; DROP TABLE claim_links;"
-        " PRAGMA user_version = 4;"
+        " DROP TABLE figures; PRAGMA user_version = 4;"
     )
     conn.close()
     rep = report(paper)

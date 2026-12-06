@@ -171,7 +171,8 @@ def convert_report(md_path: Path, fmt: str, out: Path | None = None) -> Path:
     # Untrusted text is escaped by markdown.esc (pandoc's gfm reader keeps raw HTML even with
     # -raw_html); bare URLs in quotes are not turned into links.
     args = [pandoc_bin(), str(src), "-f", "gfm-autolink_bare_uris", "-o", str(out),
-            "--standalone", "--metadata", f"pagetitle={title}"]  # fmt: skip
+            "--standalone", "--metadata", f"pagetitle={title}",
+            "--resource-path", str(md_path.parent)]  # images in .texclaim/figures  # fmt: skip
     if fmt == "html":
         css = md_path.parent / ".texclaim" / "report.css"
         css.write_text(REPORT_CSS, encoding="utf-8")

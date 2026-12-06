@@ -414,7 +414,7 @@ def test_mcp_claim_dependencies(paper):
 
 
 def test_graph_keeps_linked_claims(paper):
-    from texclaim.graph.build import build_graph_for, load_graph
+    from texclaim.graph.build import GRAPH_VERSION, build_graph_for, load_graph
 
     check(paper, Fake())
     g = build_graph_for(paper)
@@ -422,4 +422,4 @@ def test_graph_keeps_linked_claims(paper):
     rep = report(paper)
     for x in rep["links"]:
         assert x["dependent"] in keys and x["premise"] in keys
-    assert load_graph(paper)["version"] == 2
+    assert load_graph(paper)["version"] == GRAPH_VERSION

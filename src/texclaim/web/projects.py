@@ -68,6 +68,8 @@ class WebSettings:
     links_verify_model: str | None = None  # default: the project's model
     links_verify_checks: int | None = None  # 1-3 independent checks per link
     cascade_recheck: str | None = None  # ask | auto | never
+    vision_model: str | None = None  # the model that reads figures; "none" = off
+    figures_enabled: bool | None = None  # check statements about figures (default on)
     watch: bool = False  # re-check when files change (local-folder projects only)
 
     def overrides(self) -> dict:
@@ -97,6 +99,8 @@ class WebSettings:
             "dependencies.verify_model": self.links_verify_model,
             "dependencies.verify_checks": self.links_verify_checks,
             "cascade.recheck": self.cascade_recheck,
+            "vision_model": self.vision_model or None,
+            "figures.enabled": self.figures_enabled,
         }
         out.update({k: v for k, v in advanced.items() if v is not None})
         if self.model:

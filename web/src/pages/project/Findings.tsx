@@ -17,9 +17,10 @@ import { EmptyState, ErrorState, VerdictBadge, VerdictMark } from "@/components/
 import { PdfViewer } from "@/components/PdfViewer";
 import { VerdictPicker } from "@/components/VerdictPicker";
 import { DependencyPanel } from "@/components/DependencyPanel";
+import { FigureThumb, useFigureName } from "@/components/FigureThumb";
 import { isNotFound, useReport } from "./hooks";
 
-type Origin = "all" | "cited" | "internal" | "conclusions";
+type Origin = "all" | "cited" | "internal" | "conclusions" | "figures";
 
 function Field({ label, children, tone }: { label: string; children: React.ReactNode; tone?: string }) {
   return (
@@ -112,7 +113,10 @@ function Detail({ u, project, fileKind, index, total, onPrev, onNext }: {
   const [quoteIdx, setQuoteIdx] = React.useState(0);
   React.useEffect(() => setQuoteIdx(0), [u.unit_key]);
   const isSelf = u.bib_key === "@self";
-  const hasPdf = fileKind === "pdf" && !isSelf;
+  const fig = u.figure;
+  const figName = useFigureName();
+  const keyLabel = fig ? figName(fig) : displayKey(u.bib_key, t("findings.selfSource"));
+  const hasPdf = fileKind === "pdf" && !isSelf && !fig;
   const q = u.quotes[quoteIdx];
   const shown = shownVerdict(u);
   const [scope, setScope] = React.useState<"source" | "claim">(isSelf ? "claim" : "source");
@@ -145,9 +149,10 @@ function Detail({ u, project, fileKind, index, total, onPrev, onNext }: {
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
               <Link to={`/projects/${project.id}/document?line=${u.line}&file=${encodeURIComponent(u.file)}`} className="font-mono hover:underline">{u.file}:{u.line}</Link>
               {u.section && <span>{u.section}</span>}
-              <span>{t("findings.key")}: <span className="font-mono">{displayKey(u.bib_key, t("findings.selfSource"))}</span></span>
+              <span>{t("findings.key")}: <span className="font-mono">{keyLabel}</span></span>
             </p>
           </div>
+          {fig && <FigureThumb pid={project.id} fig={fig} />}
           {u.claim_key && (
             <div className="space-y-2">
               {!isSelf && (
@@ -161,7 +166,7 @@ function Detail({ u, project, fileKind, index, total, onPrev, onNext }: {
                 </div>
               )}
               {scope === "source" && !isSelf ? (
-                <VerdictPicker pid={project.id} claimKey={u.claim_key} source={u.bib_key} sourceLabel={displayKey(u.bib_key, t("findings.selfSource"))} current={u.human_verdict} />
+                <VerdictPicker pid={project.id} claimKey={u.claim_key} source={u.bib_key} sourceLabel={keyLabel} current={u.human_verdict} />
               ) : (
                 <ClaimVerdict pid={project.id} claimKey={u.claim_key} />
               )}
@@ -209,6 +214,11 @@ function Detail({ u, project, fileKind, index, total, onPrev, onNext }: {
       <div className="h-[calc(100vh-120px)] min-h-[520px] min-w-0 2xl:h-[calc(100vh-230px)]">
         {hasPdf ? (
           <PdfViewer url={urls.sourceFile(project.id, u.bib_key)} page={q?.page ?? 1} quote={q?.text} className="h-full min-h-[520px]" />
+        ) : fig ? (
+          <Card className="h-full overflow-auto"><CardContent className="space-y-3 pt-5 text-sm" data-testid="figure-pane">
+            <p className="text-xs text-muted-foreground">{t("figures.image")}</p>
+            <FigureThumb pid={project.id} fig={fig} size="full" />
+          </CardContent></Card>
         ) : isSelf ? (
           <Card className="h-full"><CardContent className="space-y-3 pt-5 text-sm">
             <p className="text-muted-foreground">{t("findings.selfSource")}: {u.quotes.length ? "" : t("findings.noQuotes")}</p>
@@ -245,7 +255,7 @@ export default function FindingsTab({ project }: { project: Project }) {
       .filter((u) => !u.suppressed || (showDismissed && u.review?.status === "dismissed"))
       .filter((u) => !flaggedOnly || flaggedIds.has(u.id))
       .filter((u) => !verdicts.size || verdicts.has(shownVerdict(u)))
-      .filter((u) => origin === "all" || (origin === "cited" ? u.claim_origin !== "internal" : origin === "internal" ? u.claim_origin === "internal" && !u.role : u.claim_origin === "internal" && !!u.role))
+      .filter((u) => origin === "all" || (origin === "figures" ? !!u.figure : origin === "cited" ? u.claim_origin !== "internal" && !u.figure : origin === "internal" ? u.claim_origin === "internal" && !u.role && !u.figure : u.claim_origin === "internal" && !!u.role && !u.figure))
       .filter((u) => !q || `${u.claim_text} ${u.bib_key} ${u.file} ${u.section ?? ""}`.toLowerCase().includes(q))
       .sort((a, b) => order(shownVerdict(a)) - order(shownVerdict(b)) || a.file.localeCompare(b.file) || a.line - b.line);
   }, [report, query, verdicts, origin, flaggedOnly, flaggedIds, showDismissed]);
@@ -286,7 +296,7 @@ export default function FindingsTab({ project }: { project: Project }) {
             <Input placeholder={t("findings.search")} value={query} onChange={(e) => setQuery(e.target.value)} className="pl-9" aria-label={t("findings.search")} data-testid="findings-search" />
           </div>
           <div className="flex flex-wrap gap-x-3.5 gap-y-1 border-b" role="group" aria-label={t("findings.origin")}>
-            {(["all", "cited", "internal", "conclusions"] as Origin[]).map((o) => (
+            {(["all", "cited", "internal", "conclusions", ...(report.units.some((u) => u.figure) ? ["figures"] : [])] as Origin[]).map((o) => (
               <button key={o} onClick={() => setOrigin(o)} aria-pressed={origin === o} data-testid={`origin-${o}`}
                 className={cn("-mb-px border-b-2 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer", origin === o ? "border-foreground text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>
                 {o === "all" ? t("app.all") : t(`findings.${o}`)}
@@ -323,7 +333,7 @@ export default function FindingsTab({ project }: { project: Project }) {
                   {u.claim_origin === "internal" && <Sparkles className="size-3 text-muted-foreground" aria-label={t("findings.internal")} />}
                   {isNew.has(u.id) && <span className="text-[11px] font-medium text-pencil" title={t("findings.review.isNew")}>●</span>}
                   {u.review && u.review.status !== "open" && <span className="rounded-sm bg-well px-1.5 text-[11px] text-ink-2" data-testid="review-chip">{t(`findings.review.${u.review.status}`)}</span>}
-                  <span className="ml-auto truncate font-mono text-[11px] text-muted-foreground">{displayKey(u.bib_key, t("findings.selfSource"))}</span>
+                  <span className="ml-auto truncate font-mono text-[11px] text-muted-foreground">{u.figure ? (u.figure.number ? t("figures.name", { n: u.figure.number }) : t("figures.unnamed")) : displayKey(u.bib_key, t("findings.selfSource"))}</span>
                 </div>
                 <p className="mt-1.5 line-clamp-2 font-serif text-[15px] leading-snug">{cleanClaim(u.claim_text)}</p>
                 <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">{u.file}:{u.line}</p>

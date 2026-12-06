@@ -1,7 +1,7 @@
 \documentclass{article}
 \usepackage[utf8]{inputenc}
 \usepackage[spanish]{babel}
-\usepackage{booktabs}
+\usepackage{booktabs}\usepackage{pgfplots}\pgfplotsset{compat=1.18}\usetikzlibrary{positioning,babel}
 \title{AdaptaBajo: adaptación eficiente en parámetros de modelos de lenguaje para clasificar textos en español}
 \author{Grupo de Ejemplo}
 \begin{document}
@@ -68,6 +68,38 @@ Además, reduce el uso máximo de memoria de GPU más de tres veces.
 El tiempo de entrenamiento se reduce a menos de la mitad respecto al ajuste fino completo.
 Las ventajas se mantienen igual fuera de dominio, por lo que AdaptaBajo generaliza a cualquier tipo de texto.
 En trabajos futuros evaluaremos AdaptaBajo en tareas de generación de texto y en modelos de mayor tamaño.
+
+\appendix
+\section{Figuras adicionales}
+Como muestra la Figura~\ref{fig:arq}, las matrices de bajo rango se aplican a las proyecciones de consulta y de valor.
+En la Figura~\ref{fig:arq}, el modelo base cuantizado a 4 bits permanece congelado durante el entrenamiento.
+En la Figura~\ref{fig:perdida}, la pérdida de entrenamiento de AdaptaBajo disminuye en cada época.
+Según la Figura~\ref{fig:perdida}, la pérdida es de 0,45 al final de la quinta época.
+La Figura~\ref{fig:perdida} muestra además que AdaptaBajo converge antes que el ajuste fino completo.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[caja/.style={draw, rounded corners, minimum height=1cm, align=center}, node distance=0.8cm]
+\node[caja] (base) {Modelo base\\(4 bits, congelado)};
+\node[caja, right=of base] (proy) {Proyecciones de\\consulta y valor};
+\node[caja, right=of proy] (lora) {Matrices de bajo rango\\(rango 16, entrenables)};
+\draw[->] (base) -- (proy);
+\draw[->] (lora) -- (proy);
+\end{tikzpicture}
+\caption{Esquema de AdaptaBajo: matrices de bajo rango sobre un modelo base cuantizado.}
+\label{fig:arq}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[xlabel={Época}, ylabel={Pérdida de entrenamiento}, xtick={1,2,3,4,5}, ymin=0, ymax=1.4, grid=major]
+\addplot[mark=*] coordinates {(1,1.20) (2,0.82) (3,0.63) (4,0.52) (5,0.45)};
+\end{axis}
+\end{tikzpicture}
+\caption{Pérdida de entrenamiento de AdaptaBajo en las cinco épocas.}
+\label{fig:perdida}
+\end{figure}
 
 \bibliographystyle{plain}
 \bibliography{refs}

@@ -62,3 +62,20 @@ On the physical arm, ReplayMix raises the grasping success rate from 61% to 78%.
 ReplayMix also trains faster than SAC in wall-clock time.
 Its gains hold equally on every task, including the high-dimensional Humanoid.
 In future work, we will evaluate ReplayMix on legged robots and on tasks with sparse rewards.
+
+# Appendix: figures
+
+In Figure 1, ReplayMix reaches a normalized return of 74 after about 165 thousand environment steps.
+In Figure 1, the return of SAC is still below that of ReplayMix at 300 thousand steps.
+Figure 1 shows that the gap between ReplayMix and SAC narrows to zero by the end of training.
+
+![Average normalized return of ReplayMix and SAC during training.](curves.svg){#fig:curves}
+
+As Figure 2 shows, ReplayMix samples each minibatch from a mixed replay buffer before updating the critic.
+
+```mermaid
+flowchart LR
+  A[Collect transitions] --> B[Mixed replay buffer] --> C[Update critic] --> D[Update policy]
+```
+
+Figure 2: The ReplayMix training loop, from collecting transitions to updating the policy.

@@ -64,7 +64,7 @@ async def resolve_sources(
     results: dict[str, SourceResult] = {}
     entries = []
     for key in cited_keys(parsed):
-        if key == SELF_KEY:
+        if key == SELF_KEY or key.startswith("@"):  # the manuscript, its figures
             continue
         if key in bibdb.entries:
             entries.append(bibdb.entries[key])

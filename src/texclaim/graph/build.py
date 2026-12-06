@@ -18,7 +18,7 @@ from texclaim import paths
 from texclaim.graph.entities import heuristic_entities, norm_name
 
 GRAPH_FILE = "graph.json"
-GRAPH_VERSION = 2  # 2: claim nodes carry their key; claims in dependency links are kept
+GRAPH_VERSION = 3  # 3: figure nodes (claims "show" a figure); 2: claim keys, linked claims kept
 
 
 def graph_path(folder: Path) -> Path:
@@ -133,6 +133,9 @@ def build_graph(
     ).fetchall()
     for p in self_pages:
         section_pages[p["page_index"]] = p["page_label"] or ""
+    from texclaim.figures.service import figure_rows
+
+    figures = {r["fig_key"]: r for r in figure_rows(conn)}
 
     for c in keep:
         cid = f"claim:{c['claim_pk']}"
@@ -155,6 +158,19 @@ def build_graph(
                             quote=(q.get("text") or "")[:200],
                         )  # fmt: skip
                 continue
+            if r["bib_key"] in figures:  # a figure of the manuscript (PLAN_V4 §15.2)
+                f = figures[r["bib_key"]]
+                fid = f"figure:{r['bib_key']}"
+                if fid not in g:
+                    name = f"Figure {f['number']}" if f["number"] else "Figure"
+                    g.add_node(
+                        fid, kind="figure", label=f"{name}: {f['caption']}"[:90] if f["caption"]
+                        else name, number=f["number"], fig_key=r["bib_key"],
+                        caption=f["caption"], file=f["file_path"], line=f["line"],
+                        status=f["status"], png_sha=f["png_sha"],
+                    )  # fmt: skip
+                g.add_edge(cid, fid, kind="shows", verdict=r["verdict"] or "PENDING")
+                continue
             wid = f"work:{r['bib_key']}"
             if wid not in g:
                 w = works.get(r["bib_key"])
@@ -171,7 +187,7 @@ def build_graph(
                 g.add_node(eid, kind="entity", label=e["name"], etype=e["type"])
             g.add_edge(cid, eid, kind="mentions")
             for r in rows:
-                if r["bib_key"] != "@self":
+                if not r["bib_key"].startswith("@"):
                     g.add_edge(f"work:{r['bib_key']}", eid, kind="about")
 
     # Drop entities mentioned once with no other connection (noise), keep results/datasets

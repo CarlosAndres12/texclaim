@@ -26,6 +26,7 @@ dependencies = [
     "uvicorn>=0.30",
     "python-multipart>=0.0.9",  # uploads
     "networkx>=3.2",            # knowledge graph analysis
+    "pillow>=10",               # figures: resize and combine rendered images
 ]
 
 [project.optional-dependencies]
