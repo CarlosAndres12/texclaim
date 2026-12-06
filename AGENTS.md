@@ -12,6 +12,9 @@ open the web app's **Help → Setup guide**.
   a full check (it calls a model once per citation; ~$0.02-0.05 per short paper with a small model).
 - Prefer `--dry-run` / `texclaim config test` before a real run.
 - Do not edit the user's manuscript; texclaim never modifies `.tex`, `.md`, `.docx` or `.bib` files.
+- **Set a verdict only when the user decides it** (`texclaim verdict`, `PUT /api/projects/{id}/verdicts`).
+  A verdict is the user's judgement, never yours or the model's; do not confirm or delete
+  re-anchored verdicts (`texclaim reanchor`) unless the user says so.
 
 ## 1. Check the installation
 
@@ -54,6 +57,7 @@ texclaim config path                                     # which .env file is us
 
 Settable names: `TEXCLAIM_MODEL`, `TEXCLAIM_CONTACT_EMAIL`, `TEXCLAIM_REPORT_LANGUAGE`
 (auto|en|es), `TEXCLAIM_CLAIM_SCOPE` (auto|sentence|two|paragraph), `TEXCLAIM_MAX_USD` (0-1000),
+`TEXCLAIM_REVIEWER` (name recorded on the user's verdicts),
 `AZURE_API_BASE`, `AZURE_API_VERSION`, `OLLAMA_API_BASE`, `LLAMACPP_API_BASE`, `LLAMACPP_PARALLEL`,
 `LLAMACPP_CONTEXT`, `LLAMACPP_MAX_OUTPUT`,
 and the secrets `ANTHROPIC_API_KEY`,
@@ -91,6 +95,17 @@ Other endpoints: `POST /api/projects` (multipart `files`, `name`), `POST /api/pr
 `GET /api/config/agents/{agent}/models` (models an agent CLI offers), `GET /api/projects/{id}/report.{md,json,html,docx}`, `GET /api/projects/{id}/graph`,
 `GET /api/projects/{id}/annotated.pdf`, `PUT /api/projects/{id}/review/{finding_id}`
 (`{"status": "dismissed", "note": "..."}`). Record a review only when the user decides it.
+Claims and verdicts: `GET /api/projects/{id}/claims` (every claim with `key`, `own_verdict`,
+`human`, `effective_verdict`; plus `reanchor[]`), `PUT /api/projects/{id}/verdicts`
+(`{"claim": "K-...", "label": "false", "source": null, "note": "...", "evidence": "doc.pdf#4"}`;
+labels true, partly, false, not-supported, cant-tell, not-applicable, clear; the response has
+`previous` for Undo), `GET /api/projects/{id}/verdicts/orphans`, `POST
+/api/projects/{id}/verdicts/confirm` (`{"target": "K-old", "action": "confirm|attach|delete",
+"claim": "K-new"}`). Every verdict change rewrites the report files without model calls.
+
+The server accepts only loopback names, IP addresses, the `--host` name, this machine's own names
+with `--host 0.0.0.0`, and names given with `--allow-host` / `TEXCLAIM_ALLOW_HOSTS`; requests
+that change something are refused when their `Origin` is another site.
 
 ## 5. Run
 
@@ -101,14 +116,23 @@ texclaim check paper/ --model cli:claude --claim-scope two --internal-section Re
 texclaim export paper/ --format docx       # or html; pdf = compiled PDF copy with margin notes
 texclaim check paper_v2/ --since paper_v1/ # only claims new or rewritten since that report
 texclaim review F-1a2b3c4d dismissed --note "the source says so on p. 4"   # open|accepted|dismissed|fixed
+texclaim claims paper/ --mine --json        # claims with keys K-..., own / user / effective verdicts
+texclaim verdict K-3fa9c2e1b0 false paper/ --note "Table 2 says 83%"   # only when the user decides
+texclaim verdict main.tex:88 true paper/ --source smith2020             # judge one cited source
+texclaim reanchor K-3fa9c2e1b0 confirm paper/   # a verdict whose sentence was rewritten
 texclaim serve --open                      # web app
 texclaim mcp paper/                        # knowledge graph over MCP (stdio) for agents
 ```
 
-Exit codes: 0 no failing findings, 1 findings match `--fail-on`, 2 configuration error,
-3 incomplete (provider errors, budget, interruption). Read `texclaim_report.json` for structured
+Exit codes: 0 no failing findings, 1 findings match `--fail-on`, 2 configuration error (and an
+ambiguous selector: `verdict L88` lists the matching claims), 3 incomplete (provider errors,
+budget, interruption). Read `texclaim_report.json` for structured
 results: `findings[]` (flagged), `units[]` (every check: `verdict`, `claim_text`, `quotes`,
-`what_is_wrong`, `suggested_fix`, `claim_origin` cited|internal, `role` abstract|conclusion).
+`what_is_wrong`, `suggested_fix`, `claim_origin` cited|internal, `role` abstract|conclusion;
+schema 2 adds `claim_key`, `effective_verdict`, `human_verdict`, `verdict_source` human|model:
+`verdict` is always the model's), `claims[]` (every statement, uncited ones too: `key`,
+`own_verdict`, `human`, `effective_verdict`), `reanchor[]` (verdicts on rewritten text). Findings
+of kind `human` are claims where the user's verdict differs from the checks (`--fail-on human`).
 `integrity[]` holds the bibliography checks and `bib_corrections[]` the suggested `.bib` values, also
 written to `texclaim_corrections.bib`. Show them to the user; never apply them to their `.bib`.
 

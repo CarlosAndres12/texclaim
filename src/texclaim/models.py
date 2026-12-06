@@ -59,6 +59,7 @@ class Unit:
     para_norm: str = ""
     origin: str = "cited"
     role: str = ""
+    claim_keys: list[str] = field(default_factory=list)  # every claim (K-...) using this unit
 
 
 @dataclass
@@ -90,8 +91,10 @@ class ClaimRec:
     citations: list[CitationRec] = field(default_factory=list)
     prev_norm: str = ""  # previous sentence of the same paragraph
     para_norm: str = ""  # the whole paragraph
-    origin: str = "cited"  # cited | internal
+    origin: str = "cited"  # cited | internal | uncited (inventory only: no units)
     role: str = ""  # '' | abstract | conclusion
+    claim_key: str = ""  # K-<hash>[#n], set when the snapshot is written
+    ordinal: int = 1
 
 
 # ---- verifier contract (PLAN §11.4) -------------------------------------------------------

@@ -154,7 +154,7 @@ def test_end_to_end_contradiction_suppression_and_rerun(paper, cache_dir, monkey
     assert v.calls > 0 and "match --fail-on" in r.output
     md = (paper / "texclaim_report.md").read_text()
     rep = json.loads((paper / "texclaim_report.json").read_text())
-    assert rep["schema_version"] == 1
+    assert rep["schema_version"] == 2
     contradicted = [f for f in rep["findings"] if f.get("verdict") == "CONTRADICTED"]
     assert len(contradicted) == 1
     fid = contradicted[0]["id"]

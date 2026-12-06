@@ -31,7 +31,7 @@ BIB = """@article{vaswani, title={Attention is all you need}, author={Vaswani, A
 @pytest.fixture
 def client(tmp_path):
     store = ProjectStore(tmp_path / "data")
-    with TestClient(create_app(store)) as c:
+    with TestClient(create_app(store), base_url="http://127.0.0.1") as c:
         yield c
 
 
@@ -418,3 +418,85 @@ def test_config_agent_models(client, monkeypatch):
     r = client.get("/api/config/agents/pi/models?refresh=true").json()
     assert r["models"][0]["id"] == "omlx/Inkling-2-Mini-MLX-8bit" and seen == [("pi", True)]
     assert client.get("/api/config/agents/nope/models").status_code == 404
+
+
+def test_host_allow_list_and_origin_check(tmp_path, monkeypatch):
+    from texclaim.web.security import HostPolicy, host_name
+
+    app = create_app(ProjectStore(tmp_path / "d"))
+    with TestClient(app, base_url="http://evil.example:8765") as c:
+        r = c.get("/api/health")
+        assert r.status_code == 403 and "--allow-host" in r.json()["detail"]
+    with TestClient(app, base_url="http://192.168.1.20:8765") as c:  # an address, not a name
+        assert c.get("/api/health").status_code == 200
+    with TestClient(app, base_url="http://localhost:8765") as c:
+        ok = c.put("/api/config", json={"values": {}},
+                   headers={"Origin": "http://localhost:8765"})  # fmt: skip
+        assert ok.status_code == 200
+        assert c.put("/api/config", json={"values": {}}).status_code == 200  # curl: no Origin
+        for h in ({"Origin": "http://evil.example"}, {"Origin": "null"},
+                  {"Sec-Fetch-Site": "cross-site"}):  # fmt: skip
+            assert c.put("/api/config", json={"values": {}}, headers=h).status_code == 403
+        assert c.get("/api/health", headers={"Origin": "http://evil.example"}).status_code == 200
+    assert host_name("[::1]:8765") == "::1" and host_name("Intel2.LAN.:80") == "intel2.lan"
+    monkeypatch.setattr("socket.gethostname", lambda: "intel2")
+    monkeypatch.setattr("socket.getfqdn", lambda: "intel2")
+    assert HostPolicy("0.0.0.0").allowed("intel2.lan:8765")
+    assert not HostPolicy("127.0.0.1").allowed("intel2.lan:8765")
+    assert not HostPolicy("0.0.0.0").allowed("intel2.evil.example")
+    assert HostPolicy("127.0.0.1", ["paper.example.org"]).allowed("paper.example.org")
+    monkeypatch.setenv("TEXCLAIM_ALLOW_HOSTS", "a.example,b.example")
+    assert HostPolicy(None).allowed("b.example") and HostPolicy("box.lan").allowed("box.lan")
+
+
+def test_claims_and_verdicts_api(client):
+    r = client.post("/api/projects", files={"files": ("p.zip", _zip(), "application/zip")})
+    pid = r.json()["id"]
+    client.put(f"/api/projects/{pid}/settings", json={"model": "demo", "offline": True})
+    assert client.get(f"/api/projects/{pid}/claims").status_code == 404
+    client.post(f"/api/projects/{pid}/runs", json={})
+    _wait(client, pid)
+    claims = client.get(f"/api/projects/{pid}/claims").json()
+    assert claims["reanchor"] == [] and all(c["key"].startswith("K-") for c in claims["claims"])
+    c = next(c for c in claims["claims"] if c["text"].startswith("Our model reaches 85"))
+    bad = client.put(f"/api/projects/{pid}/verdicts", json={"claim": c["key"], "label": "maybe"})
+    assert bad.status_code == 422
+    amb = client.put(f"/api/projects/{pid}/verdicts", json={"claim": "L7", "label": "true"})
+    assert amb.status_code == 409 and len(amb.json()["detail"]["candidates"]) == 2
+    r = client.put(f"/api/projects/{pid}/verdicts",
+                   json={"claim": c["key"], "label": "false", "note": "it is 83%"})  # fmt: skip
+    assert r.status_code == 200 and r.json()["previous"] is None
+    rep = client.get(f"/api/projects/{pid}/report").json()
+    got = next(x for x in rep["claims"] if x["key"] == c["key"])
+    assert got["effective_verdict"] == "CONTRADICTED" and got["human"]["note"] == "it is 83%"
+    md = client.get(f"/api/projects/{pid}/report.md").text
+    assert "it is 83%" in md  # downloads agree with the UI
+    assert client.get(f"/api/projects/{pid}/report.json").json()["claims"] == rep["claims"]
+    # Undo: put the previous state back
+    client.put(f"/api/projects/{pid}/verdicts", json={"claim": c["key"], "label": "clear"})
+    rep = client.get(f"/api/projects/{pid}/report").json()
+    assert next(x for x in rep["claims"] if x["key"] == c["key"])["human"] is None
+    assert client.get(f"/api/projects/{pid}/verdicts/orphans").json() == []
+    r = client.post(f"/api/projects/{pid}/verdicts/confirm",
+                    json={"target": "K-none", "action": "delete"})  # fmt: skip
+    assert r.status_code == 404
+
+
+def test_report_from_an_older_texclaim_is_rebuilt(client):
+    r = client.post("/api/projects", files={"files": ("p.zip", _zip(), "application/zip")})
+    pid = r.json()["id"]
+    client.put(f"/api/projects/{pid}/settings", json={"model": "demo", "offline": True})
+    client.post(f"/api/projects/{pid}/runs", json={})
+    _wait(client, pid)
+    f = client.app.state.store.get(pid).path / "texclaim_report.json"
+    old = json.loads(f.read_text())
+    old["schema_version"] = 1
+    for k in ("claims", "reanchor"):
+        old.pop(k)
+    for u in old["units"]:
+        for k in ("effective_verdict", "human_verdict", "verdict_source", "claim_key"):
+            u.pop(k)
+    f.write_text(json.dumps(old))
+    rep = client.get(f"/api/projects/{pid}/report").json()
+    assert rep["schema_version"] == 2 and rep["claims"]
+    assert all("effective_verdict" in u for u in rep["units"])

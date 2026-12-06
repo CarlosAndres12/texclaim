@@ -84,7 +84,7 @@ def load_units(
         "SELECT c.citation_pk, c.bib_key, c.cite_command, c.prenote, c.postnote, c.group_keys,"
         " c.attributed_span, cl.claim_pk, cl.claim_hash, cl.text_norm, cl.context_norm,"
         " cl.unit_kind, cl.section_path, cl.file_path, cl.line_start, cl.prev_norm, cl.para_norm,"
-        " cl.origin, cl.role,"
+        " cl.origin, cl.role, cl.claim_key,"
         " r.source_status, r.text_sha256, r.source_language, r.source_provider, r.source_version"
         " FROM citations c JOIN claims cl ON cl.claim_pk = c.claim_pk"
         " LEFT JOIN references_catalog r ON r.bib_key = c.bib_key"
@@ -115,6 +115,8 @@ def load_units(
         )  # fmt: skip
         updates.append((key, r["citation_pk"]))
         if key in units:
+            if r["claim_key"] and r["claim_key"] not in units[key].claim_keys:
+                units[key].claim_keys.append(r["claim_key"])
             continue
         units[key] = Unit(
             unit_key=key, bib_key=r["bib_key"], claim_hash=r["claim_hash"],
@@ -130,7 +132,7 @@ def load_units(
             source_provider=r["source_provider"], source_version=r["source_version"],
             strategy=strategy, order=len(units), claim_scope=scope,
             prev_norm=r["prev_norm"], para_norm=r["para_norm"], origin=r["origin"],
-            role=r["role"],
+            role=r["role"], claim_keys=[r["claim_key"]] if r["claim_key"] else [],
         )  # fmt: skip
     if write_keys:
         conn.executemany("UPDATE citations SET unit_key=? WHERE citation_pk=?", updates)

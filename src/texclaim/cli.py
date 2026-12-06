@@ -297,6 +297,8 @@ def _dry_run_output(outcome, settings, verifier) -> None:
 
     parsed = outcome.prepared.parsed
     for c in parsed.claims:
+        if not c.citations:  # inventory only: nothing is checked
+            continue
         keys = ", ".join(dict.fromkeys(k.bib_key for k in c.citations))
         typer.echo(f"{c.file_path}:{c.line_start} [{c.unit_kind}] {keys}: {c.text_norm}")
     tokens = 0
@@ -544,10 +546,136 @@ def review(
     typer.echo(f"{finding_id}: {status}")
 
 
+# ---- verdicts and claims --------------------------------------------------------------------
+def _selector_error(e) -> typer.Exit:
+    for c in getattr(e, "candidates", [])[:20]:
+        typer.echo(f"  {c.key}  {c.file}:{c.line}  {c.text[:90]}", err=True)
+    return _fail(str(e))
+
+
+@app.command()
+def verdict(
+    selector: Annotated[str, typer.Argument(help="K-... claim key, L88, or file.tex:88")],
+    label: Annotated[
+        str,
+        typer.Argument(
+            help="true, partly, false, not-supported, cant-tell, not-applicable or clear"
+        ),
+    ],
+    folder: FolderArg = Path("."),
+    source: Annotated[
+        str | None,
+        typer.Option("--source", help="Judge one cited source of the claim (bib key)."),
+    ] = None,
+    note: Annotated[str, typer.Option("--note", help="Why.")] = "",
+    evidence: Annotated[
+        str | None, typer.Option("--evidence", help="Supporting document, as DOC#PAGE.")
+    ] = None,
+) -> None:
+    """Set your own verdict on a claim (kept in .texclaim/verdicts.json; the model never
+    overrides it). The report files are rewritten at once, without model calls."""
+    from texclaim.config import ConfigError
+    from texclaim.verdicts import service, store
+
+    label = label.strip().lower()
+    if label not in store.ALL_LABELS:
+        raise _fail(f"label must be one of {', '.join(store.ALL_LABELS)}")
+    try:
+        r = service.set_verdict(
+            folder.resolve(), selector, label, source=source, note=note, evidence=evidence
+        )
+    except service.SelectorError as e:
+        raise _selector_error(e) from e
+    except (ConfigError, store.VerdictError) as e:
+        raise _fail(str(e)) from e
+    before = (r["previous"] or {}).get("label") or "-"
+    typer.echo(f"{r['target']}: {before} -> {label}")
+
+
+@app.command()
+def claims(
+    folder: FolderArg = Path("."),
+    mine: Annotated[bool, typer.Option("--mine", help="Only claims with your verdict.")] = False,
+    flagged: Annotated[
+        bool, typer.Option("--flagged", help="Only claims whose verdict is not Supported.")
+    ] = False,
+    as_json: Annotated[bool, typer.Option("--json")] = False,
+) -> None:
+    """List the claims with their keys and verdicts (own, yours, effective), from the last
+    report, plus verdicts waiting to be placed on rewritten text."""
+    import json
+
+    from texclaim.reporting.write import REPORT_JSON, rebuild_reports
+
+    folder = folder.resolve()
+    rep = None
+    if (folder / REPORT_JSON).exists():
+        rep = json.loads((folder / REPORT_JSON).read_text(encoding="utf-8"))
+    if rep is None or "claims" not in rep:  # first check, or a report from an older texclaim
+        try:
+            rep = rebuild_reports(folder)
+        except Exception as e:  # noqa: BLE001
+            raise _fail(str(e)) from e
+    if rep is None:
+        raise _fail(f"no state in {folder}; run `texclaim check` first")
+    items = rep["claims"]
+    if mine:
+        items = [c for c in items if c["human"] or c["source_verdicts"]]
+    if flagged:
+        items = [c for c in items if c["effective_verdict"] not in (None, "SUPPORTED")]
+    if as_json:
+        typer.echo(json.dumps({"claims": items, "reanchor": rep.get("reanchor", [])}, indent=2,
+                              ensure_ascii=False))  # fmt: skip
+        return
+    short = {"SUPPORTED": "S", "PARTIALLY_SUPPORTED": "P", "NOT_FOUND": "N",
+             "CONTRADICTED": "C", "UNCHECKABLE": "U", None: "-"}  # fmt: skip
+    typer.echo("key                own you eff  location  text")
+    for c in items:
+        you = short.get((c["human"] or {}).get("verdict"), "-")
+        typer.echo(
+            f"{c['key']:<18} {short.get(c['own_verdict'], '?'):>3} {you:>3} "
+            f"{short.get(c['effective_verdict'], '?'):>3}  {c['file']}:{c['line']}  "
+            f"{c['text'][:80]}"
+        )
+    for p in rep.get("reanchor", []):
+        new = f" -> {p['candidate']}" if p["candidate"] else ""
+        typer.echo(f"rewritten: {p['target']} ({p['label']}) {p['status']}{new}: "
+                   f"{p['old_text'][:70]}", err=True)  # fmt: skip
+    if rep.get("reanchor"):
+        typer.echo("confirm with `texclaim reanchor TARGET confirm` (or attach / delete)", err=True)
+
+
+@app.command()
+def reanchor(
+    target: Annotated[str, typer.Argument(help="The old target, e.g. K-3fa9c2e1b0")],
+    action: Annotated[str, typer.Argument(help="confirm, attach or delete")],
+    folder: FolderArg = Path("."),
+    to: Annotated[
+        str | None, typer.Option("--to", help="For attach: the claim (K-..., L88, file:88).")
+    ] = None,
+) -> None:
+    """Place a verdict whose claim was rewritten: confirm the suggested claim, attach it to
+    another claim, or delete it. Nothing moves until you decide."""
+    from texclaim.config import ConfigError
+    from texclaim.verdicts import service, store
+
+    folder = folder.resolve()
+    try:
+        key = None
+        if to:
+            key = service.one(service.load_rows(folder), to).key
+        r = service.resolve(folder, target, action, key)
+    except service.SelectorError as e:
+        raise _selector_error(e) from e
+    except (ConfigError, store.VerdictError) as e:
+        raise _fail(str(e)) from e
+    typer.echo(f"{target}: {action}" + (f" -> {r['new_target']}" if r["new_target"] else ""))
+
+
 # ---- clean --------------------------------------------------------------------------------
 @app.command()
 def clean(folder: FolderArg = Path(".")) -> None:
-    """Delete state.db, logs and the run lock; keep config and suppressions."""
+    """Delete state.db, logs and the run lock; keep config, suppressions and your verdicts."""
     from texclaim import paths
 
     state = paths.paper_state_dir(folder)
@@ -782,6 +910,14 @@ def serve(
     host: Annotated[str | None, typer.Option("--host", help="Default 127.0.0.1")] = None,
     port: Annotated[int | None, typer.Option("--port", help="Default 8765")] = None,
     open_browser: Annotated[bool, typer.Option("--open/--no-open")] = False,
+    allow_host: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--allow-host",
+            help="Another name this app may be reached by (e.g. a LAN hostname). Loopback, IP "
+            "addresses and, with --host 0.0.0.0, this machine's own names are always allowed.",
+        ),
+    ] = None,
 ) -> None:
     """Start the web app (English/Spanish UI) on this machine."""
     import os
@@ -805,7 +941,8 @@ def serve(
         import webbrowser
 
         threading.Timer(1.0, lambda: webbrowser.open(url)).start()
-    uvicorn.run(create_app(), host=host, port=port, log_level="warning")
+    app_ = create_app(host=host, allow_hosts=allow_host or [])
+    uvicorn.run(app_, host=host, port=port, log_level="warning")
 
 
 @app.command()

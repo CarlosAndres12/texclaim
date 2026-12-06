@@ -13,6 +13,12 @@ texclaim serve --open          # http://127.0.0.1:8765
 
 Todo lo de esta guía se hace desde la aplicación web. No hace falta editar archivos.
 
+La aplicación solo responde a los nombres propios de este equipo (`localhost`, `127.0.0.1`) y a
+direcciones IP. Con `--host 0.0.0.0` también responde a los nombres de red del equipo (como
+`miequipo.lan`); agregue cualquier otro nombre con `--allow-host NOMBRE` (o
+`TEXCLAIM_ALLOW_HOSTS=a,b`). Las solicitudes que cambian algo deben venir de la propia página de
+la aplicación. No hay inicio de sesión: ábrala solo a una red de confianza.
+
 ## 2. Conectar un modelo (página Configuración)
 
 Abra **Configuración** en la barra superior. Todo lo relativo al modelo se configura allí; nunca
@@ -83,6 +89,21 @@ llega. Luego:
   se conserva entre verificaciones mientras la oración no cambie. Los descartados salen del
   informe (*Mostrar descartadas* los vuelve a mostrar). Un punto rojo marca los hallazgos nuevos
   desde la verificación anterior.
+  **Su veredicto** (encima de la revisión) registra lo que *usted* sabe: Verdadera,
+  Parcialmente, Falsa, Sin respaldo, No se sabe o No aplica. En una verificación contra una obra
+  citada usted elige si juzga *esta fuente* (¿respalda la oración?) o *la afirmación* misma. Su
+  veredicto cuenta en lugar del del modelo, el modelo nunca lo vuelve a verificar (ni con *Volver
+  a verificar todo*) y los archivos del informe se reescriben de inmediato sin llamar al modelo.
+  Tras cada cambio aparece *Deshacer*. Un veredicto sobre la afirmación no oculta un problema de
+  cita: una oración verdadera puede citar una fuente que no lo dice.
+- **Afirmaciones**: todas las afirmaciones del documento, también las que no tienen cita y las
+  filas de tablas, con el veredicto de las verificaciones y el suyo. Aquí puede poner o cambiar
+  su veredicto; *Sus veredictos* los lista todos. Si reescribe una oración que tiene su
+  veredicto, el veredicto la sigue solo cuando usted lo confirma: *Veredictos sobre texto
+  reescrito* muestra la redacción anterior y la nueva. Un veredicto pasa solo a la nueva
+  redacción si cambiaron la puntuación, las mayúsculas o una errata; si cambió una cifra, una
+  negación, un cuantificador (siempre, normalmente), un modal (puede, debe) o una comparación,
+  texclaim sugiere eliminarlo, porque probablemente usted corrigió la oración.
 - **Documento**: su manuscrito coloreado por veredicto.
 - **Fuentes**: el estado de cada obra citada. Vea o descargue su PDF, o suba uno que falte.
   **Revisión de la bibliografía**, arriba, compara cada entrada `.bib` con OpenAlex, sin modelo:
@@ -108,12 +129,22 @@ antes de reemplazar resultados.
 | No encontrada | Se leyó toda la fuente y no trata la afirmación |
 | No verificable | El texto disponible no permite decidir (sin PDF, solo resumen, una medición primaria) |
 
+Sus veredictos se guardan en `.texclaim/verdicts.json`, que `texclaim clean` conserva y que
+puede incluir en el control de versiones con el artículo (el historial va a
+`verdicts.log.jsonl`, que no se incluye). Configure `TEXCLAIM_REVIEWER` (en Configuración o con
+`texclaim config set`) para firmarlos. Su revisión (*Aceptado*, *Descartado*…) es aparte:
+descartar un hallazgo no cambia ningún veredicto.
+
 ## 7. Equivalentes en línea de comandos
 
 ```bash
 texclaim config show | set NOMBRE=VALOR | set NOMBRE_SECRETO | unset NOMBRE | test [--model M] [--openalex] [--asta]
 texclaim check ARTICULO [--model M] [--claim-scope auto|sentence|two|paragraph] [--internal-section S] [--dry-run]
 texclaim export ARTICULO --format html|docx
+texclaim claims ARTICULO [--mine] [--flagged] [--json]         # claves K-..., veredictos, texto reescrito
+texclaim verdict K-3fa9c2e1b0|L88|main.tex:88 true|partly|false|not-supported|cant-tell|not-applicable|clear ARTICULO \
+    [--source CLAVEBIB] [--note "por qué"] [--evidence informe.pdf#4]
+texclaim reanchor K-anterior confirm|attach|delete ARTICULO [--to K-nueva]
 texclaim sources export ARTICULO
 texclaim doctor
 ```

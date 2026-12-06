@@ -460,3 +460,54 @@ def test_review_a_finding(server, page: Page):
     items.filter(has_text=first.splitlines()[-2]).first.click()
     expect(page.get_by_test_id("review-box")).to_have_attribute("data-status", "dismissed")
     expect(page.get_by_test_id("review-note")).to_have_value("checked the table; the source agrees")
+
+
+def test_set_a_verdict_see_it_in_claims_and_report_then_undo(server, page: Page):
+    import httpx
+
+    pid = _create_latex_project(server)
+    httpx.put(
+        f"{server}/api/projects/{pid}/settings", json={"model": "demo", "offline": True}
+    ).raise_for_status()
+    httpx.post(f"{server}/api/projects/{pid}/runs", json={}).raise_for_status()
+    for _ in range(300):
+        if httpx.get(f"{server}/api/projects/{pid}/runs/current").json().get("state") != "running":
+            break
+        time.sleep(0.2)
+    page.goto(f"{server}/projects/{pid}/findings?lang=en&all=1")
+    page.get_by_test_id("findings-search").fill("2.1 hours")
+    items = page.get_by_test_id("findings-list").locator("li button")
+    items.first.click()
+    picker = page.get_by_test_id("verdict-picker")
+    expect(picker).to_have_attribute("data-scope", "claim")  # a check against the manuscript
+    page.get_by_test_id("verdict-false").click()
+    expect(picker).to_have_attribute("data-label", "false")
+    expect(page.get_by_test_id("yours-chip").first).to_be_visible()
+    expect(page.get_by_test_id("finding-detail")).to_contain_text("your verdict · model:")
+
+    # the Claims tab lists it under "Your verdicts"
+    page.get_by_test_id("tab-claims").click()
+    page.get_by_test_id("claims-mine").click()
+    rows = page.get_by_test_id("claim-row")
+    expect(rows).to_have_count(1)
+    expect(rows.first).to_contain_text("2.1 hours")
+    expect(rows.first).to_have_attribute("data-source", "human")
+    expect(rows.first.get_by_test_id("claim-yours")).to_contain_text("False")
+
+    # the report files were rewritten (no new check): JSON and Markdown agree with the UI
+    rep = httpx.get(f"{server}/api/projects/{pid}/report.json").json()
+    mine = [c for c in rep["claims"] if c["human"]]
+    assert len(mine) == 1 and mine[0]["human"]["label"] == "false"
+    assert "## Your verdicts" in httpx.get(f"{server}/api/projects/{pid}/report.md").text
+
+    # change it, then Undo from the toast
+    rows.first.locator("button").first.click()
+    detail = page.get_by_test_id("claim-detail")
+    detail.get_by_test_id("verdict-partly").click()
+    expect(detail.get_by_test_id("verdict-picker")).to_have_attribute("data-label", "partly")
+    page.get_by_role("button", name="Undo").first.click()
+    expect(detail.get_by_test_id("verdict-picker")).to_have_attribute("data-label", "false")
+    detail.get_by_test_id("verdict-clear").click()
+    expect(rows).to_have_count(0)
+    rep = httpx.get(f"{server}/api/projects/{pid}/report.json").json()
+    assert not [c for c in rep["claims"] if c["human"]]

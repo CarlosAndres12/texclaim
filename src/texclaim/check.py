@@ -100,8 +100,10 @@ def plan(
     only_keys: list[str],
     run_id: str | None,
     write: bool = True,
+    human: Callable[[Unit], bool] | None = None,
 ) -> tuple[list[Unit], int]:
-    """The work list: units with no stored result, plus those the selector re-opens."""
+    """The work list: units with no stored result, plus those the selector re-opens. Units whose
+    verdict a person set are never sent to the model, not even with --force."""
     queue: list[Unit] = []
     reused = 0
     for u in units:
@@ -110,6 +112,9 @@ def plan(
         if only_keys and u.bib_key not in only_keys:
             continue
         r = current_result(conn, u.unit_key)
+        if human is not None and not is_deterministic(u) and human(u):
+            reused += r is not None
+            continue
         if is_deterministic(u):
             if r is None and write and run_id:
                 write_deterministic(conn, run_id, u)
@@ -126,6 +131,27 @@ def plan(
             reused += 1
     queue.sort(key=lambda u: (u.text_sha256 or "", u.order))
     return queue, reused
+
+
+def human_set(folder: Path) -> Callable[[Unit], bool] | None:
+    """Whether a person set this unit's verdict, for every claim that uses the unit: source scope
+    on (claim, key), or claim scope on a `@self`/`@corpus` unit."""
+    from texclaim.verdicts import store
+    from texclaim.verdicts.view import truth_unit
+
+    targets = set(store.load(folder))
+    if not targets:
+        return None
+
+    def check(u: Unit) -> bool:
+        if not u.claim_keys:
+            return False
+        return all(
+            store.target(k, u.bib_key) in targets or (truth_unit(u.bib_key) and k in targets)
+            for k in u.claim_keys
+        )
+
+    return check
 
 
 def make_verifier(settings: Settings, api_key: str | None = None) -> Verifier:
@@ -272,7 +298,7 @@ def _run_check_locked(folder, settings, verifier, opts, extractor, stop, handle_
         queue, reused = plan(
             conn, units, selector=selector, epoch=epoch, model=model,
             only_files=opts.only_files, only_keys=opts.only_keys, run_id=run_id,
-            write=not opts.dry_run,
+            write=not opts.dry_run, human=human_set(folder),
         )  # fmt: skip
         stale = sum(
             1 for u in units

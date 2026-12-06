@@ -75,6 +75,58 @@ def write_reports(
     return md, js, rep
 
 
+def rebuild_reports(
+    folder: Path, settings: Settings | None = None, *, cache_dir: Path | None = None
+) -> dict | None:
+    """Rewrite texclaim_report.{md,json} from state.db after a verdict change: no parsing, no
+    network, no model calls. Keeps what only a check computes (notes, suggested .bib corrections,
+    the comparison with the check before). Returns the report, or None before the first check."""
+    from texclaim.config import load_settings
+
+    if not paths.paper_db_path(folder).exists():
+        return None
+    js = folder / REPORT_JSON
+    previous: dict = {}
+    if js.exists():
+        try:
+            previous = json.loads(js.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            previous = {}
+    run = previous.get("run") or {}
+    settings = settings or load_settings(folder)
+    language = run.get("report_language") or "en"
+    conn = open_db(folder)
+    cache = GlobalCache(paths.global_cache_dir(cache_dir))
+    try:
+        rep = build_report(
+            conn, folder, settings, run_id=run.get("run_id"), cache=cache,
+            notes=run.get("notes") or [], report_language=language,
+            list_uncited=bool(previous.get("list_uncited")),
+        )  # fmt: skip
+    finally:
+        cache.close()
+        conn.close()
+    rep["bib_corrections"] = previous.get("bib_corrections") or []
+    rep["changes"] = previous.get("changes")
+    (folder / REPORT_MD).write_text(render_markdown(rep, language), encoding="utf-8")
+    _atomic_write(js, json.dumps(rep, indent=2, ensure_ascii=False) + "\n")
+    return rep
+
+
+def _atomic_write(path: Path, text: str) -> None:
+    import os
+    import tempfile
+
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text)
+        os.replace(tmp, path)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
+
+
 REPORT_CSS = """
 body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:900px;
 margin:2rem auto;
@@ -111,8 +163,10 @@ def convert_report(md_path: Path, fmt: str, out: Path | None = None) -> Path:
     src.parent.mkdir(parents=True, exist_ok=True)
     src.write_text(text, encoding="utf-8")
     title = text.splitlines()[0].lstrip("# ").strip() if text else "texclaim"
-    args = [pandoc_bin(), str(src), "-f", "gfm", "-o", str(out), "--standalone",
-            "--metadata", f"pagetitle={title}"]  # fmt: skip
+    # Untrusted text is escaped by markdown.esc (pandoc's gfm reader keeps raw HTML even with
+    # -raw_html); bare URLs in quotes are not turned into links.
+    args = [pandoc_bin(), str(src), "-f", "gfm-autolink_bare_uris", "-o", str(out),
+            "--standalone", "--metadata", f"pagetitle={title}"]  # fmt: skip
     if fmt == "html":
         css = md_path.parent / ".texclaim" / "report.css"
         css.write_text(REPORT_CSS, encoding="utf-8")

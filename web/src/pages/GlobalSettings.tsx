@@ -312,11 +312,13 @@ export default function GlobalSettingsPage() {
   const [model, setModel] = React.useState<string>("");
   const [custom, setCustom] = React.useState(false);
   const [email, setEmail] = React.useState("");
+  const [reviewer, setReviewer] = React.useState("");
   const [result, setResult] = React.useState<TestResult | null>(null);
   React.useEffect(() => {
     if (!cfg) return;
     setModel(cfg.settings.TEXCLAIM_MODEL?.value ?? "");
     setEmail(cfg.settings.TEXCLAIM_CONTACT_EMAIL?.value ?? "");
+    setReviewer(cfg.settings.TEXCLAIM_REVIEWER?.value ?? "");
   }, [cfg]);
   const test = useMutation({ mutationFn: (m: string) => api.testConfig({ target: "model", model: m }), onSuccess: setResult });
 
@@ -445,6 +447,12 @@ export default function GlobalSettingsPage() {
           </Field>
           <Field label={t("settings.budget")} hint={t("config.budgetDefaultHint")}>
             <BudgetInput value={plain("TEXCLAIM_MAX_USD")} onSave={(v) => save.mutate({ TEXCLAIM_MAX_USD: v || null })} />
+          </Field>
+          <Field label={t("config.reviewer")} hint={t("config.reviewerHint")}>
+            <form className="flex gap-2 md:w-96" onSubmit={(e) => { e.preventDefault(); save.mutate({ TEXCLAIM_REVIEWER: reviewer.trim() || null }); }}>
+              <Input value={reviewer} onChange={(e) => setReviewer(e.target.value)} aria-label={t("config.reviewer")} data-testid="reviewer-name" />
+              <Button type="submit" size="sm" variant="outline" disabled={reviewer === plain("TEXCLAIM_REVIEWER") || save.isPending}><Save />{t("app.save")}</Button>
+            </form>
           </Field>
           <p className="pt-3 text-xs text-muted-foreground">{t("config.projectOverride")}</p>
         </CardContent>

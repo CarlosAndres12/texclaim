@@ -80,6 +80,8 @@ def build_self_doc(parsed: ParseResult) -> ExtractedDoc | None:
     order = {f.path: i for i, f in enumerate(parsed.files)}
     claims.sort(key=lambda c: (order.get(c.file_path, 1 << 30), c.char_start))
     for c in claims:
+        if c.origin == "uncited":  # inventory only (table rows): never part of `@self`
+            continue
         para = _clean(c.para_norm or c.text_norm)
         if not para or para in seen:
             continue

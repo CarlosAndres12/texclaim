@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ChevronLeft, ChevronRight, Copy, ExternalLink, FileSearch, MapPin, Search, SearchX, Sparkles } from "lucide-react";
-import { api, urls, type Project, type Quote, type Report, type ReviewStatus, type Unit, type Verdict } from "@/lib/api";
+import { api, shownVerdict, urls, type Project, type Quote, type Report, type ReviewStatus, type Unit, type Verdict } from "@/lib/api";
 import { cleanClaim, cleanQuote, cn, displayKey, VERDICT_COLOR, VERDICTS } from "@/lib/utils";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Alert, Skeleton } from "@/components/ui/misc";
 import { EmptyState, ErrorState, VerdictBadge, VerdictMark } from "@/components/common";
 import { PdfViewer } from "@/components/PdfViewer";
+import { VerdictPicker } from "@/components/VerdictPicker";
 import { isNotFound, useReport } from "./hooks";
 
 type Origin = "all" | "cited" | "internal" | "conclusions";
@@ -96,6 +97,13 @@ function ReviewBox({ u, project }: { u: Unit; project: Project }) {
   );
 }
 
+/** The claim-scope verdict, read from the report's claims (a unit only carries its own). */
+function ClaimVerdict({ pid, claimKey }: { pid: string; claimKey: string }) {
+  const { data: report } = useReport(pid);
+  const c = report?.claims?.find((x) => x.key === claimKey);
+  return <VerdictPicker pid={pid} claimKey={claimKey} current={c?.human} />;
+}
+
 function Detail({ u, project, fileKind, index, total, onPrev, onNext }: {
   u: Unit; project: Project; fileKind?: string; index: number; total: number; onPrev: () => void; onNext: () => void;
 }) {
@@ -105,6 +113,9 @@ function Detail({ u, project, fileKind, index, total, onPrev, onNext }: {
   const isSelf = u.bib_key === "@self";
   const hasPdf = fileKind === "pdf" && !isSelf;
   const q = u.quotes[quoteIdx];
+  const shown = shownVerdict(u);
+  const [scope, setScope] = React.useState<"source" | "claim">(isSelf ? "claim" : "source");
+  React.useEffect(() => setScope(isSelf ? "claim" : "source"), [u.unit_key, isSelf]);
   const showQuote = (i: number) => {
     setQuoteIdx(i);
     requestAnimationFrame(() => document.querySelector('[data-testid="pdf-viewer"]')?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
@@ -116,8 +127,9 @@ function Detail({ u, project, fileKind, index, total, onPrev, onNext }: {
       <Card className="min-h-0 min-w-0 overflow-hidden">
         <div className="flex items-center justify-between gap-2 border-b px-5 py-3">
           <div className="flex items-center gap-2">
-            <VerdictBadge verdict={u.verdict} withHelp className="text-[13px]" />
-            {u.needs_review && <Badge variant="outline" className="border-partial/50 text-partial">{t("findings.needsReview")}</Badge>}
+            <VerdictBadge verdict={shown} withHelp className="text-[13px]" />
+            {u.verdict_source === "human" && <span className="text-xs text-muted-foreground" data-testid="model-verdict">{t("verdicts.yoursModel", { verdict: t(`verdict.${u.verdict}`) })}</span>}
+            {u.needs_review && u.verdict_source !== "human" && <Badge variant="outline" className="border-partial/50 text-partial">{t("findings.needsReview")}</Badge>}
             {u.claim_origin === "internal" && <Badge variant="secondary">{u.role ? t(`findings.role.${u.role}`) : t("findings.internal")}</Badge>}
           </div>
           <div className="flex items-center gap-1 text-xs text-muted-foreground">
@@ -127,7 +139,7 @@ function Detail({ u, project, fileKind, index, total, onPrev, onNext }: {
           </div>
         </div>
         <CardContent className="max-h-[calc(100vh-280px)] space-y-6 overflow-auto px-6 pt-5 pb-6 scrollbar-thin">
-          <div className="margin-note space-y-2" style={{ ["--note" as string]: VERDICT_COLOR[u.verdict] }}>
+          <div className="margin-note space-y-2" style={{ ["--note" as string]: VERDICT_COLOR[shown] }}>
             <p className="font-serif text-[20px] leading-snug tracking-[-0.005em]">{cleanClaim(u.claim_text)}</p>
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
               <Link to={`/projects/${project.id}/document?line=${u.line}&file=${encodeURIComponent(u.file)}`} className="font-mono hover:underline">{u.file}:{u.line}</Link>
@@ -135,6 +147,25 @@ function Detail({ u, project, fileKind, index, total, onPrev, onNext }: {
               <span>{t("findings.key")}: <span className="font-mono">{displayKey(u.bib_key, t("findings.selfSource"))}</span></span>
             </p>
           </div>
+          {u.claim_key && (
+            <div className="space-y-2">
+              {!isSelf && (
+                <div className="flex gap-3 text-xs" role="group" aria-label={t("verdicts.scope")}>
+                  {(["source", "claim"] as const).map((s) => (
+                    <button key={s} onClick={() => setScope(s)} aria-pressed={scope === s} data-testid={`verdict-scope-${s}`}
+                      className={cn("cursor-pointer border-b py-0.5", scope === s ? "border-foreground text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>
+                      {s === "source" ? t("verdicts.onSource") : t("verdicts.onClaim")}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {scope === "source" && !isSelf ? (
+                <VerdictPicker pid={project.id} claimKey={u.claim_key} source={u.bib_key} sourceLabel={displayKey(u.bib_key, t("findings.selfSource"))} current={u.human_verdict} />
+              ) : (
+                <ClaimVerdict pid={project.id} claimKey={u.claim_key} />
+              )}
+            </div>
+          )}
           <ReviewBox u={u} project={project} />
           {u.what_is_wrong && (
             <div className="space-y-1" data-testid="what-is-wrong">
@@ -211,10 +242,10 @@ export default function FindingsTab({ project }: { project: Project }) {
     return report.units
       .filter((u) => !u.suppressed || (showDismissed && u.review?.status === "dismissed"))
       .filter((u) => !flaggedOnly || flaggedIds.has(u.id))
-      .filter((u) => !verdicts.size || verdicts.has(u.verdict))
+      .filter((u) => !verdicts.size || verdicts.has(shownVerdict(u)))
       .filter((u) => origin === "all" || (origin === "cited" ? u.claim_origin !== "internal" : origin === "internal" ? u.claim_origin === "internal" && !u.role : u.claim_origin === "internal" && !!u.role))
       .filter((u) => !q || `${u.claim_text} ${u.bib_key} ${u.file} ${u.section ?? ""}`.toLowerCase().includes(q))
-      .sort((a, b) => order(a.verdict) - order(b.verdict) || a.file.localeCompare(b.file) || a.line - b.line);
+      .sort((a, b) => order(shownVerdict(a)) - order(shownVerdict(b)) || a.file.localeCompare(b.file) || a.line - b.line);
   }, [report, query, verdicts, origin, flaggedOnly, flaggedIds, showDismissed]);
   const isNew = React.useMemo(() => new Set(report?.changes?.new ?? []), [report]);
 
@@ -241,7 +272,7 @@ export default function FindingsTab({ project }: { project: Project }) {
   if (isNotFound(error) || !report) return error && !isNotFound(error) ? <ErrorState error={error} onRetry={() => refetch()} /> : <EmptyState icon={<FileSearch />} title={t("project.notChecked")} body={t("project.startFirst")} />;
 
   const counts: Partial<Record<Verdict, number>> = {};
-  for (const u of report.units) counts[u.verdict] = (counts[u.verdict] ?? 0) + 1;
+  for (const u of report.units) counts[shownVerdict(u)] = (counts[shownVerdict(u)] ?? 0) + 1;
   const toggle = (v: Verdict) => setVerdicts((s) => { const n = new Set(s); if (n.has(v)) n.delete(v); else n.add(v); return n; });
 
   return (
@@ -282,10 +313,11 @@ export default function FindingsTab({ project }: { project: Project }) {
             <li key={u.unit_key}>
               <button onClick={() => select(u.id)} aria-current={i === idx}
                 className={cn("relative w-full px-4 py-3 text-left transition-colors cursor-pointer", i === idx ? "bg-accent" : "hover:bg-accent/50")}>
-                {i === idx && <span aria-hidden className="absolute inset-y-0 left-0 w-0.5" style={{ background: VERDICT_COLOR[u.verdict] }} />}
+                {i === idx && <span aria-hidden className="absolute inset-y-0 left-0 w-0.5" style={{ background: VERDICT_COLOR[shownVerdict(u)] }} />}
                 <div className="flex items-center gap-2">
-                  <VerdictMark verdict={u.verdict} className="size-4 text-[11px]" />
-                  <span className="text-xs font-semibold" style={{ color: VERDICT_COLOR[u.verdict] }}>{t(`verdict.${u.verdict}`)}</span>
+                  <VerdictMark verdict={shownVerdict(u)} className="size-4 text-[11px]" />
+                  <span className="text-xs font-semibold" style={{ color: VERDICT_COLOR[shownVerdict(u)] }}>{t(`verdict.${shownVerdict(u)}`)}</span>
+                  {u.verdict_source === "human" && <span className="rounded-sm bg-well px-1.5 text-[11px] text-ink-2" data-testid="yours-chip">{t("verdicts.yours")}</span>}
                   {u.claim_origin === "internal" && <Sparkles className="size-3 text-muted-foreground" aria-label={t("findings.internal")} />}
                   {isNew.has(u.id) && <span className="text-[11px] font-medium text-pencil" title={t("findings.review.isNew")}>●</span>}
                   {u.review && u.review.status !== "open" && <span className="rounded-sm bg-well px-1.5 text-[11px] text-ink-2" data-testid="review-chip">{t(`findings.review.${u.review.status}`)}</span>}
