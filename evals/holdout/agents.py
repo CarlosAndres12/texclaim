@@ -31,6 +31,27 @@ class AgentError(RuntimeError):
     pass
 
 
+class QuotaError(AgentError):
+    """agy refused at once with no output: the Gemini quota is used up (`agy usage`)."""
+
+
+class OutputLimitError(AgentError):
+    """The reply hit the model's output-token limit (thinking included)."""
+
+
+OUTPUT_LIMIT = 65536
+
+
+def quota_left() -> int | None:
+    """Percent left of the Gemini five-hour limit, from `agy usage`."""
+    try:
+        out = subprocess.run(["agy", "usage"], capture_output=True, text=True, timeout=60).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    m = re.search(r"Gemini Models\s+Five Hour Limit Remaining\s+(\d+)%", out)
+    return int(m.group(1)) if m else None
+
+
 def fill(template: str, **values: str) -> str:
     """Replace `{name}` placeholders (and only those named), leaving other braces alone."""
     out = template
@@ -83,8 +104,14 @@ def call(
         _log(log, role, doc, model, secs, f"exit {p.returncode}", {})
         raise AgentError(f"agy gave no JSON ({role} {doc}): {p.stderr[-300:]}") from e
     status = d.get("status") or "?"
-    _log(log, role, doc, model, secs, status, d.get("usage") or {})
+    usage = d.get("usage") or {}
+    _log(log, role, doc, model, secs, status, usage)
     if status != "SUCCESS":
+        out_tokens = usage.get("output_tokens") or 0
+        if out_tokens >= OUTPUT_LIMIT:
+            raise OutputLimitError(f"agy hit the output limit ({role} {doc})")
+        if not out_tokens and secs < 60:
+            raise QuotaError(f"agy refused at once, quota used up? ({role} {doc})")
         raise AgentError(f"agy status {status} ({role} {doc})")
     return {"text": d.get("response") or "", "conversation_id": d.get("conversation_id"),
             "seconds": round(secs, 1), "usage": d.get("usage") or {}}  # fmt: skip
@@ -136,6 +163,8 @@ def with_retries(fn, tries: int = 3):
     for i in range(tries):
         try:
             return fn()
+        except (QuotaError, OutputLimitError):
+            raise
         except (AgentError, ValueError) as e:
             last = e
             time.sleep(5 * (i + 1))

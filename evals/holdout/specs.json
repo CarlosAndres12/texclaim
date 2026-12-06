@@ -1,10 +1,17 @@
 {
-  "version": 1,
+  "version": 2,
   "roles": {
     "writer": "gemini-4-carbon-high",
-    "labeler_1": "gemini-4-neon-high",
+    "labeler_1": "gemini-4-neon-medium",
     "labeler_2": "gemini-4-hydrogen-medium",
-    "adjudicator": "gemini-4-hydrogen-high"
+    "adjudicator": "gemini-4-hydrogen-high",
+    "fallback": {
+      "writer": "gemini-4-carbon-medium",
+      "labeler_1": "gemini-4-neon-low",
+      "labeler_2": "gemini-4-hydrogen-low",
+      "adjudicator": "gemini-4-hydrogen-medium"
+    },
+    "changes": "v2 (2026-12-06, after calibration round 1 and before any held-out label was used): labeler_1 gemini-4-neon-high -> gemini-4-neon-medium, because neon-high spent its 65,536 output tokens on thinking for 6 of 7 full-size documents; a fallback model per role is used once when a reply hits the output limit. Calibration round 2 checks the new labeler_1."
   },
   "format_notes": {
     "latex_en": "Files: main.tex, a complete LaTeX article (\\documentclass{article}; an abstract environment; tables with tabular and booktabs; citations with \\cite{key}; the last section titled Conclusions), and refs.bib with the cited works. The cited works are fictitious and every entry says so in a note field.",

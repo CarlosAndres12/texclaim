@@ -195,23 +195,39 @@ def write_one(spec: dict, roles: dict, notes: dict) -> str:
     else:
         for name in files:
             shutil.copy2(src / name, dst / name)
-    intent = None
-    try:
-        r2 = agents.with_retries(lambda: agents.call(
-            prompt_of("prompts/writer_intent.md"), model, log=log, role="writer-intent",
-            doc=doc, conversation=res["conversation_id"], timeout=1800))  # fmt: skip
-        intent = agents.parse_json(r2["text"])
-    except (agents.AgentError, ValueError) as e:
-        print(f"{doc}: intended links not obtained ({e})")
-    if intent is not None:
-        p = base / "intent" / f"{doc}.json"
-        p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(json.dumps(intent, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     save_meta(base, doc, id=doc, stratum=spec["stratum"], spec=spec, writer_model=model,
               written=datetime.now(UTC).isoformat(timespec="seconds"),
               writer_seconds=res["seconds"], files=sorted(os.listdir(dst)),
-              intent=intent is not None)  # fmt: skip
+              writer_conversation=res["conversation_id"], intent=False)  # fmt: skip
+    print(f"{doc}: written ({len(files)} files, {res['seconds']:.0f} s)", flush=True)
+    intent_one(base, doc)
     return f"{doc}: written ({len(files)} files, {res['seconds']:.0f} s)"
+
+
+def intent_one(base: Path, doc: str) -> str:
+    """The writer's intended links: a second turn of the writer's own conversation."""
+    m = load_meta(base, doc)
+    if m.get("intent") or not m.get("writer_conversation"):
+        return f"{doc}: intent {'present' if m.get('intent') else 'impossible (no conversation)'}"
+    try:
+        r2 = agents.with_retries(lambda: agents.call(
+            prompt_of("prompts/writer_intent.md"), m["writer_model"], log=calls_log(base),
+            role="writer-intent", doc=doc, conversation=m["writer_conversation"],
+            timeout=1800))  # fmt: skip
+        intent = agents.parse_json(r2["text"])
+    except (agents.AgentError, ValueError) as e:
+        return f"{doc}: intended links not obtained ({e})"
+    p = base / "intent" / f"{doc}.json"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(intent, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    save_meta(base, doc, intent=True)
+    return f"{doc}: intent saved"
+
+
+def cmd_intent(a) -> None:
+    for doc, s, base in all_docs():
+        if s != "real" and (not a.ids or doc in a.ids):
+            print(intent_one(base, doc), flush=True)
 
 
 def cmd_write(a) -> None:
@@ -231,6 +247,35 @@ def _safe(fn, *args):
 
 
 # ---- labelers and adjudicator ----------------------------------------------------------------
+def run_role(prompt: str, role: str, roles: dict, log: Path, doc: str, check) -> dict:
+    """One role's call (with retries); if the reply hits the output limit, once more with the
+    role's fallback model from specs.json. `check` parses and validates the reply text."""
+    models = [roles[role]] + ([roles["fallback"][role]] if roles.get("fallback", {}).get(role)
+                              else [])  # fmt: skip
+    last = None
+    for model in models:
+
+        def attempt(model=model):
+            res = agents.call(prompt, model, log=log, role=role, doc=doc)
+            d = check(res["text"])
+            d["_model"] = model
+            d["_seconds"] = res["seconds"]
+            return d
+
+        try:
+            return agents.with_retries(attempt)
+        except agents.OutputLimitError as e:
+            last = e
+    raise last or agents.AgentError("no model")
+
+
+def _links_json(text: str) -> dict:
+    d = agents.parse_json(text)
+    if not isinstance(d.get("links"), list):
+        raise ValueError("no links list")
+    return d
+
+
 def label_doc(text: str, fmt: str, doc: str, roles: dict, log: Path, out: Path) -> str:
     """Two labelers in parallel, then the adjudicator; results in out/{l1,l2,adj}.json."""
     out.mkdir(parents=True, exist_ok=True)
@@ -242,16 +287,7 @@ def label_doc(text: str, fmt: str, doc: str, roles: dict, log: Path, out: Path) 
         if p.exists():
             return json.loads(p.read_text(encoding="utf-8"))
 
-        def attempt():
-            res = agents.call(prompt, roles[f"labeler_{role[-1]}"], log=log, role=role, doc=doc)
-            d = agents.parse_json(res["text"])
-            if not isinstance(d.get("links"), list):
-                raise ValueError("no links list")
-            d["_model"] = roles[f"labeler_{role[-1]}"]
-            d["_seconds"] = res["seconds"]
-            return d
-
-        d = agents.with_retries(attempt)
+        d = run_role(prompt, f"labeler_{role[-1]}", roles, log, doc, _links_json)
         p.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         return d
 
@@ -269,17 +305,8 @@ def label_doc(text: str, fmt: str, doc: str, roles: dict, log: Path, out: Path) 
         aprompt = prompt_of("prompts/adjudicator.md", guideline=guideline, format=fmt,
                             document=text, labeling_a=strip(la), labeling_b=strip(lb))  # fmt: skip
 
-        def attempt():
-            res = agents.call(aprompt, roles["adjudicator"], log=log, role="adjudicator", doc=doc)
-            d = agents.parse_json(res["text"])
-            if not isinstance(d.get("links"), list):
-                raise ValueError("no links list")
-            d["_model"] = roles["adjudicator"]
-            d["_seconds"] = res["seconds"]
-            d["_a_is"] = "l2" if swap else "l1"
-            return d
-
-        d = agents.with_retries(attempt)
+        d = run_role(aprompt, "adjudicator", roles, log, doc, _links_json)
+        d["_a_is"] = "l2" if swap else "l1"
         p.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return f"{doc}: labelled"
 
@@ -816,6 +843,8 @@ def main(argv: list[str] | None = None) -> int:
         if name == "check":
             s.add_argument("--model", default=CHECK_MODEL)
             s.add_argument("--any-model", action="store_true")
+    s = sub.add_parser("intent")
+    s.add_argument("ids", nargs="*")
     sub.add_parser("real")
     sub.add_parser("gold")
     sub.add_parser("manifest")
@@ -827,6 +856,7 @@ def main(argv: list[str] | None = None) -> int:
         real.fetch_all(SEALED)
         return 0
     {"freeze": cmd_freeze, "calibrate": cmd_calibrate, "write": cmd_write, "label": cmd_label,
+     "intent": cmd_intent,
      "check": cmd_check, "gold": cmd_gold, "manifest": cmd_manifest}[a.cmd](a)  # fmt: skip
     return 0
 
