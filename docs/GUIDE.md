@@ -68,7 +68,7 @@ your manuscript.
 | Explanation language | Language of explanations and reports (auto follows the manuscript) |
 | Maximum cost | The run stops before exceeding it |
 | Offline | Use only PDFs you provided and the cache |
-| **Advanced** | Evidence (full text or passages), token limits, parallel checks, which sources to try and in what order, OpenAlex/arXiv limits, PDF folders, extra citation macros, how uncited statements are screened |
+| **Advanced** | Evidence (full text or passages), token limits, parallel checks, which sources to try and in what order, OpenAlex/arXiv limits, PDF folders, extra citation macros, how uncited statements are screened, how dependency links are found |
 
 Changes save automatically.
 
@@ -97,6 +97,7 @@ Press **Check now**. The *Run* tab shows each step and each verdict as it arrive
   to the new wording only for punctuation, capitals or typos; if a number, a negation, a
   quantifier (always, usually), a modal (may, must) or a comparison changed, texclaim suggests
   deleting it, because you probably fixed the sentence.
+  Below each claim, **Relies on / Used by** lists the dependency links described below.
 - **Document**: your manuscript coloured by verdict.
 - **Sources**: each cited work's status. View or download its PDF, or upload one that is missing.
   **Bibliography checks** at the top compares every `.bib` entry with OpenAlex, without a model:
@@ -107,6 +108,29 @@ Press **Check now**. The *Run* tab shows each step and each verdict as it arrive
   the table. **Suggested corrections** shows, for each entry that disagrees, your value and the
   suggested one; *Download corrections.bib* saves them all. Your `.bib` file is never changed.
 - **Graph**: a knowledge graph of sections, claims, cited works and the entities they mention.
+  The *Dependencies* switch draws the links between claims (solid when active, faint when
+  suggested).
+
+### Dependency links
+
+A conclusion usually rests on a result, and an abstract sentence often repeats a sentence from the
+body. texclaim records these links in three kinds: **repeats** (the same statement), **restates**
+(the same fact in other words or numbers) and **derives from** (follows from it; premises with the
+same *group* are alternatives, any one is enough). Links are found at every check without extra
+model calls:
+
+- sentences repeated word for word (active);
+- the quotes the internal checks used from your own text (active when the model is one measured as
+  accurate, 85 % or more, such as `cli:claude`, Claude Haiku or Codex; suggested otherwise);
+- words such as "therefore", "por lo tanto", "Table 2", a `\ref`, or the same number with its
+  unit (always suggested).
+
+In **Advanced**, *Dependency links* can also ask the model (one call per eight statements, cached)
+or turn detection off. Suggested links (dashed) do nothing until you confirm them. In the panel
+you can confirm, reject, change the kind, or add a link by picking the claim it relies on. A
+rejected link is never suggested again. Your links are kept in `.texclaim/verdicts.json` and follow
+a rewritten sentence the same way verdicts do. For now links are only shown: they do not change
+any verdict.
 
 Later runs check only what changed. **Re-check everything** asks before replacing results.
 
@@ -135,6 +159,9 @@ texclaim claims PAPER [--mine] [--flagged] [--json]           # keys K-..., verd
 texclaim verdict K-3fa9c2e1b0|L88|main.tex:88 true|partly|false|not-supported|cant-tell|not-applicable|clear PAPER \
     [--source BIBKEY] [--note "why"] [--evidence report.pdf#4]
 texclaim reanchor K-old confirm|attach|delete PAPER [--to K-new]
+texclaim links list PAPER [--claim L88] [--status active|suggested|rejected] [--json]
+texclaim links add|confirm|reject|clear DEPENDENT PREMISE PAPER [--kind derives|restates|repeats] [--group A]
+texclaim links detect PAPER [--llm]
 texclaim sources export PAPER
 texclaim doctor
 ```

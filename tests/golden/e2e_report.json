@@ -20,7 +20,12 @@
       "verified_this_run": 13,
       "reused": 4,
       "inventory": 13,
-      "human_verdicts": 0
+      "human_verdicts": 0,
+      "links": {
+        "active": 0,
+        "suggested": 0,
+        "rejected": 0
+      }
     },
     "source_coverage": {
       "full_text": 3,
@@ -1068,7 +1073,10 @@
       "human": null,
       "source_verdicts": {},
       "effective_verdict": "SUPPORTED",
-      "verdict_source": "model"
+      "verdict_source": "model",
+      "premises": [],
+      "dependents": [],
+      "link_notes": []
     },
     {
       "key": "K-83f3e4c112",
@@ -1097,7 +1105,10 @@
       "human": null,
       "source_verdicts": {},
       "effective_verdict": "SUPPORTED",
-      "verdict_source": "model"
+      "verdict_source": "model",
+      "premises": [],
+      "dependents": [],
+      "link_notes": []
     },
     {
       "key": "K-1f722bc596",
@@ -1124,7 +1135,10 @@
       "human": null,
       "source_verdicts": {},
       "effective_verdict": "SUPPORTED",
-      "verdict_source": "model"
+      "verdict_source": "model",
+      "premises": [],
+      "dependents": [],
+      "link_notes": []
     },
     {
       "key": "K-698331a01f",
@@ -1151,7 +1165,10 @@
       "human": null,
       "source_verdicts": {},
       "effective_verdict": "SUPPORTED",
-      "verdict_source": "model"
+      "verdict_source": "model",
+      "premises": [],
+      "dependents": [],
+      "link_notes": []
     },
     {
       "key": "K-7f70fe343a",
@@ -1176,7 +1193,10 @@
       "human": null,
       "source_verdicts": {},
       "effective_verdict": "CONTRADICTED",
-      "verdict_source": "model"
+      "verdict_source": "model",
+      "premises": [],
+      "dependents": [],
+      "link_notes": []
     },
     {
       "key": "K-d522c7d584",
@@ -1201,7 +1221,10 @@
       "human": null,
       "source_verdicts": {},
       "effective_verdict": "UNCHECKABLE",
-      "verdict_source": "model"
+      "verdict_source": "model",
+      "premises": [],
+      "dependents": [],
+      "link_notes": []
     },
     {
       "key": "K-07e8d4fc98",
@@ -1228,7 +1251,10 @@
       "human": null,
       "source_verdicts": {},
       "effective_verdict": "SUPPORTED",
-      "verdict_source": "model"
+      "verdict_source": "model",
+      "premises": [],
+      "dependents": [],
+      "link_notes": []
     },
     {
       "key": "K-93c0768d09",
@@ -1253,7 +1279,10 @@
       "human": null,
       "source_verdicts": {},
       "effective_verdict": "UNCHECKABLE",
-      "verdict_source": "model"
+      "verdict_source": "model",
+      "premises": [],
+      "dependents": [],
+      "link_notes": []
     },
     {
       "key": "K-a908c7df81",
@@ -1274,7 +1303,10 @@
       "human": null,
       "source_verdicts": {},
       "effective_verdict": null,
-      "verdict_source": null
+      "verdict_source": null,
+      "premises": [],
+      "dependents": [],
+      "link_notes": []
     },
     {
       "key": "K-ea6b08efa4",
@@ -1299,7 +1331,10 @@
       "human": null,
       "source_verdicts": {},
       "effective_verdict": "UNCHECKABLE",
-      "verdict_source": "model"
+      "verdict_source": "model",
+      "premises": [],
+      "dependents": [],
+      "link_notes": []
     },
     {
       "key": "K-4afc6a9c2c",
@@ -1324,7 +1359,10 @@
       "human": null,
       "source_verdicts": {},
       "effective_verdict": "SUPPORTED",
-      "verdict_source": "model"
+      "verdict_source": "model",
+      "premises": [],
+      "dependents": [],
+      "link_notes": []
     },
     {
       "key": "K-4e8681252e",
@@ -1349,7 +1387,10 @@
       "human": null,
       "source_verdicts": {},
       "effective_verdict": "SUPPORTED",
-      "verdict_source": "model"
+      "verdict_source": "model",
+      "premises": [],
+      "dependents": [],
+      "link_notes": []
     },
     {
       "key": "K-3b466a8758",
@@ -1374,10 +1415,15 @@
       "human": null,
       "source_verdicts": {},
       "effective_verdict": "SUPPORTED",
-      "verdict_source": "model"
+      "verdict_source": "model",
+      "premises": [],
+      "dependents": [],
+      "link_notes": []
     }
   ],
   "reanchor": [],
+  "links": [],
+  "link_orphans": [],
   "integrity": [
     {
       "id": "I-ed533262",

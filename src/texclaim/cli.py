@@ -24,8 +24,13 @@ sources_app = typer.Typer(help="Cited works' files.", no_args_is_help=True)
 config_app = typer.Typer(
     help="Keys, default model and other global settings (the .env file).", no_args_is_help=True
 )
+links_app = typer.Typer(
+    help="Dependency links between claims: list, add, confirm, reject, detect.",
+    no_args_is_help=True,
+)
 app.add_typer(config_app, name="config")
 app.add_typer(sources_app, name="sources")
+app.add_typer(links_app, name="links")
 
 FolderArg = Annotated[Path, typer.Argument(help="Paper folder (default: current directory).")]
 
@@ -670,6 +675,154 @@ def reanchor(
     except (ConfigError, store.VerdictError) as e:
         raise _fail(str(e)) from e
     typer.echo(f"{target}: {action}" + (f" -> {r['new_target']}" if r["new_target"] else ""))
+
+
+# ---- dependency links ----------------------------------------------------------------------
+_KIND = {"repeats": "=", "restates": "~", "derives": "<", "basis": "?"}
+
+
+def _link_line(x: dict) -> str:
+    d, p = x["dependent_at"], x["premise_at"]
+    st = {"active": "active", "suggested": "suggested", "rejected": "REJECTED"}[x["status"]]
+    who = "you" if x["origin"] == "human" else x["method"]
+    group = f" group {x['group']}" if x.get("group") else ""
+    return (
+        f"{d.get('file')}:{d.get('line')} <- {p.get('file')}:{p.get('line')}  {x['kind']}"
+        f"{group}  {st} ({who})\n    {d.get('text', '')[:80]}\n  <- {p.get('text', '')[:80]}"
+    )
+
+
+def _link_edit(action: str, dependent: str, premise: str, folder: Path, **kw) -> None:
+    from texclaim.config import ConfigError
+    from texclaim.deps import service as ls
+    from texclaim.verdicts import service as vs
+    from texclaim.verdicts import store
+
+    try:
+        r = ls.edit(folder.resolve(), action, dependent, premise, **kw)
+    except vs.SelectorError as e:
+        raise _selector_error(e) from e
+    except (ConfigError, ls.LinkError, store.VerdictError) as e:
+        raise _fail(str(e)) from e
+    if r["warning"]:
+        typer.echo(f"warning: {r['warning']}", err=True)
+    typer.echo(f"{r['target']}: {action}" + (f" ({r['link']['kind']})" if r["link"] and
+                                              action != "reject" else ""))  # fmt: skip
+
+
+@links_app.command("list")
+def links_list(
+    folder: FolderArg = Path("."),
+    claim: Annotated[
+        str | None, typer.Option("--claim", help="Only links of this claim (K-..., L88).")
+    ] = None,
+    status: Annotated[
+        str | None, typer.Option("--status", help="active, suggested or rejected.")
+    ] = None,
+    as_json: Annotated[bool, typer.Option("--json")] = False,
+) -> None:
+    """Links from the last report: `dependent <- premise`, their kind and who made them."""
+    import json
+
+    from texclaim.config import ConfigError
+    from texclaim.deps import service as ls
+    from texclaim.verdicts import service as vs
+
+    folder = folder.resolve()
+    try:
+        items = ls.list_links(folder)
+        if claim:
+            key = vs.one(vs.load_rows(folder), claim).key
+            items = [x for x in items if key in (x["dependent"], x["premise"])]
+    except vs.SelectorError as e:
+        raise _selector_error(e) from e
+    except ConfigError as e:
+        raise _fail(str(e)) from e
+    if status:
+        items = [x for x in items if x["status"] == status]
+    if as_json:
+        typer.echo(json.dumps(items, indent=2, ensure_ascii=False))
+        return
+    for x in items:
+        typer.echo(_link_line(x))
+    if not items:
+        typer.echo("no links")
+
+
+@links_app.command("add")
+def links_add(
+    dependent: Annotated[str, typer.Argument(help="The claim that rests on the other.")],
+    premise: Annotated[str, typer.Argument(help="The claim it rests on.")],
+    folder: FolderArg = Path("."),
+    kind: Annotated[str, typer.Option("--kind", help="repeats, restates or derives.")] = "derives",
+    group: Annotated[
+        str | None,
+        typer.Option(
+            "--group",
+            help="derives only: premises with the same group are alternatives (any one is enough).",
+        ),  # fmt: skip
+    ] = None,
+    note: Annotated[str, typer.Option("--note")] = "",
+) -> None:
+    """Add a link by hand (kept in .texclaim/verdicts.json). Only when the user decides it."""
+    _link_edit("add", dependent, premise, folder, kind=kind, group=group, note=note)
+
+
+@links_app.command("confirm")
+def links_confirm(
+    dependent: Annotated[str, typer.Argument()],
+    premise: Annotated[str, typer.Argument()],
+    folder: FolderArg = Path("."),
+    kind: Annotated[str | None, typer.Option("--kind", help="Change its kind.")] = None,
+    group: Annotated[str | None, typer.Option("--group", help="Change its group.")] = None,
+    note: Annotated[str, typer.Option("--note")] = "",
+) -> None:
+    """Confirm a suggested link (optionally with another kind or group): it becomes active."""
+    _link_edit("confirm", dependent, premise, folder, kind=kind, group=group, note=note)
+
+
+@links_app.command("reject")
+def links_reject(
+    dependent: Annotated[str, typer.Argument()],
+    premise: Annotated[str, typer.Argument()],
+    folder: FolderArg = Path("."),
+    note: Annotated[str, typer.Option("--note")] = "",
+) -> None:
+    """Reject a link: that pair is never linked automatically again."""
+    _link_edit("reject", dependent, premise, folder, note=note)
+
+
+@links_app.command("clear")
+def links_clear(
+    dependent: Annotated[str, typer.Argument()],
+    premise: Annotated[str, typer.Argument()],
+    folder: FolderArg = Path("."),
+) -> None:
+    """Forget your edit of a link (added, confirmed or rejected): back to what was detected."""
+    _link_edit("clear", dependent, premise, folder)
+
+
+@links_app.command("detect")
+def links_detect(
+    folder: FolderArg = Path("."),
+    llm: Annotated[
+        bool,
+        typer.Option(
+            "--llm", help="Also ask the model for links (calls the model; answers are cached)."
+        ),  # fmt: skip
+    ] = False,
+) -> None:
+    """Recompute the automatic links from the last check (free unless --llm) and rewrite the
+    reports. Your added, confirmed and rejected links are kept."""
+    from texclaim.config import ConfigError
+    from texclaim.deps import service as ls
+
+    try:
+        st = ls.detect(folder.resolve(), llm=llm)
+    except ConfigError as e:
+        raise _fail(str(e)) from e
+    calls = f", {st['model_calls']} model call(s)" if st["model_calls"] else ""
+    typer.echo(f"{st['links']} links: {st['active']} active, {st['suggested']} suggested{calls}")
 
 
 # ---- clean --------------------------------------------------------------------------------

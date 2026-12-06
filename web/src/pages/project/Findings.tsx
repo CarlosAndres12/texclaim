@@ -16,6 +16,7 @@ import { Alert, Skeleton } from "@/components/ui/misc";
 import { EmptyState, ErrorState, VerdictBadge, VerdictMark } from "@/components/common";
 import { PdfViewer } from "@/components/PdfViewer";
 import { VerdictPicker } from "@/components/VerdictPicker";
+import { DependencyPanel } from "@/components/DependencyPanel";
 import { isNotFound, useReport } from "./hooks";
 
 type Origin = "all" | "cited" | "internal" | "conclusions";
@@ -167,6 +168,7 @@ function Detail({ u, project, fileKind, index, total, onPrev, onNext }: {
             </div>
           )}
           <ReviewBox u={u} project={project} />
+          {u.claim_key && <DependencyPanel pid={project.id} claimKey={u.claim_key} />}
           {u.what_is_wrong && (
             <div className="space-y-1" data-testid="what-is-wrong">
               <h4 className="text-[11px] font-semibold tracking-[0.06em] uppercase" style={{ color: VERDICT_COLOR[u.verdict] }}>{t("findings.whatIsWrong")}</h4>

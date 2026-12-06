@@ -156,6 +156,8 @@ def create_app(
                 "pdf_dirs": defaults.pdf_dirs,
                 "internal_max_claims": defaults.internal.max_claims,
                 "screening": defaults.internal.screening,
+                "links_detect": defaults.dependencies.detect,
+                "evidence_links": defaults.dependencies.evidence_links,
             },
         }
 
@@ -509,6 +511,58 @@ def create_app(
             )  # fmt: skip
         except (service.SelectorError, vstore.VerdictError) as e:
             raise _verdict_error(e) from e
+        except ConfigError as e:
+            raise HTTPException(404, str(e)) from e
+
+    # ---- dependency links ----------------------------------------------------------------------
+    @app.get("/api/projects/{pid}/links")
+    def get_links(pid: str) -> dict:
+        """Links between claims (`dependent` rests on `premise`): automatic ones (active or
+        suggested) with your edits applied, rejected pairs, and edits whose claims were rewritten
+        (`orphans`)."""
+        r = report(project(pid))
+        if r is None:
+            raise HTTPException(404, "no report yet; run a check first")
+        return {"links": r.get("links") or [], "orphans": r.get("link_orphans") or []}
+
+    @app.put("/api/projects/{pid}/links")
+    def put_link(pid: str, body: Annotated[dict, Body()]) -> dict:
+        """{"action": "add" | "confirm" | "reject" | "clear", "dependent": "K-..." | "L88",
+        "premise": "K-...", "kind": "repeats" | "restates" | "derives" | null, "group": null,
+        "note": ""}. Record a link only when the user decides it. The reports are rewritten at
+        once, without model calls; the response has `previous` for Undo and `warning` when the
+        link closes a cycle."""
+        from texclaim.config import ConfigError
+        from texclaim.deps import service as ls
+        from texclaim.verdicts import service
+        from texclaim.verdicts import store as vstore
+
+        p = project(pid)
+        try:
+            return ls.edit(
+                p.path, str(body.get("action") or ""), str(body.get("dependent") or ""),
+                str(body.get("premise") or ""), kind=body.get("kind") or None,
+                group=body.get("group") or None, note=str(body.get("note") or "")[:2000],
+            )  # fmt: skip
+        except (service.SelectorError, vstore.VerdictError, ls.LinkError) as e:
+            raise _verdict_error(e) from e
+        except ConfigError as e:
+            raise HTTPException(404, str(e)) from e
+
+    @app.post("/api/projects/{pid}/links/detect")
+    def detect_links(pid: str, body: Annotated[dict | None, Body()] = None) -> dict:
+        """Recompute the automatic links from the last check (free). {"llm": true} also asks
+        the project's model (calls it; answers are cached)."""
+        from texclaim.config import ConfigError, load_settings
+        from texclaim.deps import service as ls
+
+        p = project(pid)
+        job = jobs.current(p.id)
+        if job and job.state == "running":
+            raise HTTPException(409, "a check is running")
+        try:
+            settings = load_settings(p.path, cli=p.settings.overrides())
+            return ls.detect(p.path, settings, llm=bool((body or {}).get("llm")))
         except ConfigError as e:
             raise HTTPException(404, str(e)) from e
 

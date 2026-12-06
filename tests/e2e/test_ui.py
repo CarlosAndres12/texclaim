@@ -511,3 +511,69 @@ def test_set_a_verdict_see_it_in_claims_and_report_then_undo(server, page: Page)
     expect(rows).to_have_count(0)
     rep = httpx.get(f"{server}/api/projects/{pid}/report.json").json()
     assert not [c for c in rep["claims"] if c["human"]]
+
+
+def test_dependency_links_confirm_reject_add_and_reload(server, page: Page):
+    import httpx
+
+    pid = _create_latex_project(server)
+    httpx.put(
+        f"{server}/api/projects/{pid}/settings", json={"model": "demo", "offline": True}
+    ).raise_for_status()
+    httpx.post(f"{server}/api/projects/{pid}/runs", json={}).raise_for_status()
+    for _ in range(300):
+        if httpx.get(f"{server}/api/projects/{pid}/runs/current").json().get("state") != "running":
+            break
+        time.sleep(0.2)
+    page.goto(f"{server}/projects/{pid}/claims?lang=en")
+    page.get_by_test_id("claims-search").fill("compact model reaches 91.2")
+    row = page.get_by_test_id("claim-row").first
+    row.locator("button").first.click()
+    panel = page.get_by_test_id("claim-detail").get_by_test_id("dependency-panel")
+    relies = panel.get_by_test_id("relies-on").get_by_test_id("link-row")
+    # the demo model is not trusted: links from its checks and from cues are only suggested
+    expect(relies.first).to_have_attribute("data-status", "suggested")
+    ours = relies.filter(has_text="Ours | 91.2")
+    base = relies.filter(has_text="Baseline | 88.0")
+    expect(ours).to_have_count(1)
+    expect(base).to_have_count(1)
+    ours.get_by_test_id("link-confirm").click()
+    expect(ours).to_have_attribute("data-status", "active")
+    expect(ours).to_have_attribute("data-origin", "human")
+    base.get_by_test_id("link-reject").click()
+    expect(base).to_have_count(0)
+    expect(panel.get_by_test_id("links-rejected-toggle")).to_contain_text("1 rejected link")
+
+    # add a premise by hand: pick another claim
+    panel.get_by_test_id("link-add-open").click()
+    panel.get_by_test_id("link-add-search").fill("2.1 hours")
+    panel.get_by_test_id("link-add-option").first.click()
+    panel.get_by_test_id("link-add-submit").click()
+    added = relies.filter(has_text="2.1 hours")
+    expect(added).to_have_attribute("data-status", "active")
+    expect(added).to_have_attribute("data-kind", "derives")
+
+    # the report files agree with the panel
+    rep = httpx.get(f"{server}/api/projects/{pid}/report.json").json()
+    states = {
+        (x["premise_at"]["text"][:4], x["status"])
+        for x in rep["links"]
+        if "91.2%" in x["dependent_at"]["text"]
+    }
+    assert ("Ours", "active") in states and ("Base", "rejected") in states
+    assert "## Dependencies" in httpx.get(f"{server}/api/projects/{pid}/report.md").text
+
+    # after a new detection and a reload, the reject and the additions persist
+    httpx.post(f"{server}/api/projects/{pid}/links/detect", json={}).raise_for_status()
+    page.reload()
+    panel = page.get_by_test_id("claim-detail").get_by_test_id("dependency-panel")
+    relies = panel.get_by_test_id("relies-on").get_by_test_id("link-row")
+    expect(relies.filter(has_text="Ours | 91.2")).to_have_attribute("data-status", "active")
+    expect(relies.filter(has_text="Baseline | 88.0")).to_have_count(0)
+    expect(relies.filter(has_text="2.1 hours")).to_have_attribute("data-status", "active")
+    panel.get_by_test_id("links-rejected-toggle").click()
+    expect(panel.get_by_test_id("rejected-links").get_by_test_id("link-row")).to_have_count(1)
+
+    # the Graph page has a dependency layer
+    page.goto(f"{server}/projects/{pid}/graph?lang=en")
+    expect(page.get_by_test_id("graph-deps")).to_be_visible()

@@ -67,6 +67,19 @@ class InternalSettings(BaseModel):
     max_claims: int = 150
 
 
+class DependencySettings(BaseModel):
+    """Links between claims of the document (PLAN_V4 §4)."""
+
+    # free: duplicates, evidence and cue links (no model calls); llm: also ask the model for
+    # links (batched, cached); off: no automatic links (yours still apply)
+    detect: Literal["free", "llm", "off"] = "free"
+    # evidence links from internal checks: auto = active for models whose measured accuracy is
+    # at least 0.85 (texclaim.deps.detect.MEASURED_ACCURACY), suggested for the others
+    evidence_links: Literal["auto", "active", "suggested"] = "auto"
+    # more models to treat as measured (their evidence links are active under auto)
+    trusted_models: list[str] = Field(default_factory=list)
+
+
 class Settings(BaseModel):
     main: str | None = None
     model: str | None = None
@@ -82,6 +95,7 @@ class Settings(BaseModel):
     sources: SourceSettings = Field(default_factory=SourceSettings)
     budget: BudgetSettings = Field(default_factory=BudgetSettings)
     internal: InternalSettings = Field(default_factory=InternalSettings)
+    dependencies: DependencySettings = Field(default_factory=DependencySettings)
 
     def public_dict(self) -> dict[str, Any]:
         """Effective settings, safe to store (contains no secrets by construction)."""

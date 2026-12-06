@@ -215,7 +215,8 @@ def test_mcp_tools(client, tmp_path):
     init = handle(tools, {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
     assert init["result"]["serverInfo"]["name"] == "texclaim"
     names = [t["name"] for t in handle(tools, {"id": 2, "method": "tools/list"})["result"]["tools"]]
-    assert names == ["graph_search", "graph_neighbors", "claim_detail", "findings"]
+    assert names == ["graph_search", "graph_neighbors", "claim_detail", "claim_dependencies",
+                     "findings"]  # fmt: skip
     res = handle(
         tools,
         {
@@ -500,3 +501,41 @@ def test_report_from_an_older_texclaim_is_rebuilt(client):
     rep = client.get(f"/api/projects/{pid}/report").json()
     assert rep["schema_version"] == 2 and rep["claims"]
     assert all("effective_verdict" in u for u in rep["units"])
+
+
+def test_links_api(client):
+    r = client.post("/api/projects", files={"files": ("p.zip", _zip(), "application/zip")})
+    pid = r.json()["id"]
+    client.put(f"/api/projects/{pid}/settings", json={"model": "demo", "offline": True})
+    assert client.get(f"/api/projects/{pid}/links").status_code == 404
+    bad = client.put(f"/api/projects/{pid}/settings", json={"links_detect": "maybe"})
+    assert bad.status_code == 400
+    ok = client.put(f"/api/projects/{pid}/settings", json={"evidence_links": "suggested"})
+    assert ok.status_code == 200 and ok.json()["evidence_links"] == "suggested"
+    client.post(f"/api/projects/{pid}/runs", json={})
+    _wait(client, pid)
+    got = client.get(f"/api/projects/{pid}/links").json()
+    assert got["orphans"] == []
+    assert all(x["status"] != "active" or x["method"] == "duplicate" for x in got["links"])
+    claims = client.get(f"/api/projects/{pid}/claims").json()["claims"]
+    concl = next(c for c in claims if c["text"].startswith("Our model improves accuracy by 12"))
+    res = next(c for c in claims if c["text"].startswith("Our model reaches 85"))
+    url = f"/api/projects/{pid}/links"
+    pair = {"dependent": concl["key"], "premise": res["key"]}
+    r = client.put(url, json={"action": "add", "kind": "derives", **pair})
+    assert r.status_code == 200 and r.json()["previous"] is None
+    assert r.json()["link"]["status"] == "active"
+    rep = client.get(f"/api/projects/{pid}/report").json()
+    assert res["key"] in next(c for c in rep["claims"] if c["key"] == concl["key"])["premises"]
+    r = client.put(url, json={"action": "reject", **pair})
+    assert r.json()["link"]["status"] == "rejected" and r.json()["previous"]["status"] == "active"
+    same = {"dependent": concl["key"], "premise": concl["key"]}
+    assert client.put(url, json={"action": "add", **same}).status_code == 422
+    amb = {"dependent": "L7", "premise": res["key"]}
+    assert client.put(url, json={"action": "add", **amb}).status_code == 409
+    assert client.put(url, json={"action": "fly", **pair}).status_code == 422
+    st = client.post(f"/api/projects/{pid}/links/detect", json={})
+    assert st.status_code == 200 and st.json()["model_calls"] == 0
+    rep = client.get(f"/api/projects/{pid}/report").json()
+    assert any(x["status"] == "rejected" for x in rep["links"])  # a reject survives detection
+    assert "links" in client.get(f"/api/projects/{pid}/report.json").json()

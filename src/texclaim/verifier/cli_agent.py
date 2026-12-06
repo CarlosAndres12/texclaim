@@ -176,6 +176,14 @@ class CliAgentVerifier:
         res = await self.run(TRANSLATE_SYSTEM.format(language=language), text)
         return res.text.strip()
 
+    async def ask(self, messages: list[dict], max_tokens: int = 2000) -> tuple[str | None, float]:
+        system, user = split_messages(messages)
+        try:
+            res = await self.run(system, user)
+        except ProviderError:
+            return None, 0.0
+        return res.text, 0.0
+
     async def screen(self, texts: list[str]) -> tuple[set[int] | None, float | None]:
         from texclaim.internal import parse_screen, screen_messages
 

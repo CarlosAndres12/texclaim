@@ -18,7 +18,7 @@ from texclaim import paths
 from texclaim.graph.entities import heuristic_entities, norm_name
 
 GRAPH_FILE = "graph.json"
-GRAPH_VERSION = 1
+GRAPH_VERSION = 2  # 2: claim nodes carry their key; claims in dependency links are kept
 
 
 def graph_path(folder: Path) -> Path:
@@ -69,13 +69,29 @@ def _top(path: str | None, role: str) -> str:
     return (path or "").split(" > ")[0].strip() or "Front matter"
 
 
-def build_graph(conn: sqlite3.Connection, verifier=None, title: str = "Manuscript") -> dict:
+def _linked_keys(conn: sqlite3.Connection, folder: Path | None) -> set[str]:
+    """Claims in an automatic or a human dependency link (the web app draws the links)."""
+    from texclaim.deps.detect import load
+
+    keys = {k for ln in load(conn) for k in ln.pair}
+    if folder is not None:
+        from texclaim.verdicts.store import load_links
+
+        for rec in load_links(folder).values():
+            keys |= {rec["dependent"], rec["premise"]}
+    return keys
+
+
+def build_graph(
+    conn: sqlite3.Connection, verifier=None, title: str = "Manuscript", folder: Path | None = None
+) -> dict:
     import networkx as nx
 
     claims = conn.execute(
         "SELECT claim_pk, claim_hash, file_path, line_start, section_path, unit_kind, text_norm,"
-        " origin, role FROM claims ORDER BY claim_pk"
+        " origin, role, claim_key FROM claims ORDER BY claim_pk"
     ).fetchall()
+    linked = _linked_keys(conn, folder)
     cites = conn.execute(
         "SELECT c.claim_pk, c.bib_key, c.unit_key, res.verdict, res.evidence_json,"
         " res.analysis FROM citations c LEFT JOIN current_results res"
@@ -95,6 +111,7 @@ def build_graph(conn: sqlite3.Connection, verifier=None, title: str = "Manuscrip
     keep = [
         c for c in claims
         if c["origin"] == "cited" or any(r["verdict"] for r in by_claim[c["claim_pk"]])
+        or c["claim_key"] in linked
     ]  # fmt: skip
     entities, cost = asyncio.run(_extract(conn, keep, verifier))
 
@@ -125,7 +142,7 @@ def build_graph(conn: sqlite3.Connection, verifier=None, title: str = "Manuscrip
         g.add_node(
             cid, kind="claim", label=clean[:90], text=clean,
             origin=c["origin"], role=c["role"], file=c["file_path"], line=c["line_start"],
-            section=c["section_path"] or "", verdict=_worst(verdicts),
+            section=c["section_path"] or "", verdict=_worst(verdicts), key=c["claim_key"],
         )  # fmt: skip
         g.add_edge(f"sec:{_top(c['section_path'], c['role'])}", cid, kind="in_section")
         for r in rows:
@@ -234,7 +251,7 @@ def build_graph_for(folder: Path, settings=None, verifier=None, title: str | Non
 
     conn = open_db(folder)
     try:
-        g = build_graph(conn, verifier, title or folder.name)
+        g = build_graph(conn, verifier, title or folder.name, folder)
     finally:
         conn.close()
     p = graph_path(folder)
@@ -244,7 +261,9 @@ def build_graph_for(folder: Path, settings=None, verifier=None, title: str | Non
 
 
 def load_graph(folder: Path) -> dict | None:
+    """The saved graph, or None when there is none or it predates the current GRAPH_VERSION."""
     p = graph_path(folder)
     if not p.exists():
         return None
-    return json.loads(p.read_text(encoding="utf-8"))
+    g = json.loads(p.read_text(encoding="utf-8"))
+    return g if g.get("version") == GRAPH_VERSION else None

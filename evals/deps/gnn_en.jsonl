@@ -1,0 +1,58 @@
+# Gold dependency links for evals/papers/gnn_en (manuscript line numbers).
+# required: false = acceptable (neither counted against precision nor needed for recall).
+{"paper": "gnn_en", "dependent": 11, "premise": 46, "kind": ["derives"], "required": true, "why": "2.5 points on Cora = 84.1 - 81.6"}
+{"paper": "gnn_en", "dependent": 11, "premise": 47, "kind": ["derives"], "required": true, "why": "2.5 points on Citeseer = 72.9 - 70.4"}
+{"paper": "gnn_en", "dependent": 12, "premise": 46, "kind": ["derives"], "required": true, "why": "beats GCN and GAT on Cora"}
+{"paper": "gnn_en", "dependent": 12, "premise": 47, "kind": ["derives"], "required": true, "why": "beats GCN and GAT on Citeseer"}
+{"paper": "gnn_en", "dependent": 12, "premise": 48, "kind": ["derives"], "required": true, "why": "beats GCN and GAT on Pubmed"}
+{"paper": "gnn_en", "dependent": 13, "premise": 49, "kind": ["derives"], "required": true, "why": "41 ms vs 205 ms: about a fifth"}
+{"paper": "gnn_en", "dependent": 46, "premise": 60, "kind": ["restates"], "required": true, "why": "the sentence restates the table row"}
+{"paper": "gnn_en", "dependent": 46, "premise": 61, "kind": ["restates"], "required": true, "why": "the sentence restates the table row"}
+{"paper": "gnn_en", "dependent": 46, "premise": 62, "kind": ["restates"], "required": true, "why": "the sentence restates the table row"}
+{"paper": "gnn_en", "dependent": 47, "premise": 60, "kind": ["restates"], "required": true, "why": "the sentence restates the table row"}
+{"paper": "gnn_en", "dependent": 47, "premise": 61, "kind": ["restates"], "required": true, "why": "the sentence restates the table row"}
+{"paper": "gnn_en", "dependent": 47, "premise": 62, "kind": ["restates"], "required": true, "why": "the sentence restates the table row"}
+{"paper": "gnn_en", "dependent": 48, "premise": 60, "kind": ["restates"], "required": true, "why": "the sentence restates the table row"}
+{"paper": "gnn_en", "dependent": 48, "premise": 61, "kind": ["restates"], "required": true, "why": "the sentence restates the table row"}
+{"paper": "gnn_en", "dependent": 48, "premise": 62, "kind": ["restates"], "required": true, "why": "the sentence restates the table row"}
+{"paper": "gnn_en", "dependent": 49, "premise": 60, "kind": ["restates"], "required": true, "why": "the sentence restates the table row"}
+{"paper": "gnn_en", "dependent": 49, "premise": 61, "kind": ["restates"], "required": true, "why": "the sentence restates the table row"}
+{"paper": "gnn_en", "dependent": 49, "premise": 62, "kind": ["restates"], "required": true, "why": "the sentence restates the table row"}
+{"paper": "gnn_en", "dependent": 68, "premise": 46, "kind": ["basis", "derives"], "required": true, "why": "'more than four points on every benchmark': the results give 2.5"}
+{"paper": "gnn_en", "dependent": 68, "premise": 47, "kind": ["basis", "derives"], "required": true, "why": "2.5 points on Citeseer"}
+{"paper": "gnn_en", "dependent": 68, "premise": 48, "kind": ["basis", "derives"], "required": true, "why": "0.2 points on Pubmed"}
+{"paper": "gnn_en", "dependent": 69, "premise": 49, "kind": ["basis", "derives"], "required": true, "why": "'faster than every baseline': 41 ms vs 38 ms for GCN"}
+{"paper": "gnn_en", "dependent": 70, "premise": 50, "kind": ["restates", "derives"], "required": true, "why": "84.1 -> 83.8 when the steps grow from 10 to 32"}
+{"paper": "gnn_en", "dependent": 71, "premise": 70, "kind": ["derives"], "required": true, "why": "'These results show' follows the previous conclusion"}
+{"paper": "gnn_en", "dependent": 71, "premise": 50, "kind": ["basis", "derives"], "required": true, "why": "the only evidence about propagation depth"}
+{"paper": "gnn_en", "dependent": 10, "premise": 40, "kind": ["derives"], "required": false, "why": "the aim describes the method"}
+{"paper": "gnn_en", "dependent": 11, "premise": 60, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "gnn_en", "dependent": 11, "premise": 61, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "gnn_en", "dependent": 11, "premise": 62, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "gnn_en", "dependent": 12, "premise": 60, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "gnn_en", "dependent": 12, "premise": 61, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "gnn_en", "dependent": 12, "premise": 62, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "gnn_en", "dependent": 13, "premise": 60, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "gnn_en", "dependent": 13, "premise": 61, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "gnn_en", "dependent": 13, "premise": 62, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "gnn_en", "dependent": 68, "premise": 60, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "gnn_en", "dependent": 68, "premise": 61, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "gnn_en", "dependent": 68, "premise": 62, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "gnn_en", "dependent": 69, "premise": 60, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "gnn_en", "dependent": 69, "premise": 61, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "gnn_en", "dependent": 69, "premise": 62, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "gnn_en", "dependent": 70, "premise": 60, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "gnn_en", "dependent": 70, "premise": 61, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "gnn_en", "dependent": 70, "premise": 62, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "gnn_en", "dependent": 50, "premise": 60, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "gnn_en", "dependent": 50, "premise": 61, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "gnn_en", "dependent": 50, "premise": 62, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "gnn_en", "dependent": 46, "premise": 54, "kind": ["derives"], "required": false, "why": "the table caption"}
+{"paper": "gnn_en", "dependent": 47, "premise": 54, "kind": ["derives"], "required": false, "why": "the table caption"}
+{"paper": "gnn_en", "dependent": 48, "premise": 54, "kind": ["derives"], "required": false, "why": "the table caption"}
+{"paper": "gnn_en", "dependent": 49, "premise": 54, "kind": ["derives"], "required": false, "why": "the table caption"}
+{"paper": "gnn_en", "dependent": 11, "premise": 54, "kind": ["derives"], "required": false, "why": "the table caption"}
+{"paper": "gnn_en", "dependent": 12, "premise": 54, "kind": ["derives"], "required": false, "why": "the table caption"}
+{"paper": "gnn_en", "dependent": 13, "premise": 54, "kind": ["derives"], "required": false, "why": "the table caption"}
+{"paper": "gnn_en", "dependent": 71, "premise": 68, "kind": ["derives"], "required": false, "why": "'these results'"}
+{"paper": "gnn_en", "dependent": 71, "premise": 69, "kind": ["derives"], "required": false, "why": "'these results'"}

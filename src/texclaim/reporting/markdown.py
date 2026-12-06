@@ -47,6 +47,17 @@ LABELS: dict[str, dict] = {
         "labels": {"true": "True", "partly": "Partly true", "false": "False",
                    "not-supported": "Not supported", "cant-tell": "Can't tell",
                    "not-applicable": "Not applicable"},
+        "deps": "Dependencies",
+        "deps_intro": "{a} active and {s} suggested links between statements ({r} rejected). "
+        "Suggested links are not used until you confirm them (`texclaim links confirm`); "
+        "no link changes a verdict yet.",
+        "relies_on": "relies on",
+        "kinds": {"repeats": "repeats", "restates": "restates", "derives": "derives from",
+                  "basis": "is checked against"},
+        "link_status": {"active": "active", "suggested": "suggested"},
+        "methods": {"duplicate": "duplicate", "evidence": "internal check", "cue": "cue",
+                    "model": "model", "human": "you"},
+        "premise_removed": "a premise you linked was removed",
     },
     "es": {
         "title": "Informe de texclaim", "findings": "Hallazgos", "none": "Sin hallazgos.",
@@ -89,6 +100,17 @@ LABELS: dict[str, dict] = {
         "labels": {"true": "Verdadera", "partly": "Parcialmente verdadera", "false": "Falsa",
                    "not-supported": "Sin respaldo", "cant-tell": "No se puede saber",
                    "not-applicable": "No aplica"},
+        "deps": "Dependencias",
+        "deps_intro": "{a} vínculos activos y {s} sugeridos entre afirmaciones ({r} rechazados). "
+        "Los sugeridos no se usan hasta que usted los confirme (`texclaim links confirm`); "
+        "por ahora ningún vínculo cambia un veredicto.",
+        "relies_on": "se apoya en",
+        "kinds": {"repeats": "repite", "restates": "reformula", "derives": "se deduce de",
+                  "basis": "se contrasta con"},
+        "link_status": {"active": "activo", "suggested": "sugerido"},
+        "methods": {"duplicate": "duplicado", "evidence": "verificación interna", "cue": "indicio",
+                    "model": "modelo", "human": "usted"},
+        "premise_removed": "se eliminó una premisa que usted vinculó",
     },
 }  # fmt: skip
 
@@ -321,6 +343,40 @@ def _human_sections(rep: dict, L: dict) -> list[str]:
     return lines
 
 
+def _dependency_section(rep: dict, L: dict) -> list[str]:
+    """Links per dependent claim (only when there are links)."""
+    links = [x for x in rep.get("links") or [] if x["status"] != "rejected"]
+    removed = [c for c in rep.get("claims", []) if "premise_removed" in (c.get("link_notes") or [])]
+    if not links and not removed:
+        return []
+    n = {st: sum(1 for x in rep.get("links") or [] if x["status"] == st)
+         for st in ("active", "suggested", "rejected")}  # fmt: skip
+    lines = [
+        f"## {L['deps']}",
+        "",
+        L["deps_intro"].format(a=n["active"], s=n["suggested"], r=n["rejected"]),
+        "",
+    ]
+    by_dep: dict[str, list[dict]] = {}
+    for x in links:
+        by_dep.setdefault(x["dependent"], []).append(x)
+    for key, items in by_dep.items():
+        d = items[0]["dependent_at"]
+        lines.append(f"- `{d.get('file')}:{d.get('line')}` `{key}`: {esc(d.get('text', '')[:140])}")
+        for x in items:
+            p = x["premise_at"]
+            method = "human" if x["origin"] == "human" else x["method"]
+            how = " · ".join([L["kinds"].get(x["kind"], x["kind"]),
+                              L["link_status"].get(x["status"], x["status"]),
+                              L["methods"].get(method, method)])  # fmt: skip
+            lines.append(f"  - {L['relies_on']} `{p.get('file')}:{p.get('line')}` ({how}): "
+                         f"{esc(p.get('text', '')[:140])}")  # fmt: skip
+    for c in removed:
+        lines.append(f"- `{c['file']}:{c['line']}` `{c['key']}`: {L['premise_removed']}")
+    lines.append("")
+    return lines
+
+
 def render_markdown(rep: dict, lang: str | None = None) -> str:
     run, c = rep["run"], rep["run"]["counts"]
     L = labels(lang or run.get("report_language"))
@@ -362,6 +418,7 @@ def render_markdown(rep: dict, lang: str | None = None) -> str:
         lines += [_finding(f, L) for f in other] or [L["none"] + "\n"]
 
     lines += _human_sections(rep, L)
+    lines += _dependency_section(rep, L)
     lines += [f"## {L['uncheckable']}", ""]
     groups: dict[str, list[dict]] = defaultdict(list)
     for u in rep["units"]:

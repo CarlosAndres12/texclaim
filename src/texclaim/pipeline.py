@@ -40,6 +40,20 @@ def inventory_only(parsed: ParseResult) -> None:
             c.citations = [k for k in c.citations if k.bib_key != "@self"]
 
 
+def write_self_spans(conn, self_result: SourceResult | None, spans: list) -> None:
+    """Where each sentence sits in the `@self` text (claim keys are set by the snapshot)."""
+    from texclaim.db.state_store import transaction
+
+    with transaction(conn):
+        conn.execute("DELETE FROM self_spans")
+        if self_result is None or not self_result.text_sha256:
+            return
+        conn.executemany(
+            "INSERT OR IGNORE INTO self_spans VALUES (?,?,?,?)",
+            [(self_result.text_sha256, c.claim_key, a, b) for c, a, b in spans if c.claim_key],
+        )
+
+
 def prepare(
     folder: Path,
     settings: Settings,
@@ -81,11 +95,12 @@ def prepare(
         conn = open_db(folder)
         try:
             index_sources(conn, results, cache, extractor)
+            spans: list = []
             if settings.internal.enabled:
                 from texclaim.internal import SELF_KEY, build_self_doc, self_result
                 from texclaim.text_utils import detect_language
 
-                doc = build_self_doc(parsed)
+                doc = build_self_doc(parsed, spans)
                 if doc is not None:
                     results[SELF_KEY] = self_result(
                         conn, doc, detect_language(doc.full_text[:5000])
@@ -93,6 +108,7 @@ def prepare(
                 else:  # nothing to check against: the uncited claims stay inventory only
                     inventory_only(parsed)
             write_snapshot(conn, parsed, bibdb, results)
+            write_self_spans(conn, results.get("@self"), spans)
             results.pop("@self", None)  # the manuscript is not a cited work
             gc_sources(conn)
         finally:

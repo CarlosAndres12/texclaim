@@ -72,7 +72,7 @@ los informes se escriben junto a su manuscrito.
 | Idioma de las explicaciones | Idioma de explicaciones e informes (auto sigue al manuscrito) |
 | Costo máximo | La ejecución se detiene antes de superarlo |
 | Sin conexión | Usa solo los PDF que usted dio y la caché |
-| **Avanzado** | Evidencia (texto completo o pasajes), límites de tokens, verificaciones en paralelo, qué fuentes probar y en qué orden, límites de OpenAlex/arXiv, carpetas de PDF, macros de cita adicionales, cómo se eligen las afirmaciones sin cita |
+| **Avanzado** | Evidencia (texto completo o pasajes), límites de tokens, verificaciones en paralelo, qué fuentes probar y en qué orden, límites de OpenAlex/arXiv, carpetas de PDF, macros de cita adicionales, cómo se eligen las afirmaciones sin cita, cómo se buscan los vínculos de dependencia |
 
 Los cambios se guardan automáticamente.
 
@@ -104,6 +104,8 @@ llega. Luego:
   redacción si cambiaron la puntuación, las mayúsculas o una errata; si cambió una cifra, una
   negación, un cuantificador (siempre, normalmente), un modal (puede, debe) o una comparación,
   texclaim sugiere eliminarlo, porque probablemente usted corrigió la oración.
+  Debajo de cada afirmación, **Se apoya en / Usada por** muestra los vínculos de dependencia
+  descritos más abajo.
 - **Documento**: su manuscrito coloreado por veredicto.
 - **Fuentes**: el estado de cada obra citada. Vea o descargue su PDF, o suba uno que falte.
   **Revisión de la bibliografía**, arriba, compara cada entrada `.bib` con OpenAlex, sin modelo:
@@ -114,7 +116,31 @@ llega. Luego:
   tabla. **Correcciones sugeridas** muestra, para cada entrada que no coincide, su valor y el
   sugerido; *Descargar corrections.bib* las guarda todas. Su archivo `.bib` nunca se modifica.
 - **Grafo**: un grafo de conocimiento de secciones, afirmaciones, obras citadas y las entidades
-  que mencionan.
+  que mencionan. El interruptor *Dependencias* dibuja los vínculos entre afirmaciones (continuos
+  si están activos, tenues si son sugeridos).
+
+### Vínculos de dependencia
+
+Una conclusión suele apoyarse en un resultado, y una oración del resumen a menudo repite una del
+cuerpo. texclaim registra estos vínculos en tres tipos: **repite** (la misma afirmación),
+**reformula** (el mismo hecho con otras palabras o cifras) y **se deduce de** (se sigue de ella;
+las premisas del mismo *grupo* son alternativas y basta una). Los vínculos se buscan en cada
+verificación sin llamadas extra al modelo:
+
+- oraciones repetidas palabra por palabra (activos);
+- las citas de su propio texto que usaron las verificaciones internas (activos si el modelo es uno
+  cuya exactitud medida es del 85 % o más, como `cli:claude`, Claude Haiku o Codex; sugeridos si
+  no);
+- palabras como "por lo tanto", "therefore", "Tabla 2", un `\ref` o la misma cifra con su unidad
+  (siempre sugeridos).
+
+En **Avanzado**, *Vínculos de dependencia* también puede preguntar al modelo (una llamada por cada
+ocho afirmaciones, guardada en caché) o desactivar la búsqueda. Los vínculos sugeridos (con borde
+discontinuo) no hacen nada hasta que usted los confirma. En el panel puede confirmarlos,
+rechazarlos, cambiar su tipo o añadir uno eligiendo la afirmación en la que se apoya. Un vínculo
+rechazado no se vuelve a sugerir. Sus vínculos se guardan en `.texclaim/verdicts.json` y siguen a
+una oración reescrita igual que los veredictos. Por ahora los vínculos solo se muestran: no
+cambian ningún veredicto.
 
 Las ejecuciones siguientes verifican solo lo que cambió. **Verificar todo de nuevo** pregunta
 antes de reemplazar resultados.
@@ -145,6 +171,9 @@ texclaim claims ARTICULO [--mine] [--flagged] [--json]         # claves K-..., v
 texclaim verdict K-3fa9c2e1b0|L88|main.tex:88 true|partly|false|not-supported|cant-tell|not-applicable|clear ARTICULO \
     [--source CLAVEBIB] [--note "por qué"] [--evidence informe.pdf#4]
 texclaim reanchor K-anterior confirm|attach|delete ARTICULO [--to K-nueva]
+texclaim links list ARTICULO [--claim L88] [--status active|suggested|rejected] [--json]
+texclaim links add|confirm|reject|clear DEPENDIENTE PREMISA ARTICULO [--kind derives|restates|repeats] [--group A]
+texclaim links detect ARTICULO [--llm]
 texclaim sources export ARTICULO
 texclaim doctor
 ```

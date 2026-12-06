@@ -1,0 +1,37 @@
+# Gold dependency links for evals/papers/vision_es (manuscript line numbers).
+# required: false = acceptable (neither counted against precision nor needed for recall).
+{"paper": "vision_es", "dependent": 8, "premise": 45, "kind": ["restates", "derives"], "required": true, "why": "94,2 % and 94,2 - 91,0 = 3,2 points"}
+{"paper": "vision_es", "dependent": 9, "premise": 45, "kind": ["derives"], "required": true, "why": "94,2 - 93,1 = 1,1 points"}
+{"paper": "vision_es", "dependent": 45, "premise": 51, "kind": ["restates"], "required": true, "why": "the sentence restates the table row"}
+{"paper": "vision_es", "dependent": 45, "premise": 52, "kind": ["restates"], "required": true, "why": "the sentence restates the table row"}
+{"paper": "vision_es", "dependent": 45, "premise": 53, "kind": ["restates"], "required": true, "why": "the sentence restates the table row"}
+{"paper": "vision_es", "dependent": 46, "premise": 51, "kind": ["restates"], "required": true, "why": "the sentence restates the table row"}
+{"paper": "vision_es", "dependent": 46, "premise": 52, "kind": ["restates"], "required": true, "why": "the sentence restates the table row"}
+{"paper": "vision_es", "dependent": 46, "premise": 53, "kind": ["restates"], "required": true, "why": "the sentence restates the table row"}
+{"paper": "vision_es", "dependent": 47, "premise": 51, "kind": ["restates"], "required": true, "why": "80,9 % for ResNet-50"}
+{"paper": "vision_es", "dependent": 47, "premise": 53, "kind": ["restates"], "required": true, "why": "81,3 % for our model"}
+{"paper": "vision_es", "dependent": 59, "premise": 45, "kind": ["restates", "derives"], "required": true, "why": "3,2 points over ResNet-50"}
+{"paper": "vision_es", "dependent": 60, "premise": 46, "kind": ["basis", "derives"], "required": true, "why": "'trains faster than the convolutional baseline': 6,5 h vs 4,0 h"}
+{"paper": "vision_es", "dependent": 61, "premise": 47, "kind": ["basis", "derives"], "required": true, "why": "'the advantage holds intact in the unseen region': 0,4 vs 3,2 points"}
+{"paper": "vision_es", "dependent": 8, "premise": 59, "kind": ["restates", "derives", "repeats"], "required": false, "why": "abstract and conclusion state the same gain"}
+{"paper": "vision_es", "dependent": 61, "premise": 59, "kind": ["derives"], "required": false, "why": "'la ventaja' refers to the previous conclusion"}
+{"paper": "vision_es", "dependent": 8, "premise": 51, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "vision_es", "dependent": 8, "premise": 52, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "vision_es", "dependent": 8, "premise": 53, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "vision_es", "dependent": 9, "premise": 51, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "vision_es", "dependent": 9, "premise": 52, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "vision_es", "dependent": 9, "premise": 53, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "vision_es", "dependent": 59, "premise": 51, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "vision_es", "dependent": 59, "premise": 52, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "vision_es", "dependent": 59, "premise": 53, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "vision_es", "dependent": 60, "premise": 51, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "vision_es", "dependent": 60, "premise": 52, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "vision_es", "dependent": 60, "premise": 53, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "vision_es", "dependent": 61, "premise": 51, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "vision_es", "dependent": 61, "premise": 52, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "vision_es", "dependent": 61, "premise": 53, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "vision_es", "dependent": 45, "premise": 55, "kind": ["derives"], "required": false, "why": "the table caption"}
+{"paper": "vision_es", "dependent": 46, "premise": 55, "kind": ["derives"], "required": false, "why": "the table caption"}
+{"paper": "vision_es", "dependent": 47, "premise": 55, "kind": ["derives"], "required": false, "why": "the table caption"}
+{"paper": "vision_es", "dependent": 8, "premise": 55, "kind": ["derives"], "required": false, "why": "the table caption"}
+{"paper": "vision_es", "dependent": 9, "premise": 55, "kind": ["derives"], "required": false, "why": "the table caption"}
