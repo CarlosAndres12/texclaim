@@ -1,38 +1,43 @@
 .PHONY: install-global test lint eval eval-papers eval-synthetic eval-table web serve examples e2e
 
+# Tools come from the project's virtual environment when it exists (VENV=... to use another);
+# otherwise from PATH, as in CI.
+VENV ?= .venv
+BIN := $(if $(wildcard $(VENV)/bin/python),$(VENV)/bin/,)
+
 install-global:
 	./scripts/install.sh
 
 test:
-	pytest -q
+	$(BIN)pytest -q
 
 lint:
-	ruff check .
-	ruff format --check .
+	$(BIN)ruff check .
+	$(BIN)ruff format --check .
 
 eval:
 	@test -n "$(MODEL)" || { echo "usage: make eval MODEL=<model>"; exit 2; }
-	python evals/run.py --model "$(MODEL)" $(ARGS)
+	$(BIN)python evals/run.py --model "$(MODEL)" $(ARGS)
 
 eval-papers:
 	@test -n "$(MODEL)" || { echo "usage: make eval-papers MODEL=<model>"; exit 2; }
-	python evals/papers.py --model "$(MODEL)" $(ARGS)
+	$(BIN)python evals/papers.py --model "$(MODEL)" $(ARGS)
 
 eval-synthetic:
 	@test -n "$(MODEL)" || { echo "usage: make eval-synthetic MODEL=<model>"; exit 2; }
-	python evals/papers.py --set synthetic --model "$(MODEL)" $(ARGS)
+	$(BIN)python evals/papers.py --set synthetic --model "$(MODEL)" $(ARGS)
 
 eval-table:
-	python evals/papers.py --table
+	$(BIN)python evals/papers.py --table
 
 web:
 	cd web && npm install --no-audit --no-fund && npx tsc -b --noEmit && npx vite build
 
 serve:
-	texclaim serve --open
+	$(BIN)texclaim serve --open
 
 examples:
-	python examples/build_examples.py
+	$(BIN)python examples/build_examples.py
 
 e2e:
-	pytest -q tests/e2e
+	$(BIN)pytest -q tests/e2e

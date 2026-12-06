@@ -1,6 +1,7 @@
 import json
 import os
 import re
+import sys
 from pathlib import Path
 
 import httpx
@@ -479,6 +480,9 @@ def test_cache_commands(tmp_path):
 @respx.mock
 def test_doctor(monkeypatch, tmp_path):
     monkeypatch.setenv("OPENAI_API_KEY", "sk-super-secret-value")
+    # as installed: the environment's scripts on PATH, also when the venv is not activated
+    bindir = os.path.dirname(sys.executable)
+    monkeypatch.setenv("PATH", bindir + os.pathsep + os.environ.get("PATH", ""))
     respx.get(OA).mock(return_value=httpx.Response(200, json={"results": []}))
     r = CliRunner().invoke(app, ["doctor", str(tmp_path)])
     assert "sk-super-secret-value" not in r.output
