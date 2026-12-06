@@ -2,8 +2,8 @@ import * as React from "react";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { BookMarked, Download, ExternalLink, Eye, FileArchive, Globe, Search, Upload } from "lucide-react";
-import { api, urls, type Project, type SourceRow, type Verdict } from "@/lib/api";
+import { AlertCircle, AlertTriangle, BookMarked, Download, ExternalLink, Eye, FileArchive, Globe, Info, ListChecks, Search, Upload } from "lucide-react";
+import { api, urls, type IntegrityIssue, type Project, type SourceRow, type Verdict } from "@/lib/api";
 import { cn, displayKey, VERDICTS } from "@/lib/utils";
 import { friendlyError } from "@/lib/errors";
 import { Card } from "@/components/ui/card";
@@ -14,11 +14,94 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Skeleton, Tooltip } from "@/components/ui/misc";
 import { EmptyState, ErrorState, PageHeader, VerdictDot } from "@/components/common";
 import { PdfViewer } from "@/components/PdfViewer";
+import { useReport } from "./hooks";
 
 const STATUS_TONE: Record<string, string> = {
   FULL_TEXT: "text-supported border-supported/40 bg-supported/10",
   ABSTRACT_ONLY: "text-partial border-partial/40 bg-partial/10",
 };
+
+type Severity = "error" | "warning" | "info";
+const SEVERITIES: Severity[] = ["error", "warning", "info"];
+const SEV_TONE: Record<Severity, string> = {
+  error: "text-contradicted border-contradicted/40 bg-contradicted/10",
+  warning: "text-partial border-partial/40 bg-partial/10",
+  info: "text-muted-foreground border-border bg-muted/40",
+};
+const SEV_ICON: Record<Severity, React.ReactNode> = {
+  error: <AlertCircle className="size-3.5" />,
+  warning: <AlertTriangle className="size-3.5" />,
+  info: <Info className="size-3.5" />,
+};
+const sevOf = (s: string): Severity => (SEVERITIES as string[]).includes(s) ? (s as Severity) : "info";
+const SHOWN = 8;
+
+function IssueChip({ issue }: { issue: IntegrityIssue }) {
+  const { t } = useTranslation();
+  const sev = sevOf(issue.severity);
+  return (
+    <Tooltip content={issue.detail}>
+      <span className={cn("inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-medium", SEV_TONE[sev])} data-testid={`issue-${issue.code}`}>
+        {SEV_ICON[sev]}{t(`sources.checks.code.${issue.code}`, { defaultValue: issue.code })}
+      </span>
+    </Tooltip>
+  );
+}
+
+function IntegrityPanel({ issues, onKey }: { issues: IntegrityIssue[] | undefined; onKey: (key: string) => void }) {
+  const { t } = useTranslation();
+  const [sev, setSev] = React.useState<Severity | "all">("all");
+  const [open, setOpen] = React.useState(false);
+  const active = (issues ?? []).filter((i) => !i.suppressed);
+  const counts = Object.fromEntries(SEVERITIES.map((s) => [s, active.filter((i) => sevOf(i.severity) === s).length])) as Record<Severity, number>;
+  const list = active.filter((i) => sev === "all" || sevOf(i.severity) === sev);
+  const shown = open ? list : list.slice(0, SHOWN);
+  return (
+    <Card className="p-4" data-testid="integrity-panel">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="flex items-center gap-2 font-semibold"><ListChecks className="size-4" />{t("sources.checks.title")}</h2>
+          <p className="mt-0.5 text-xs text-muted-foreground">{t("sources.checks.subtitle")}</p>
+        </div>
+        {issues && active.length > 0 && (
+          <div className="flex flex-wrap gap-1" role="group" aria-label={t("sources.checks.title")}>
+            <Button size="sm" variant={sev === "all" ? "secondary" : "ghost"} onClick={() => setSev("all")}>{t("sources.checks.all")} <span className="tabular-nums">{active.length}</span></Button>
+            {SEVERITIES.filter((s) => counts[s]).map((s) => (
+              <Button key={s} size="sm" variant={sev === s ? "secondary" : "ghost"} onClick={() => setSev(s)} data-testid={`sev-${s}`}>
+                <span className={cn("inline-flex items-center", SEV_TONE[s].split(" ")[0])}>{SEV_ICON[s]}</span>{t(`sources.checks.severity.${s}`)} <span className="tabular-nums">{counts[s]}</span>
+              </Button>
+            ))}
+          </div>
+        )}
+      </div>
+      {!issues ? (
+        <p className="mt-3 text-sm text-muted-foreground">{t("sources.checks.noReport")}</p>
+      ) : active.length === 0 ? (
+        <p className="mt-3 text-sm text-muted-foreground">{t("sources.checks.none")}</p>
+      ) : (
+        <ul className="mt-3 divide-y text-sm">
+          {shown.map((i) => (
+            <li key={i.id} className="flex flex-wrap items-baseline gap-x-2 gap-y-1 py-2">
+              <IssueChip issue={i} />
+              {i.bib_key && (
+                <Tooltip content={t("sources.checks.showKey")}>
+                  <button type="button" className="font-mono text-xs text-primary hover:underline" onClick={() => onKey(i.bib_key!)}>{displayKey(i.bib_key, "")}</button>
+                </Tooltip>
+              )}
+              <span className="min-w-0 flex-1 break-words text-muted-foreground">{i.detail}</span>
+              {i.file && <span className="font-mono text-[11px] text-muted-foreground">{i.file}{i.line ? `:${i.line}` : ""}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {list.length > SHOWN && (
+        <Button size="sm" variant="ghost" className="mt-1" onClick={() => setOpen(!open)}>
+          {open ? t("sources.checks.less") : t("sources.checks.more", { n: list.length - SHOWN })}
+        </Button>
+      )}
+    </Card>
+  );
+}
 
 function UploadButton({ project, row }: { project: Project; row: SourceRow }) {
   const { t } = useTranslation();
@@ -45,6 +128,12 @@ export default function SourcesTab({ project }: { project: Project }) {
   const [filter, setFilter] = React.useState("");
   const [view, setView] = React.useState<SourceRow | null>(null);
   const [text, setText] = React.useState<string | null>(null);
+  const { data: report } = useReport(project.id, !!project.summary);
+  const byKey = React.useMemo(() => {
+    const m = new Map<string, IntegrityIssue[]>();
+    for (const i of report?.integrity ?? []) if (i.bib_key && !i.suppressed) m.set(i.bib_key, [...(m.get(i.bib_key) ?? []), i]);
+    return m;
+  }, [report]);
 
   React.useEffect(() => {
     setText(null);
@@ -63,6 +152,7 @@ export default function SourcesTab({ project }: { project: Project }) {
     <div className="space-y-4">
       <PageHeader title={t("sources.title")} description={t("sources.subtitle")}
         actions={<Button variant="outline" asChild><a href={urls.sourcesZip(project.id)} download><FileArchive />{t("sources.downloadAll")}</a></Button>} />
+      <IntegrityPanel issues={report?.integrity} onKey={(k) => setFilter(k)} />
       <div className="relative max-w-sm">
         <Search className="absolute top-2.5 left-3 size-4 text-muted-foreground" />
         <Input className="pl-9" placeholder={t("sources.filter")} value={filter} onChange={(e) => setFilter(e.target.value)} aria-label={t("sources.filter")} />
@@ -88,6 +178,11 @@ export default function SourcesTab({ project }: { project: Project }) {
                       {r.authors.length > 0 && <span>{r.authors.slice(0, 3).join(", ")}{r.authors.length > 3 ? " et al." : ""}</span>}
                       {r.year && <span>{r.year}</span>}
                     </div>
+                    {byKey.has(r.bib_key) && (
+                      <div className="mt-1.5 flex flex-wrap gap-1" data-testid={`issues-${r.bib_key}`}>
+                        {byKey.get(r.bib_key)!.map((i) => <IssueChip key={i.id} issue={i} />)}
+                      </div>
+                    )}
                   </td>
                   <td className="px-4 py-3">
                     <Badge variant="outline" className={cn(STATUS_TONE[r.status])}>{statusLabel(r.status)}</Badge>

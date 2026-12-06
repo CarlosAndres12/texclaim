@@ -81,6 +81,10 @@ llega. Luego:
   corrección sugerida y el PDF citado abierto en la página de la cita, con la cita resaltada.
 - **Documento**: su manuscrito coloreado por veredicto.
 - **Fuentes**: el estado de cada obra citada. Vea o descargue su PDF, o suba uno que falte.
+  **Revisión de la bibliografía**, arriba, compara cada entrada `.bib` con OpenAlex, sin modelo:
+  un DOI que apunta a otra obra, título, autores (cada uno y cuántos), año, revista, volumen,
+  número y páginas, retractaciones y DOI que podría agregar. Pulse una clave para ver la obra en
+  la tabla. Las entradas que OpenAlex no encuentra aparecen como *Sin verificar*.
 - **Grafo**: un grafo de conocimiento de secciones, afirmaciones, obras citadas y las entidades
   que mencionan.
 

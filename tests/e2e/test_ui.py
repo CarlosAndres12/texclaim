@@ -6,6 +6,7 @@ Run with `make e2e` (needs the built UI and `playwright install chromium`).
 from __future__ import annotations
 
 import io
+import os
 import re
 import shutil
 import socket
@@ -189,6 +190,11 @@ def test_full_check_flow(server, page: Page):
     # Sources table and the PDF dialog
     page.get_by_test_id("tab-sources").click()
     expect(page.get_by_test_id("sources-table")).to_contain_text("Attention Is All You Need")
+    panel = page.get_by_test_id("integrity-panel")
+    expect(panel).to_contain_text("Bibliography checks")
+    expect(panel.locator("li").first).to_be_visible()
+    if shot := os.environ.get("TEXCLAIM_SHOT"):  # for looking at the page by hand
+        page.screenshot(path=shot, full_page=True)
     page.get_by_test_id("view-he2016deep").click()
     expect(page.get_by_role("dialog").locator("canvas")).to_be_visible(timeout=15_000)
     page.keyboard.press("Escape")

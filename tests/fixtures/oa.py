@@ -16,6 +16,7 @@ def oa_work(wid="W1", doi="10.1000/a", title="Deep Things", year=2020, surname="
         "locations": [],
         "has_content": {"pdf": False, "grobid_xml": False},
         "abstract_inverted_index": {"We": [0], "study": [1], "things": [2]},
+        "biblio": {},
     }
     d.update(kw)
     return d

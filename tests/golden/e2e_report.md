@@ -36,9 +36,15 @@ lecun1998 · PDF page 1 · match 100 · [open](file://<PDF>#page=1)
 ## Bibliography integrity
 
 - **error** MISSING_BIB_ENTRY `sections/intro.tex:4` `doe2024` no .bib entry for `doe2024` (I-ed533262)
+- **warning** AUTHORS_MISMATCH `references.bib:1` `smith2020` not among the OpenAlex authors: Doe; 2 authors in the entry, 1 in OpenAlex (I-c06ccc12)
 - **warning** DUPLICATE_BIB_KEY `references.bib` `smith2020` `smith2020` is defined in references.bib, more.bib; the first wins (I-b1cc32c9)
 - **warning** UNKNOWN_CITE_MACRO `sections/sub/related.tex:11` \frobcite looks like a citation command (I-8fa59ea8)
 - **warning** UNRESOLVED_INCLUDE `main.tex:14` \input{sections/missing} not found (I-e359b5f8)
+- **info** METADATA_UNVERIFIED `references.bib:8` `vaswani2017` not found in OpenAlex (or offline): title, authors, year, journal and pages were not checked (I-6b38117f)
+- **info** METADATA_UNVERIFIED `references.bib:15` `lecun1998` not found in OpenAlex (or offline): title, authors, year, journal and pages were not checked (I-115a8fef)
+- **info** METADATA_UNVERIFIED `references.bib:27` `he2016` not found in OpenAlex (or offline): title, authors, year, journal and pages were not checked (I-2fa15458)
+- **info** METADATA_UNVERIFIED `references.bib:32` `footnoted2021` not found in OpenAlex (or offline): title, authors, year, journal and pages were not checked (I-fa2a4c14)
+- **info** METADATA_UNVERIFIED `references.bib:33` `caption2022` not found in OpenAlex (or offline): title, authors, year, journal and pages were not checked (I-7f98371e)
 - **info** PREPRINT_EVIDENCE `sections/intro.tex:2` `vaswani2017` evidence taken from a preprint version (I-6922c900)
 - **info** UNKNOWN_CITE_MACRO `main.tex:3` \mycite wraps a citation command; registered as a citation macro (I-e352ce15)
 

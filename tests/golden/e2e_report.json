@@ -928,6 +928,16 @@
       "suppressed": false
     },
     {
+      "id": "I-c06ccc12",
+      "code": "AUTHORS_MISMATCH",
+      "severity": "warning",
+      "bib_key": "smith2020",
+      "file": "references.bib",
+      "line": 1,
+      "detail": "not among the OpenAlex authors: Doe; 2 authors in the entry, 1 in OpenAlex",
+      "suppressed": false
+    },
+    {
       "id": "I-b1cc32c9",
       "code": "DUPLICATE_BIB_KEY",
       "severity": "warning",
@@ -955,6 +965,56 @@
       "file": "main.tex",
       "line": 14,
       "detail": "\\input{sections/missing} not found",
+      "suppressed": false
+    },
+    {
+      "id": "I-6b38117f",
+      "code": "METADATA_UNVERIFIED",
+      "severity": "info",
+      "bib_key": "vaswani2017",
+      "file": "references.bib",
+      "line": 8,
+      "detail": "not found in OpenAlex (or offline): title, authors, year, journal and pages were not checked",
+      "suppressed": false
+    },
+    {
+      "id": "I-115a8fef",
+      "code": "METADATA_UNVERIFIED",
+      "severity": "info",
+      "bib_key": "lecun1998",
+      "file": "references.bib",
+      "line": 15,
+      "detail": "not found in OpenAlex (or offline): title, authors, year, journal and pages were not checked",
+      "suppressed": false
+    },
+    {
+      "id": "I-2fa15458",
+      "code": "METADATA_UNVERIFIED",
+      "severity": "info",
+      "bib_key": "he2016",
+      "file": "references.bib",
+      "line": 27,
+      "detail": "not found in OpenAlex (or offline): title, authors, year, journal and pages were not checked",
+      "suppressed": false
+    },
+    {
+      "id": "I-fa2a4c14",
+      "code": "METADATA_UNVERIFIED",
+      "severity": "info",
+      "bib_key": "footnoted2021",
+      "file": "references.bib",
+      "line": 32,
+      "detail": "not found in OpenAlex (or offline): title, authors, year, journal and pages were not checked",
+      "suppressed": false
+    },
+    {
+      "id": "I-7f98371e",
+      "code": "METADATA_UNVERIFIED",
+      "severity": "info",
+      "bib_key": "caption2022",
+      "file": "references.bib",
+      "line": 33,
+      "detail": "not found in OpenAlex (or offline): title, authors, year, journal and pages were not checked",
       "suppressed": false
     },
     {

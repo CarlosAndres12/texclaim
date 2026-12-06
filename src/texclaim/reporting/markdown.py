@@ -98,11 +98,29 @@ INTEGRITY_ES = {
     "DOI_MISMATCH": "el DOI declarado corresponde a otra obra",
     "METADATA_MISMATCH": "los metadatos no coinciden con OpenAlex",
     "DOI_AVAILABLE": "OpenAlex conoce un DOI para esta obra; agréguelo a la entrada",
+    "TITLE_MISMATCH": "el título no coincide con OpenAlex",
+    "AUTHORS_MISMATCH": "los autores no coinciden con OpenAlex",
+    "VENUE_MISMATCH": "la revista no coincide con OpenAlex",
+    "BIBLIO_MISMATCH": "el volumen, número o páginas no coinciden con OpenAlex",
+    "YEAR_OFF_BY_ONE": "el año difiere en uno del de OpenAlex (a menudo: en línea vs. impreso)",
+    "METADATA_UNVERIFIED": "no se encontró en OpenAlex; los metadatos no se verificaron",
     "RETRACTED": "la obra fue retractada",
-    "SUSPICIOUS_SOURCE_TEXT": "el texto extraído de la fuente parece dañado",
+    "SUSPICIOUS_SOURCE_TEXT": "la fuente contiene instrucciones dirigidas a lectores de IA",
     "SOURCE_IDENTITY_MISMATCH": "el PDF encontrado no parece ser la obra citada",
     "UNCITED_ENTRIES": "entradas de la bibliografía que no se citan",
 }  # fmt: skip
+
+
+KEEP_DETAIL = {
+    "DOI_MISMATCH",
+    "METADATA_MISMATCH",
+    "TITLE_MISMATCH",
+    "AUTHORS_MISMATCH",
+    "VENUE_MISMATCH",
+    "BIBLIO_MISMATCH",
+    "YEAR_OFF_BY_ONE",
+    "DOI_AVAILABLE",
+}
 
 
 def show_key(key: str | None) -> str:
@@ -257,6 +275,8 @@ def render_markdown(rep: dict, lang: str | None = None) -> str:
         key = f"`{show_key(i['bib_key'])}` " if i["bib_key"] else ""
         sev = SEVERITY_ES.get(i["severity"], i["severity"]) if es else i["severity"]
         detail = INTEGRITY_ES.get(i["code"], i["detail"]) if es else i["detail"]
+        if es and i["code"] in KEEP_DETAIL:  # the values themselves are the point
+            detail += f" ({i['detail']})"
         lines.append(f"- **{sev}** {i['code']} {loc}{key}{detail} ({i['id']})")
     if not active:
         lines.append(L["nothing"])

@@ -50,6 +50,27 @@ download limits, PDF folders, citation macros and screening. The same configurat
 Markdown and Word need [pandoc](https://pandoc.org). Locations in reports are lines for Markdown
 and paragraphs (`¶`) for Word. See `examples/` for one manuscript in each format.
 
+## Bibliography checks
+
+Every run also compares each cited `.bib` entry with its OpenAlex record, without a model, and
+lists the result in the report and in the web app's **Sources** tab:
+
+| Code | Severity | Meaning |
+| --- | --- | --- |
+| `DOI_MISMATCH` | error | the DOI resolves to a work with another title |
+| `RETRACTED` | error | OpenAlex marks the work as retracted |
+| `METADATA_MISMATCH` | warning | year more than one apart, or a different first author |
+| `TITLE_MISMATCH` | warning | the title differs (work found by arXiv id, PubMed id or title search) |
+| `AUTHORS_MISMATCH` | warning | an author not in OpenAlex's list, or a different number of authors |
+| `VENUE_MISMATCH` | warning | the journal differs (abbreviations such as *Phys. Rev. Lett.* match) |
+| `BIBLIO_MISMATCH` | warning | volume, issue or pages differ |
+| `YEAR_OFF_BY_ONE` | info | one year apart, usually online-first vs print |
+| `DOI_AVAILABLE` | info | OpenAlex knows a DOI the entry lacks |
+| `METADATA_UNVERIFIED` | info | not found in OpenAlex (or `--offline`): nothing compared |
+
+A field is compared only when both sides have it; repositories (arXiv, institutional) are never
+compared with a journal name, and `and others` in the authors is respected.
+
 ## Claim length and internal checks
 
 `claim_scope` sets how much text each citation is checked against: `auto` (default; the model

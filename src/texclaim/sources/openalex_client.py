@@ -17,7 +17,7 @@ API = "https://api.openalex.org"
 CONTENT = "https://content.openalex.org"
 SELECT = (
     "id,doi,title,publication_year,authorships,ids,type,language,is_retracted,primary_location,"
-    "best_oa_location,locations,open_access,has_content,content_urls,abstract_inverted_index"
+    "best_oa_location,locations,open_access,has_content,content_urls,abstract_inverted_index,biblio"
 )
 
 
@@ -45,6 +45,12 @@ class OpenAlexWork:
     abstract: str | None = None
     landing_page: str | None = None
     raw: dict = field(default_factory=dict, repr=False)
+    authors: list[str] = field(default_factory=list)  # display names, in order
+    venues: list[str] = field(default_factory=list)  # journals etc., not repositories
+    volume: str | None = None
+    issue: str | None = None
+    first_page: str | None = None
+    last_page: str | None = None
 
 
 def rebuild_abstract(inv: dict | None) -> str | None:
@@ -79,12 +85,20 @@ def parse_work(d: dict) -> OpenAlexWork:
     ids = d.get("ids") or {}
     pmid = (ids.get("pmid") or "").rsplit("/", 1)[-1] or None
     hc = d.get("has_content") or {}
-    surnames = []
+    surnames, authors = [], []
     for a in d.get("authorships") or []:
         name = ((a.get("author") or {}).get("display_name") or "").strip()
         if name:
             surnames.append(name.split()[-1])
+            authors.append(name)
     prim = d.get("primary_location") or {}
+    venues: list[str] = []
+    for cand in [prim, *(d.get("locations") or [])]:
+        src = (cand or {}).get("source") or {}
+        v = src.get("display_name")
+        if v and v not in venues and src.get("type") != "repository":
+            venues.append(v)
+    bib = d.get("biblio") or {}
     return OpenAlexWork(
         openalex_id=str(d.get("id", "")).rsplit("/", 1)[-1],
         doi=doi,
@@ -101,6 +115,12 @@ def parse_work(d: dict) -> OpenAlexWork:
         abstract=rebuild_abstract(d.get("abstract_inverted_index")),
         landing_page=prim.get("landing_page_url") or d.get("doi"),
         raw=d,
+        authors=authors,
+        venues=venues,
+        volume=bib.get("volume"),
+        issue=bib.get("issue"),
+        first_page=bib.get("first_page"),
+        last_page=bib.get("last_page"),
     )
 
 
@@ -165,7 +185,7 @@ class OpenAlexClient:
         todo = []
         for d in dict.fromkeys(dois):
             cached = self.cache.get_work(doi=d)
-            if cached:
+            if cached and "biblio" in cached:  # older records lack volume and pages: refetch
                 found[d] = parse_work(cached)
             else:
                 todo.append(d)

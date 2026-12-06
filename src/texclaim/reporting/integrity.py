@@ -12,6 +12,7 @@ from texclaim.db.state_store import transaction
 from texclaim.parser.bib_parser import arxiv_doi
 from texclaim.parser.claim_extractor import SELF_KEY
 from texclaim.pipeline import Prepared
+from texclaim.reporting.bibcheck import compare
 from texclaim.sources.identity import norm
 
 SEVERITY = {
@@ -19,7 +20,9 @@ SEVERITY = {
     "MISSING_FIELDS": "warning", "DOI_MISMATCH": "error", "METADATA_MISMATCH": "warning",
     "DOI_AVAILABLE": "info", "RETRACTED": "error", "PREPRINT_EVIDENCE": "info",
     "SUSPICIOUS_SOURCE_TEXT": "warning", "SOURCE_IDENTITY_MISMATCH": "warning",
-    "UNCITED_ENTRIES": "info",
+    "UNCITED_ENTRIES": "info", "TITLE_MISMATCH": "warning", "AUTHORS_MISMATCH": "warning",
+    "VENUE_MISMATCH": "warning", "BIBLIO_MISMATCH": "warning", "YEAR_OFF_BY_ONE": "info",
+    "METADATA_UNVERIFIED": "info",
 }  # fmt: skip
 
 
@@ -76,33 +79,42 @@ def compute_integrity(
                 Issue("MISSING_FIELDS", "warning", f"`{key}` lacks {', '.join(e.missing_fields)}",
                       key, e.bib_file, e.line)
             )  # fmt: skip
+        doi_mismatch = False
         if w and e.doi and w.doi == e.doi and e.title and w.title:
             score = fuzz.token_set_ratio(norm(e.title), norm(w.title))
             if score < 80:
+                doi_mismatch = True
                 issues.append(
                     Issue("DOI_MISMATCH", "error",
                           f"DOI {e.doi} resolves to “{w.title}”, not “{e.title}” "
                           f"(match {score:.0f})",
                           key, e.bib_file, e.line)
                 )  # fmt: skip
+        if not w:
+            issues.append(
+                Issue("METADATA_UNVERIFIED", "info",
+                      "not found in OpenAlex (or offline): title, authors, year, journal and "
+                      "pages were not checked", key, e.bib_file, e.line)
+            )  # fmt: skip
         if w:
-            notes = []
-            try:
-                if e.year and w.year and abs(int(e.year) - int(w.year)) > 1:
-                    notes.append(f"year {e.year} vs OpenAlex {w.year}")
-            except ValueError:
-                pass
-            if (
-                e.authors
-                and w.surnames
-                and norm(e.authors[0]["last"]).split()[-1:] != norm(w.surnames[0]).split()[-1:]
-            ):
-                notes.append(f"first author {e.authors[0]['last']} vs OpenAlex {w.surnames[0]}")
-            if notes:
+            by_code: dict[str, list[str]] = {}
+            # a DOI pointing at another work: comparing with that work says nothing more
+            for code, detail in [] if doi_mismatch else compare(e, w, doi_mismatch=False):
+                by_code.setdefault(code, []).append(detail)
+            for code, details in by_code.items():
                 issues.append(
-                    Issue("METADATA_MISMATCH", "warning", "; ".join(notes), key, e.bib_file, e.line)
+                    Issue(code, SEVERITY[code], "; ".join(details), key, e.bib_file, e.line)
                 )
-            if not e.doi and w.doi and w.doi != (arxiv_doi(e.arxiv_id) if e.arxiv_id else None):
+            journal = (e.raw_fields.get("journal") or "").lower()
+            arxiv_only = (  # an arXiv DOI is no fix for a journal article
+                w.doi and w.doi.startswith("10.48550/") and journal and "arxiv" not in journal
+            )
+            if (
+                not e.doi
+                and w.doi
+                and not arxiv_only
+                and w.doi != (arxiv_doi(e.arxiv_id) if e.arxiv_id else None)
+            ):
                 issues.append(
                     Issue(
                         "DOI_AVAILABLE", "info", f"add doi = {{{w.doi}}}", key, e.bib_file, e.line
