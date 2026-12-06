@@ -1,0 +1,35 @@
+# Gold dependency links for evals/papers/eficiencia_es (manuscript line numbers).
+# required: false = acceptable (neither counted against precision nor needed for recall).
+{"paper": "eficiencia_es", "dependent": 12, "premise": 46, "kind": ["restates", "derives"], "required": true, "why": "0,7 points = 89,1 - 88,4; 0,3 % of the parameters"}
+{"paper": "eficiencia_es", "dependent": 13, "premise": 47, "kind": ["restates"], "required": true, "why": "31,5 GB -> 9,8 GB"}
+{"paper": "eficiencia_es", "dependent": 46, "premise": 59, "kind": ["restates"], "required": true, "why": "the sentence restates the table row"}
+{"paper": "eficiencia_es", "dependent": 46, "premise": 60, "kind": ["restates"], "required": true, "why": "the sentence restates the table row"}
+{"paper": "eficiencia_es", "dependent": 47, "premise": 59, "kind": ["restates"], "required": true, "why": "the sentence restates the table row"}
+{"paper": "eficiencia_es", "dependent": 47, "premise": 60, "kind": ["restates"], "required": true, "why": "the sentence restates the table row"}
+{"paper": "eficiencia_es", "dependent": 48, "premise": 59, "kind": ["restates"], "required": true, "why": "the sentence restates the table row"}
+{"paper": "eficiencia_es", "dependent": 48, "premise": 60, "kind": ["restates"], "required": true, "why": "the sentence restates the table row"}
+{"paper": "eficiencia_es", "dependent": 66, "premise": 46, "kind": ["basis", "derives"], "required": true, "why": "'beats full fine-tuning in accuracy': 88,4 vs 89,1"}
+{"paper": "eficiencia_es", "dependent": 67, "premise": 47, "kind": ["derives"], "required": true, "why": "31,5 / 9,8 = 3,2 times"}
+{"paper": "eficiencia_es", "dependent": 68, "premise": 48, "kind": ["basis", "derives"], "required": true, "why": "'less than half the time': 2,1 h vs 3,4 h is 62 %"}
+{"paper": "eficiencia_es", "dependent": 69, "premise": 49, "kind": ["basis", "derives"], "required": true, "why": "'the advantages hold out of domain': 81,0 vs 84,6"}
+{"paper": "eficiencia_es", "dependent": 13, "premise": 67, "kind": ["restates", "derives", "repeats"], "required": false, "why": "abstract and conclusion state the same reduction"}
+{"paper": "eficiencia_es", "dependent": 11, "premise": 41, "kind": ["restates", "derives"], "required": false, "why": "the abstract describes the method of the Method section"}
+{"paper": "eficiencia_es", "dependent": 19, "premise": 18, "kind": ["derives"], "required": false, "why": "'Por ello' (cited statements; added after the first run)"}
+{"paper": "eficiencia_es", "dependent": 69, "premise": 66, "kind": ["derives"], "required": false, "why": "'las ventajas' refers to the previous conclusions"}
+{"paper": "eficiencia_es", "dependent": 69, "premise": 67, "kind": ["derives"], "required": false, "why": "'las ventajas' refers to the previous conclusions"}
+{"paper": "eficiencia_es", "dependent": 69, "premise": 68, "kind": ["derives"], "required": false, "why": "'las ventajas' refers to the previous conclusions"}
+{"paper": "eficiencia_es", "dependent": 12, "premise": 59, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "eficiencia_es", "dependent": 12, "premise": 60, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "eficiencia_es", "dependent": 13, "premise": 59, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "eficiencia_es", "dependent": 13, "premise": 60, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "eficiencia_es", "dependent": 66, "premise": 59, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "eficiencia_es", "dependent": 66, "premise": 60, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "eficiencia_es", "dependent": 67, "premise": 59, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "eficiencia_es", "dependent": 67, "premise": 60, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "eficiencia_es", "dependent": 68, "premise": 59, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "eficiencia_es", "dependent": 68, "premise": 60, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "eficiencia_es", "dependent": 46, "premise": 53, "kind": ["derives"], "required": false, "why": "the table caption"}
+{"paper": "eficiencia_es", "dependent": 47, "premise": 53, "kind": ["derives"], "required": false, "why": "the table caption"}
+{"paper": "eficiencia_es", "dependent": 48, "premise": 53, "kind": ["derives"], "required": false, "why": "the table caption"}
+{"paper": "eficiencia_es", "dependent": 12, "premise": 53, "kind": ["derives"], "required": false, "why": "the table caption"}
+{"paper": "eficiencia_es", "dependent": 13, "premise": 53, "kind": ["derives"], "required": false, "why": "the table caption"}

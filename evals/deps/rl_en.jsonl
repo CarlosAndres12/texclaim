@@ -1,0 +1,33 @@
+# Gold dependency links for evals/papers/rl_en (manuscript line numbers).
+# required: false = acceptable (neither counted against precision nor needed for recall).
+{"paper": "rl_en", "dependent": 8, "premise": 46, "kind": ["restates", "derives"], "required": true, "why": "45% fewer steps"}
+{"paper": "rl_en", "dependent": 9, "premise": 47, "kind": ["derives"], "required": true, "why": "13 points = 87 - 74"}
+{"paper": "rl_en", "dependent": 47, "premise": 54, "kind": ["restates"], "required": true, "why": "the sentence restates the table row"}
+{"paper": "rl_en", "dependent": 47, "premise": 55, "kind": ["restates"], "required": true, "why": "the sentence restates the table row"}
+{"paper": "rl_en", "dependent": 48, "premise": 54, "kind": ["restates"], "required": true, "why": "the sentence restates the table row"}
+{"paper": "rl_en", "dependent": 48, "premise": 55, "kind": ["restates"], "required": true, "why": "the sentence restates the table row"}
+{"paper": "rl_en", "dependent": 49, "premise": 54, "kind": ["restates"], "required": true, "why": "the sentence restates the table row"}
+{"paper": "rl_en", "dependent": 49, "premise": 55, "kind": ["restates"], "required": true, "why": "the sentence restates the table row"}
+{"paper": "rl_en", "dependent": 50, "premise": 54, "kind": ["restates"], "required": true, "why": "the sentence restates the table row"}
+{"paper": "rl_en", "dependent": 50, "premise": 55, "kind": ["restates"], "required": true, "why": "the sentence restates the table row"}
+{"paper": "rl_en", "dependent": 61, "premise": 49, "kind": ["restates"], "required": true, "why": "61% -> 78% on the physical arm"}
+{"paper": "rl_en", "dependent": 62, "premise": 50, "kind": ["basis", "derives"], "required": true, "why": "'trains faster in wall-clock time': 9.5 h vs 8.1 h"}
+{"paper": "rl_en", "dependent": 63, "premise": 47, "kind": ["basis", "derives"], "required": true, "why": "'gains hold equally on every task': +13 on average"}
+{"paper": "rl_en", "dependent": 63, "premise": 48, "kind": ["basis", "derives"], "required": true, "why": "but +2 on Humanoid"}
+{"paper": "rl_en", "dependent": 9, "premise": 45, "kind": ["derives"], "required": false, "why": "six simulated tasks"}
+{"paper": "rl_en", "dependent": 8, "premise": 54, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "rl_en", "dependent": 8, "premise": 55, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "rl_en", "dependent": 9, "premise": 54, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "rl_en", "dependent": 9, "premise": 55, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "rl_en", "dependent": 61, "premise": 54, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "rl_en", "dependent": 61, "premise": 55, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "rl_en", "dependent": 62, "premise": 54, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "rl_en", "dependent": 62, "premise": 55, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "rl_en", "dependent": 63, "premise": 54, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "rl_en", "dependent": 63, "premise": 55, "kind": ["restates", "derives", "repeats"], "required": false, "why": "through the table"}
+{"paper": "rl_en", "dependent": 47, "premise": 57, "kind": ["derives"], "required": false, "why": "the table caption"}
+{"paper": "rl_en", "dependent": 48, "premise": 57, "kind": ["derives"], "required": false, "why": "the table caption"}
+{"paper": "rl_en", "dependent": 49, "premise": 57, "kind": ["derives"], "required": false, "why": "the table caption"}
+{"paper": "rl_en", "dependent": 50, "premise": 57, "kind": ["derives"], "required": false, "why": "the table caption"}
+{"paper": "rl_en", "dependent": 9, "premise": 57, "kind": ["derives"], "required": false, "why": "the table caption"}
+{"paper": "rl_en", "dependent": 63, "premise": 61, "kind": ["derives"], "required": false, "why": "'its gains' after the previous conclusion"}

@@ -62,6 +62,8 @@ class WebSettings:
     extra_cite_commands: list[str] | None = None
     internal_max_claims: int | None = None
     screening: str | None = None  # auto | llm | heuristic | none
+    links_detect: str | None = None  # free | llm | off
+    evidence_links: str | None = None  # auto | active | suggested
 
     def overrides(self) -> dict:
         out = {
@@ -84,6 +86,8 @@ class WebSettings:
             "extra_cite_commands": self.extra_cite_commands,
             "internal.max_claims": self.internal_max_claims,
             "internal.screening": self.screening,
+            "dependencies.detect": self.links_detect,
+            "dependencies.evidence_links": self.evidence_links,
         }
         out.update({k: v for k, v in advanced.items() if v is not None})
         if self.model:

@@ -1,0 +1,1722 @@
+{
+  "model": "cli:codex/gpt-6-luna",
+  "date": "2026-12-06T19:30:50.817338+00:00",
+  "detect": "llm",
+  "active": {
+    "precision": {
+      "value": 0.7727,
+      "k": 68,
+      "n": 88
+    },
+    "recall": {
+      "value": 0.9531,
+      "k": 61,
+      "n": 64
+    },
+    "links": 88
+  },
+  "suggested": {
+    "precision": {
+      "value": 0.8889,
+      "k": 8,
+      "n": 9
+    },
+    "recall": {
+      "value": 0.0312,
+      "k": 2,
+      "n": 64
+    },
+    "links": 9
+  },
+  "all": {
+    "precision": {
+      "value": 0.7835,
+      "k": 76,
+      "n": 97
+    },
+    "recall": {
+      "value": 0.9844,
+      "k": 63,
+      "n": 64
+    },
+    "links": 97
+  },
+  "kind_accuracy": {
+    "value": 0.8947,
+    "k": 68,
+    "n": 76
+  },
+  "papers": {
+    "gnn_en": {
+      "scores": {
+        "active": {
+          "precision": {
+            "value": 0.8235,
+            "k": 28,
+            "n": 34
+          },
+          "recall": {
+            "value": 1.0,
+            "k": 25,
+            "n": 25
+          },
+          "links": 34
+        },
+        "suggested": {
+          "precision": {
+            "value": 0.75,
+            "k": 3,
+            "n": 4
+          },
+          "recall": {
+            "value": 0.0,
+            "k": 0,
+            "n": 25
+          },
+          "links": 4
+        },
+        "all": {
+          "precision": {
+            "value": 0.8158,
+            "k": 31,
+            "n": 38
+          },
+          "recall": {
+            "value": 1.0,
+            "k": 25,
+            "n": 25
+          },
+          "links": 38
+        },
+        "kind_accuracy": {
+          "value": 0.9032,
+          "k": 28,
+          "n": 31
+        }
+      },
+      "rows": [
+        {
+          "dependent": 10,
+          "premise": 40,
+          "kind": "restates",
+          "status": "active",
+          "method": "model",
+          "gold": {
+            "dependent": 10,
+            "premise": 40,
+            "kind": [
+              "derives"
+            ],
+            "required": false
+          },
+          "kind_ok": false
+        },
+        {
+          "dependent": 11,
+          "premise": 46,
+          "kind": "derives",
+          "status": "active",
+          "method": "evidence",
+          "gold": {
+            "dependent": 11,
+            "premise": 46,
+            "kind": [
+              "derives"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 11,
+          "premise": 47,
+          "kind": "derives",
+          "status": "active",
+          "method": "evidence",
+          "gold": {
+            "dependent": 11,
+            "premise": 47,
+            "kind": [
+              "derives"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 12,
+          "premise": 46,
+          "kind": "derives",
+          "status": "active",
+          "method": "evidence",
+          "gold": {
+            "dependent": 12,
+            "premise": 46,
+            "kind": [
+              "derives"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 12,
+          "premise": 47,
+          "kind": "derives",
+          "status": "active",
+          "method": "evidence",
+          "gold": {
+            "dependent": 12,
+            "premise": 47,
+            "kind": [
+              "derives"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 12,
+          "premise": 48,
+          "kind": "derives",
+          "status": "active",
+          "method": "evidence",
+          "gold": {
+            "dependent": 12,
+            "premise": 48,
+            "kind": [
+              "derives"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 13,
+          "premise": 49,
+          "kind": "derives",
+          "status": "active",
+          "method": "evidence",
+          "gold": {
+            "dependent": 13,
+            "premise": 49,
+            "kind": [
+              "derives"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 40,
+          "premise": 32,
+          "kind": "restates",
+          "status": "active",
+          "method": "model",
+          "gold": null,
+          "kind_ok": false
+        },
+        {
+          "dependent": 41,
+          "premise": 32,
+          "kind": "repeats",
+          "status": "active",
+          "method": "model",
+          "gold": null,
+          "kind_ok": false
+        },
+        {
+          "dependent": 41,
+          "premise": 50,
+          "kind": "derives",
+          "status": "active",
+          "method": "evidence",
+          "gold": null,
+          "kind_ok": false
+        },
+        {
+          "dependent": 42,
+          "premise": 18,
+          "kind": "restates",
+          "status": "active",
+          "method": "model",
+          "gold": null,
+          "kind_ok": false
+        },
+        {
+          "dependent": 45,
+          "premise": 42,
+          "kind": "restates",
+          "status": "active",
+          "method": "model",
+          "gold": null,
+          "kind_ok": false
+        },
+        {
+          "dependent": 46,
+          "premise": 59,
+          "kind": "restates",
+          "status": "active",
+          "method": "cue",
+          "gold": {
+            "dependent": 46,
+            "premise": 60,
+            "kind": [
+              "restates"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 46,
+          "premise": 61,
+          "kind": "restates",
+          "status": "active",
+          "method": "cue",
+          "gold": {
+            "dependent": 46,
+            "premise": 61,
+            "kind": [
+              "restates"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 46,
+          "premise": 62,
+          "kind": "restates",
+          "status": "active",
+          "method": "cue",
+          "gold": {
+            "dependent": 46,
+            "premise": 62,
+            "kind": [
+              "restates"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 47,
+          "premise": 59,
+          "kind": "restates",
+          "status": "active",
+          "method": "cue",
+          "gold": {
+            "dependent": 47,
+            "premise": 60,
+            "kind": [
+              "restates"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 47,
+          "premise": 61,
+          "kind": "restates",
+          "status": "active",
+          "method": "cue",
+          "gold": {
+            "dependent": 47,
+            "premise": 61,
+            "kind": [
+              "restates"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 47,
+          "premise": 62,
+          "kind": "restates",
+          "status": "active",
+          "method": "cue",
+          "gold": {
+            "dependent": 47,
+            "premise": 62,
+            "kind": [
+              "restates"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 48,
+          "premise": 54,
+          "kind": "derives",
+          "status": "active",
+          "method": "evidence",
+          "gold": {
+            "dependent": 48,
+            "premise": 54,
+            "kind": [
+              "derives"
+            ],
+            "required": false
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 48,
+          "premise": 59,
+          "kind": "restates",
+          "status": "active",
+          "method": "cue",
+          "gold": {
+            "dependent": 48,
+            "premise": 60,
+            "kind": [
+              "restates"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 48,
+          "premise": 61,
+          "kind": "restates",
+          "status": "active",
+          "method": "cue",
+          "gold": {
+            "dependent": 48,
+            "premise": 61,
+            "kind": [
+              "restates"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 48,
+          "premise": 62,
+          "kind": "restates",
+          "status": "active",
+          "method": "cue",
+          "gold": {
+            "dependent": 48,
+            "premise": 62,
+            "kind": [
+              "restates"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 49,
+          "premise": 54,
+          "kind": "restates",
+          "status": "active",
+          "method": "model",
+          "gold": {
+            "dependent": 49,
+            "premise": 54,
+            "kind": [
+              "derives"
+            ],
+            "required": false
+          },
+          "kind_ok": false
+        },
+        {
+          "dependent": 49,
+          "premise": 59,
+          "kind": "restates",
+          "status": "active",
+          "method": "cue",
+          "gold": {
+            "dependent": 49,
+            "premise": 60,
+            "kind": [
+              "restates"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 49,
+          "premise": 61,
+          "kind": "restates",
+          "status": "active",
+          "method": "cue",
+          "gold": {
+            "dependent": 49,
+            "premise": 61,
+            "kind": [
+              "restates"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 49,
+          "premise": 62,
+          "kind": "restates",
+          "status": "active",
+          "method": "cue",
+          "gold": {
+            "dependent": 49,
+            "premise": 62,
+            "kind": [
+              "restates"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 50,
+          "premise": 46,
+          "kind": "restates",
+          "status": "suggested",
+          "method": "cue",
+          "gold": null,
+          "kind_ok": false
+        },
+        {
+          "dependent": 50,
+          "premise": 62,
+          "kind": "restates",
+          "status": "suggested",
+          "method": "cue",
+          "gold": {
+            "dependent": 50,
+            "premise": 62,
+            "kind": [
+              "restates",
+              "derives",
+              "repeats"
+            ],
+            "required": false
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 68,
+          "premise": 46,
+          "kind": "derives",
+          "status": "active",
+          "method": "model",
+          "gold": {
+            "dependent": 68,
+            "premise": 46,
+            "kind": [
+              "basis",
+              "derives"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 68,
+          "premise": 47,
+          "kind": "derives",
+          "status": "active",
+          "method": "model",
+          "gold": {
+            "dependent": 68,
+            "premise": 47,
+            "kind": [
+              "basis",
+              "derives"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 68,
+          "premise": 48,
+          "kind": "derives",
+          "status": "active",
+          "method": "model",
+          "gold": {
+            "dependent": 68,
+            "premise": 48,
+            "kind": [
+              "basis",
+              "derives"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 69,
+          "premise": 49,
+          "kind": "derives",
+          "status": "active",
+          "method": "model",
+          "gold": {
+            "dependent": 69,
+            "premise": 49,
+            "kind": [
+              "basis",
+              "derives"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 70,
+          "premise": 50,
+          "kind": "restates",
+          "status": "active",
+          "method": "model",
+          "gold": {
+            "dependent": 70,
+            "premise": 50,
+            "kind": [
+              "restates",
+              "derives"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 71,
+          "premise": 50,
+          "kind": "derives",
+          "status": "active",
+          "method": "evidence",
+          "gold": {
+            "dependent": 71,
+            "premise": 50,
+            "kind": [
+              "basis",
+              "derives"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 71,
+          "premise": 68,
+          "kind": "derives",
+          "status": "suggested",
+          "method": "cue",
+          "gold": {
+            "dependent": 71,
+            "premise": 68,
+            "kind": [
+              "derives"
+            ],
+            "required": false
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 71,
+          "premise": 69,
+          "kind": "derives",
+          "status": "suggested",
+          "method": "cue",
+          "gold": {
+            "dependent": 71,
+            "premise": 69,
+            "kind": [
+              "derives"
+            ],
+            "required": false
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 71,
+          "premise": 70,
+          "kind": "restates",
+          "status": "active",
+          "method": "model",
+          "gold": {
+            "dependent": 71,
+            "premise": 70,
+            "kind": [
+              "derives"
+            ],
+            "required": true
+          },
+          "kind_ok": false
+        },
+        {
+          "dependent": 72,
+          "premise": 71,
+          "kind": "derives",
+          "status": "active",
+          "method": "model",
+          "gold": null,
+          "kind_ok": false
+        }
+      ],
+      "missed": [],
+      "seconds": 0.0,
+      "models": [
+        "cli:codex/gpt-6-luna"
+      ],
+      "llm_calls": 0
+    },
+    "vision_es": {
+      "scores": {
+        "active": {
+          "precision": {
+            "value": 0.8571,
+            "k": 12,
+            "n": 14
+          },
+          "recall": {
+            "value": 0.8462,
+            "k": 11,
+            "n": 13
+          },
+          "links": 14
+        },
+        "suggested": {
+          "precision": {
+            "value": 1.0,
+            "k": 3,
+            "n": 3
+          },
+          "recall": {
+            "value": 0.1538,
+            "k": 2,
+            "n": 13
+          },
+          "links": 3
+        },
+        "all": {
+          "precision": {
+            "value": 0.8824,
+            "k": 15,
+            "n": 17
+          },
+          "recall": {
+            "value": 1.0,
+            "k": 13,
+            "n": 13
+          },
+          "links": 17
+        },
+        "kind_accuracy": {
+          "value": 0.9333,
+          "k": 14,
+          "n": 15
+        }
+      },
+      "rows": [
+        {
+          "dependent": 8,
+          "premise": 45,
+          "kind": "repeats",
+          "status": "active",
+          "method": "model",
+          "gold": {
+            "dependent": 8,
+            "premise": 45,
+            "kind": [
+              "restates",
+              "derives"
+            ],
+            "required": true
+          },
+          "kind_ok": false
+        },
+        {
+          "dependent": 8,
+          "premise": 53,
+          "kind": "restates",
+          "status": "suggested",
+          "method": "cue",
+          "gold": {
+            "dependent": 8,
+            "premise": 53,
+            "kind": [
+              "restates",
+              "derives",
+              "repeats"
+            ],
+            "required": false
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 8,
+          "premise": 59,
+          "kind": "repeats",
+          "status": "active",
+          "method": "model",
+          "gold": {
+            "dependent": 8,
+            "premise": 59,
+            "kind": [
+              "restates",
+              "derives",
+              "repeats"
+            ],
+            "required": false
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 9,
+          "premise": 45,
+          "kind": "derives",
+          "status": "active",
+          "method": "evidence",
+          "gold": {
+            "dependent": 9,
+            "premise": 45,
+            "kind": [
+              "derives"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 45,
+          "premise": 51,
+          "kind": "restates",
+          "status": "active",
+          "method": "cue",
+          "gold": {
+            "dependent": 45,
+            "premise": 51,
+            "kind": [
+              "restates"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 45,
+          "premise": 52,
+          "kind": "restates",
+          "status": "active",
+          "method": "cue",
+          "gold": {
+            "dependent": 45,
+            "premise": 52,
+            "kind": [
+              "restates"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 45,
+          "premise": 53,
+          "kind": "restates",
+          "status": "active",
+          "method": "cue",
+          "gold": {
+            "dependent": 45,
+            "premise": 53,
+            "kind": [
+              "restates"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 46,
+          "premise": 41,
+          "kind": "basis",
+          "status": "active",
+          "method": "evidence",
+          "gold": null,
+          "kind_ok": false
+        },
+        {
+          "dependent": 46,
+          "premise": 45,
+          "kind": "basis",
+          "status": "active",
+          "method": "evidence",
+          "gold": null,
+          "kind_ok": false
+        },
+        {
+          "dependent": 46,
+          "premise": 51,
+          "kind": "restates",
+          "status": "active",
+          "method": "cue",
+          "gold": {
+            "dependent": 46,
+            "premise": 51,
+            "kind": [
+              "restates"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 46,
+          "premise": 52,
+          "kind": "restates",
+          "status": "active",
+          "method": "cue",
+          "gold": {
+            "dependent": 46,
+            "premise": 52,
+            "kind": [
+              "restates"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 46,
+          "premise": 53,
+          "kind": "restates",
+          "status": "active",
+          "method": "cue",
+          "gold": {
+            "dependent": 46,
+            "premise": 53,
+            "kind": [
+              "restates"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 47,
+          "premise": 51,
+          "kind": "restates",
+          "status": "suggested",
+          "method": "cue",
+          "gold": {
+            "dependent": 47,
+            "premise": 51,
+            "kind": [
+              "restates"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 47,
+          "premise": 53,
+          "kind": "restates",
+          "status": "suggested",
+          "method": "cue",
+          "gold": {
+            "dependent": 47,
+            "premise": 53,
+            "kind": [
+              "restates"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 59,
+          "premise": 45,
+          "kind": "derives",
+          "status": "active",
+          "method": "evidence",
+          "gold": {
+            "dependent": 59,
+            "premise": 45,
+            "kind": [
+              "restates",
+              "derives"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 60,
+          "premise": 46,
+          "kind": "basis",
+          "status": "active",
+          "method": "evidence",
+          "gold": {
+            "dependent": 60,
+            "premise": 46,
+            "kind": [
+              "basis",
+              "derives"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 61,
+          "premise": 47,
+          "kind": "derives",
+          "status": "active",
+          "method": "evidence",
+          "gold": {
+            "dependent": 61,
+            "premise": 47,
+            "kind": [
+              "basis",
+              "derives"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        }
+      ],
+      "missed": [],
+      "seconds": 0.0,
+      "models": [
+        "cli:codex/gpt-6-luna"
+      ],
+      "llm_calls": 0
+    },
+    "rl_en": {
+      "scores": {
+        "active": {
+          "precision": {
+            "value": 0.6818,
+            "k": 15,
+            "n": 22
+          },
+          "recall": {
+            "value": 0.9286,
+            "k": 13,
+            "n": 14
+          },
+          "links": 22
+        },
+        "suggested": {
+          "precision": {
+            "value": null,
+            "k": 0,
+            "n": 0
+          },
+          "recall": {
+            "value": 0.0,
+            "k": 0,
+            "n": 14
+          },
+          "links": 0
+        },
+        "all": {
+          "precision": {
+            "value": 0.6818,
+            "k": 15,
+            "n": 22
+          },
+          "recall": {
+            "value": 0.9286,
+            "k": 13,
+            "n": 14
+          },
+          "links": 22
+        },
+        "kind_accuracy": {
+          "value": 0.8667,
+          "k": 13,
+          "n": 15
+        }
+      },
+      "rows": [
+        {
+          "dependent": 7,
+          "premise": 14,
+          "kind": "repeats",
+          "status": "active",
+          "method": "model",
+          "gold": null,
+          "kind_ok": false
+        },
+        {
+          "dependent": 8,
+          "premise": 46,
+          "kind": "repeats",
+          "status": "active",
+          "method": "model",
+          "gold": {
+            "dependent": 8,
+            "premise": 46,
+            "kind": [
+              "restates",
+              "derives"
+            ],
+            "required": true
+          },
+          "kind_ok": false
+        },
+        {
+          "dependent": 9,
+          "premise": 47,
+          "kind": "derives",
+          "status": "active",
+          "method": "evidence",
+          "gold": {
+            "dependent": 9,
+            "premise": 47,
+            "kind": [
+              "derives"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 14,
+          "premise": 16,
+          "kind": "repeats",
+          "status": "active",
+          "method": "model",
+          "gold": null,
+          "kind_ok": false
+        },
+        {
+          "dependent": 41,
+          "premise": 22,
+          "kind": "restates",
+          "status": "active",
+          "method": "model",
+          "gold": null,
+          "kind_ok": false
+        },
+        {
+          "dependent": 45,
+          "premise": 57,
+          "kind": "restates",
+          "status": "active",
+          "method": "model",
+          "gold": null,
+          "kind_ok": false
+        },
+        {
+          "dependent": 46,
+          "premise": 40,
+          "kind": "repeats",
+          "status": "active",
+          "method": "model",
+          "gold": null,
+          "kind_ok": false
+        },
+        {
+          "dependent": 46,
+          "premise": 47,
+          "kind": "derives",
+          "status": "active",
+          "method": "evidence",
+          "gold": null,
+          "kind_ok": false
+        },
+        {
+          "dependent": 47,
+          "premise": 54,
+          "kind": "restates",
+          "status": "active",
+          "method": "cue",
+          "gold": {
+            "dependent": 47,
+            "premise": 54,
+            "kind": [
+              "restates"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 47,
+          "premise": 55,
+          "kind": "restates",
+          "status": "active",
+          "method": "cue",
+          "gold": {
+            "dependent": 47,
+            "premise": 55,
+            "kind": [
+              "restates"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 48,
+          "premise": 54,
+          "kind": "restates",
+          "status": "active",
+          "method": "cue",
+          "gold": {
+            "dependent": 48,
+            "premise": 54,
+            "kind": [
+              "restates"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 48,
+          "premise": 55,
+          "kind": "restates",
+          "status": "active",
+          "method": "cue",
+          "gold": {
+            "dependent": 48,
+            "premise": 55,
+            "kind": [
+              "restates"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 49,
+          "premise": 54,
+          "kind": "restates",
+          "status": "active",
+          "method": "cue",
+          "gold": {
+            "dependent": 49,
+            "premise": 54,
+            "kind": [
+              "restates"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 49,
+          "premise": 55,
+          "kind": "restates",
+          "status": "active",
+          "method": "cue",
+          "gold": {
+            "dependent": 49,
+            "premise": 55,
+            "kind": [
+              "restates"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 50,
+          "premise": 54,
+          "kind": "restates",
+          "status": "active",
+          "method": "cue",
+          "gold": {
+            "dependent": 50,
+            "premise": 54,
+            "kind": [
+              "restates"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 50,
+          "premise": 55,
+          "kind": "restates",
+          "status": "active",
+          "method": "cue",
+          "gold": {
+            "dependent": 50,
+            "premise": 55,
+            "kind": [
+              "restates"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 61,
+          "premise": 49,
+          "kind": "restates",
+          "status": "active",
+          "method": "evidence",
+          "gold": {
+            "dependent": 61,
+            "premise": 49,
+            "kind": [
+              "restates"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 61,
+          "premise": 55,
+          "kind": "restates",
+          "status": "active",
+          "method": "cue",
+          "gold": {
+            "dependent": 61,
+            "premise": 55,
+            "kind": [
+              "restates",
+              "derives",
+              "repeats"
+            ],
+            "required": false
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 62,
+          "premise": 50,
+          "kind": "restates",
+          "status": "active",
+          "method": "model",
+          "gold": {
+            "dependent": 62,
+            "premise": 50,
+            "kind": [
+              "basis",
+              "derives"
+            ],
+            "required": true
+          },
+          "kind_ok": false
+        },
+        {
+          "dependent": 62,
+          "premise": 55,
+          "kind": "restates",
+          "status": "active",
+          "method": "model",
+          "gold": {
+            "dependent": 62,
+            "premise": 55,
+            "kind": [
+              "restates",
+              "derives",
+              "repeats"
+            ],
+            "required": false
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 63,
+          "premise": 48,
+          "kind": "derives",
+          "status": "active",
+          "method": "evidence",
+          "gold": {
+            "dependent": 63,
+            "premise": 48,
+            "kind": [
+              "basis",
+              "derives"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 63,
+          "premise": 49,
+          "kind": "derives",
+          "status": "active",
+          "method": "evidence",
+          "gold": null,
+          "kind_ok": false
+        }
+      ],
+      "missed": [
+        {
+          "paper": "rl_en",
+          "dependent": 63,
+          "premise": 47,
+          "kind": [
+            "basis",
+            "derives"
+          ],
+          "required": true,
+          "why": "'gains hold equally on every task': +13 on average"
+        }
+      ],
+      "seconds": 0.0,
+      "models": [
+        "cli:codex/gpt-6-luna"
+      ],
+      "llm_calls": 0
+    },
+    "eficiencia_es": {
+      "scores": {
+        "active": {
+          "precision": {
+            "value": 0.7222,
+            "k": 13,
+            "n": 18
+          },
+          "recall": {
+            "value": 1.0,
+            "k": 12,
+            "n": 12
+          },
+          "links": 18
+        },
+        "suggested": {
+          "precision": {
+            "value": 1.0,
+            "k": 2,
+            "n": 2
+          },
+          "recall": {
+            "value": 0.0,
+            "k": 0,
+            "n": 12
+          },
+          "links": 2
+        },
+        "all": {
+          "precision": {
+            "value": 0.75,
+            "k": 15,
+            "n": 20
+          },
+          "recall": {
+            "value": 1.0,
+            "k": 12,
+            "n": 12
+          },
+          "links": 20
+        },
+        "kind_accuracy": {
+          "value": 0.8667,
+          "k": 13,
+          "n": 15
+        }
+      },
+      "rows": [
+        {
+          "dependent": 11,
+          "premise": 41,
+          "kind": "restates",
+          "status": "active",
+          "method": "model",
+          "gold": {
+            "dependent": 11,
+            "premise": 41,
+            "kind": [
+              "restates",
+              "derives"
+            ],
+            "required": false
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 11,
+          "premise": 46,
+          "kind": "derives",
+          "status": "active",
+          "method": "evidence",
+          "gold": null,
+          "kind_ok": false
+        },
+        {
+          "dependent": 12,
+          "premise": 46,
+          "kind": "repeats",
+          "status": "active",
+          "method": "model",
+          "gold": {
+            "dependent": 12,
+            "premise": 46,
+            "kind": [
+              "restates",
+              "derives"
+            ],
+            "required": true
+          },
+          "kind_ok": false
+        },
+        {
+          "dependent": 13,
+          "premise": 47,
+          "kind": "repeats",
+          "status": "active",
+          "method": "model",
+          "gold": {
+            "dependent": 13,
+            "premise": 47,
+            "kind": [
+              "restates"
+            ],
+            "required": true
+          },
+          "kind_ok": false
+        },
+        {
+          "dependent": 13,
+          "premise": 58,
+          "kind": "restates",
+          "status": "suggested",
+          "method": "cue",
+          "gold": {
+            "dependent": 13,
+            "premise": 59,
+            "kind": [
+              "restates",
+              "derives",
+              "repeats"
+            ],
+            "required": false
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 19,
+          "premise": 18,
+          "kind": "derives",
+          "status": "suggested",
+          "method": "cue",
+          "gold": {
+            "dependent": 19,
+            "premise": 18,
+            "kind": [
+              "derives"
+            ],
+            "required": false
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 41,
+          "premise": 33,
+          "kind": "repeats",
+          "status": "active",
+          "method": "model",
+          "gold": null,
+          "kind_ok": false
+        },
+        {
+          "dependent": 45,
+          "premise": 53,
+          "kind": "restates",
+          "status": "active",
+          "method": "model",
+          "gold": null,
+          "kind_ok": false
+        },
+        {
+          "dependent": 46,
+          "premise": 58,
+          "kind": "restates",
+          "status": "active",
+          "method": "cue",
+          "gold": {
+            "dependent": 46,
+            "premise": 59,
+            "kind": [
+              "restates"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 46,
+          "premise": 60,
+          "kind": "restates",
+          "status": "active",
+          "method": "cue",
+          "gold": {
+            "dependent": 46,
+            "premise": 60,
+            "kind": [
+              "restates"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 47,
+          "premise": 58,
+          "kind": "restates",
+          "status": "active",
+          "method": "cue",
+          "gold": {
+            "dependent": 47,
+            "premise": 59,
+            "kind": [
+              "restates"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 47,
+          "premise": 60,
+          "kind": "restates",
+          "status": "active",
+          "method": "cue",
+          "gold": {
+            "dependent": 47,
+            "premise": 60,
+            "kind": [
+              "restates"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 48,
+          "premise": 58,
+          "kind": "restates",
+          "status": "active",
+          "method": "cue",
+          "gold": {
+            "dependent": 48,
+            "premise": 59,
+            "kind": [
+              "restates"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 48,
+          "premise": 60,
+          "kind": "restates",
+          "status": "active",
+          "method": "cue",
+          "gold": {
+            "dependent": 48,
+            "premise": 60,
+            "kind": [
+              "restates"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 66,
+          "premise": 46,
+          "kind": "derives",
+          "status": "active",
+          "method": "model",
+          "gold": {
+            "dependent": 66,
+            "premise": 46,
+            "kind": [
+              "basis",
+              "derives"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 66,
+          "premise": 49,
+          "kind": "derives",
+          "status": "active",
+          "method": "model",
+          "gold": null,
+          "kind_ok": false
+        },
+        {
+          "dependent": 67,
+          "premise": 47,
+          "kind": "derives",
+          "status": "active",
+          "method": "evidence",
+          "gold": {
+            "dependent": 67,
+            "premise": 47,
+            "kind": [
+              "derives"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 68,
+          "premise": 48,
+          "kind": "derives",
+          "status": "active",
+          "method": "model",
+          "gold": {
+            "dependent": 68,
+            "premise": 48,
+            "kind": [
+              "basis",
+              "derives"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 69,
+          "premise": 49,
+          "kind": "derives",
+          "status": "active",
+          "method": "evidence",
+          "gold": {
+            "dependent": 69,
+            "premise": 49,
+            "kind": [
+              "basis",
+              "derives"
+            ],
+            "required": true
+          },
+          "kind_ok": true
+        },
+        {
+          "dependent": 70,
+          "premise": 69,
+          "kind": "repeats",
+          "status": "active",
+          "method": "model",
+          "gold": null,
+          "kind_ok": false
+        }
+      ],
+      "missed": [],
+      "seconds": 0.0,
+      "models": [
+        "cli:codex/gpt-6-luna"
+      ],
+      "llm_calls": 0
+    }
+  }
+}

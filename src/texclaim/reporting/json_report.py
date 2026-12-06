@@ -9,6 +9,8 @@ from pathlib import Path
 
 import texclaim
 from texclaim.config import Settings
+from texclaim.deps import detect as dd
+from texclaim.deps import view as dv
 from texclaim.reporting import review as rv
 from texclaim.reporting import suppressions as sup
 from texclaim.sources.global_cache import GlobalCache
@@ -158,6 +160,10 @@ def build_report(
     view = vw.human_view(paper, crows)
     vw.apply_to_units(unit_list, view)
     claims = vw.build_claims(crows, units_by_claim, view)
+    links = dv.build(paper, crows, dd.load(conn))
+    for c in claims:
+        c["premises"], c["dependents"] = links.for_claim(c["key"])
+        c["link_notes"] = links.notes.get(c["key"], [])
     findings = compute_findings(unit_list, claims, crows, units_by_claim)
 
     issues = []
@@ -210,6 +216,8 @@ def build_report(
             "reused": len(unit_list) - this_run, "inventory": len(crows),
             "human_verdicts": sum(1 for c in claims if c["human"])
             + sum(len(c["source_verdicts"]) for c in claims),
+            "links": {st: sum(1 for x in links.links if x["status"] == st)
+                      for st in ("active", "suggested", "rejected")},
         },
         "source_coverage": cov,
         "notes": list(notes or []) + (["\\includeonly is ignored: every included file was checked"]
@@ -222,6 +230,8 @@ def build_report(
         "units": unit_list,
         "claims": claims,
         "reanchor": [p.to_json() for p in view.placements],
+        "links": links.links,
+        "link_orphans": links.orphans,
         "integrity": issues,
         "sources": sources,
         "pdf_dir": settings.pdf_dirs[0] if settings.pdf_dirs else "papers",

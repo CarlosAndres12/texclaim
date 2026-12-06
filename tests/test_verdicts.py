@@ -131,7 +131,8 @@ def _as_v3(paper):
     conn = sqlite3.connect(paper / ".texclaim/state.db")
     conn.executescript(
         "DROP INDEX claims_by_key; ALTER TABLE claims DROP COLUMN claim_key;"
-        " ALTER TABLE claims DROP COLUMN ordinal; PRAGMA user_version = 4;"
+        " ALTER TABLE claims DROP COLUMN ordinal; DROP TABLE self_spans; DROP TABLE claim_links;"
+        " PRAGMA user_version = 4;"
     )
     conn.close()
     rep = report(paper)

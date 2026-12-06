@@ -154,6 +154,27 @@ def human_set(folder: Path) -> Callable[[Unit], bool] | None:
     return check
 
 
+def _refresh_links(conn, folder: Path, settings: Settings, verifier, cache_dir) -> list[str]:
+    """Recompute the dependency links (free; model links only when asked for). A failure here
+    never fails the check: the links are left as they were."""
+    import logging
+
+    from texclaim.deps.service import refresh
+
+    cache = GlobalCache(paths.global_cache_dir(cache_dir))
+    try:
+        stats = refresh(conn, folder, settings, verifier=verifier, cache=cache)
+    except Exception as e:  # noqa: BLE001
+        logging.getLogger(__name__).warning("dependency links: %s", e)
+        return [f"dependency links were not updated: {type(e).__name__}"]
+    finally:
+        cache.close()
+    if stats["model_calls"]:
+        return [f"dependency links: {stats['model_calls']} model call(s) "
+                f"(${stats['cost']:.4f})"]  # fmt: skip
+    return []
+
+
 def make_verifier(settings: Settings, api_key: str | None = None) -> Verifier:
     from texclaim.config import require_model
     from texclaim.verifier.llm_client import LiteLLMVerifier
@@ -342,6 +363,9 @@ def _run_check_locked(folder, settings, verifier, opts, extractor, stop, handle_
                 status = "interrupted"
             elif qres.budget_exhausted:
                 status = "budget_exhausted"
+        if opts.on_stage:
+            opts.on_stage("links")
+        notices.extend(_refresh_links(conn, folder, settings, verifier, opts.cache_dir))
         finish_run(
             conn, run_id, status, qres.llm_calls, qres.cost_usd, prep.budget.openalex_spent
         )  # fmt: skip

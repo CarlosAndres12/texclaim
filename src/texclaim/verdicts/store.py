@@ -66,9 +66,7 @@ def _lock(paper: Path) -> FileLock:
     return FileLock(str(d / (FILE + ".lock")), timeout=10)
 
 
-def load(paper: Path) -> dict[str, dict]:
-    """Every stored verdict by target. A damaged file reads as empty (and is never overwritten
-    silently: `save` refuses to replace a file it could not read)."""
+def _read_doc(paper: Path) -> dict:
     p = path(paper)
     if not p.exists():
         return {}
@@ -76,10 +74,29 @@ def load(paper: Path) -> dict[str, dict]:
         data = json.loads(p.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
-    items = data.get("verdicts") if isinstance(data, dict) else None
+    return data if isinstance(data, dict) else {}
+
+
+def load(paper: Path) -> dict[str, dict]:
+    """Every stored verdict by target. A damaged file reads as empty (and is never overwritten
+    silently: `save` refuses to replace a file it could not read)."""
+    items = _read_doc(paper).get("verdicts")
     if not isinstance(items, dict):
         return {}
     return {str(k): v for k, v in items.items() if isinstance(v, dict) and v.get("verdict")}
+
+
+def load_links(paper: Path) -> dict[str, dict]:
+    """Human link edits by pair (`K-dependent>K-premise`): added, confirmed, re-kinded or
+    rejected links (phase 24)."""
+    items = _read_doc(paper).get("links")
+    if not isinstance(items, dict):
+        return {}
+    return {
+        str(k): v for k, v in items.items()
+        if isinstance(v, dict) and v.get("dependent") and v.get("premise")
+        and v.get("status") in ("active", "rejected")
+    }  # fmt: skip
 
 
 def _readable(paper: Path) -> bool:
@@ -93,12 +110,17 @@ def _readable(paper: Path) -> bool:
         return False
 
 
-def _write(paper: Path, items: dict[str, dict]) -> None:
+def _write(paper: Path, items: dict[str, dict], links: dict[str, dict] | None = None) -> None:
+    """Write the verdicts (and the links, when given; else the stored ones are kept)."""
     from texclaim.init_project import ensure_gitignore
 
     ensure_gitignore(paper)
     p = path(paper)
-    body = {"version": 1, "verdicts": dict(sorted(items.items()))}
+    if links is None:
+        links = load_links(paper)
+    body: dict = {"version": 1, "verdicts": dict(sorted(items.items()))}
+    if links:
+        body["links"] = dict(sorted(links.items()))
     fd, tmp = tempfile.mkstemp(dir=p.parent, prefix=".verdicts.")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
@@ -165,6 +187,43 @@ def apply_change(
             })  # fmt: skip
         _write(paper, items)
     return before
+
+
+def pair(dependent: str, premise: str) -> str:
+    return f"{dependent}>{premise}"
+
+
+def apply_link_change(
+    paper: Path, changes: list[tuple[str, dict | None]], *, action: str = "link"
+) -> list[dict | None]:
+    """Set or remove (None) human link records by pair, in one locked write. Returns the previous
+    records, in order."""
+    with _lock(paper):
+        if not _readable(paper):
+            raise VerdictError(f"{path(paper)} cannot be read; fix or remove it first")
+        links = load_links(paper)
+        before = []
+        now = datetime.now(UTC).isoformat(timespec="seconds")
+        for key, rec in changes:
+            prev = links.get(key)
+            before.append(prev)
+            if rec is None:
+                links.pop(key, None)
+            else:
+                links[key] = rec
+            _log(paper, {
+                "at": now, "by": reviewer(), "action": action, "target": key,
+                "from": _link_label(prev), "to": _link_label(rec),
+                "note": (rec or {}).get("note") or None,
+            })  # fmt: skip
+        _write(paper, load(paper), links)
+    return before
+
+
+def _link_label(rec: dict | None) -> str | None:
+    if not rec:
+        return None
+    return "rejected" if rec.get("status") == "rejected" else rec.get("kind")
 
 
 def make_record(

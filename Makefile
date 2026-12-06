@@ -1,4 +1,4 @@
-.PHONY: install-global test lint eval eval-papers eval-synthetic eval-table web serve examples e2e
+.PHONY: install-global test lint eval eval-papers eval-synthetic eval-table eval-deps web serve examples e2e
 
 install-global:
 	./scripts/install.sh
@@ -21,6 +21,10 @@ eval-papers:
 eval-synthetic:
 	@test -n "$(MODEL)" || { echo "usage: make eval-synthetic MODEL=<model>"; exit 2; }
 	python evals/papers.py --set synthetic --model "$(MODEL)" $(ARGS)
+
+eval-deps:
+	@test -n "$(MODEL)" || { echo "usage: make eval-deps MODEL=<model> [ARGS=--llm]"; exit 2; }
+	python evals/deps/score.py --model "$(MODEL)" $(ARGS)
 
 eval-table:
 	python evals/papers.py --table

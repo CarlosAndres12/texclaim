@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/misc";
 import { EmptyState, ErrorState, VerdictMark } from "@/components/common";
 import { VerdictPicker } from "@/components/VerdictPicker";
+import { DependencyPanel } from "@/components/DependencyPanel";
 import { isNotFound, useReport } from "./hooks";
 
 type Filter = "all" | "mine" | "flagged" | "unchecked";
@@ -86,6 +87,7 @@ function ClaimDetail({ c, project }: { c: ClaimRow; project: Project }) {
           ))}
         </div>
       )}
+      <DependencyPanel pid={project.id} claimKey={c.key} className="border-t pt-3" />
     </div>
   );
 }
@@ -148,6 +150,12 @@ export default function ClaimsTab({ project }: { project: Project }) {
                       {c.section && <span className="font-sans">{c.section}</span>}
                     </span>
                   </span>
+                  {((c.premises?.length ?? 0) + (c.dependents?.length ?? 0)) > 0 && (
+                    <span className="shrink-0 font-mono text-[11px] text-muted-foreground tabular-nums" data-testid="claim-links"
+                      title={t("links.reliesOn") + ` ${c.premises?.length ?? 0} · ` + t("links.usedBy") + ` ${c.dependents?.length ?? 0}`}>
+                      ↑{c.premises?.length ?? 0} ↓{c.dependents?.length ?? 0}
+                    </span>
+                  )}
                   {c.verdict_source === "human" && <span className="shrink-0 rounded-sm bg-well px-1.5 text-[11px] text-ink-2" data-testid="claim-yours">{t("verdicts.yours")}: {t(`verdicts.label.${c.human!.label}`)}</span>}
                 </button>
                 {open === c.key && <ClaimDetail c={c} project={project} />}

@@ -31,6 +31,8 @@ CREATE TABLE IF NOT EXISTS crossref_works(
 CREATE TABLE IF NOT EXISTS query_terms(
   claim_hash TEXT NOT NULL, language TEXT NOT NULL, terms TEXT NOT NULL,
   PRIMARY KEY(claim_hash, language));
+CREATE TABLE IF NOT EXISTS link_proposals(
+  cache_key TEXT PRIMARY KEY, json TEXT NOT NULL, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS negative(
   id_type TEXT NOT NULL, id_value TEXT NOT NULL, provider TEXT NOT NULL,
   reason TEXT, checked_at TEXT NOT NULL, PRIMARY KEY(id_type, id_value, provider));
@@ -167,6 +169,19 @@ class GlobalCache:
     def put_terms(self, claim_hash: str, language: str, terms: str) -> None:
         self.db.execute(
             "INSERT OR REPLACE INTO query_terms VALUES (?,?,?)", (claim_hash, language, terms)
+        )
+
+    # ---- dependency links proposed by a model (by batch content) ----------------------
+    def get_links(self, cache_key: str) -> list | None:
+        row = self.db.execute(
+            "SELECT json FROM link_proposals WHERE cache_key=?", (cache_key,)
+        ).fetchone()
+        return json.loads(row["json"]) if row else None
+
+    def put_links(self, cache_key: str, items: list) -> None:
+        self.db.execute(
+            "INSERT OR REPLACE INTO link_proposals VALUES (?,?,?)",
+            (cache_key, json.dumps(items, ensure_ascii=False), _iso(_now())),
         )
 
     # ---- extracted text -----------------------------------------------------------------

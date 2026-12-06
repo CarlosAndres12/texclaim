@@ -180,6 +180,18 @@ function Advanced({ s, set }: { s: WebSettings; set: <K extends keyof WebSetting
         <Row label={t("advanced.maxInternal")} hint={t("advanced.maxInternalHint")}>
           <NumberField label={t("advanced.maxInternal")} value={s.internal_max_claims} placeholder={d?.internal_max_claims ?? 150} onChange={(v) => set("internal_max_claims", v)} />
         </Row>
+        <Row label={t("advanced.linksDetect")} hint={t("advanced.linksDetectHint")}>
+          <div className="w-64"><Select ariaLabel={t("advanced.linksDetect")} value={s.links_detect ?? "__default"}
+            onValueChange={(v) => set("links_detect", v === "__default" ? null : v)}
+            options={[{ value: "__default", label: t("advanced.default", { value: t(`advanced.links.${d?.links_detect ?? "free"}`) }) },
+              ...["free", "llm", "off"].map((v) => ({ value: v, label: t(`advanced.links.${v}`) }))]} /></div>
+        </Row>
+        <Row label={t("advanced.evidenceLinks")} hint={t("advanced.evidenceLinksHint")}>
+          <div className="w-64"><Select ariaLabel={t("advanced.evidenceLinks")} value={s.evidence_links ?? "__default"}
+            onValueChange={(v) => set("evidence_links", v === "__default" ? null : v)}
+            options={[{ value: "__default", label: t("advanced.default", { value: t(`advanced.evidenceMode.${d?.evidence_links ?? "auto"}`) }) },
+              ...["auto", "active", "suggested"].map((v) => ({ value: v, label: t(`advanced.evidenceMode.${v}`) }))]} /></div>
+        </Row>
       </div>
     </details>
   );

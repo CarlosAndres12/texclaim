@@ -34,6 +34,8 @@ export interface GlobalConfig {
     pdf_dirs: string[];
     internal_max_claims: number;
     screening: string;
+    links_detect: string;
+    evidence_links: string;
   };
 }
 
@@ -81,6 +83,8 @@ export interface WebSettings {
   extra_cite_commands?: string[] | null;
   internal_max_claims?: number | null;
   screening?: string | null;
+  links_detect?: string | null;
+  evidence_links?: string | null;
 }
 
 export interface Summary {
@@ -227,6 +231,38 @@ export interface ClaimRow {
   source_verdicts: Record<string, HumanVerdict>;
   effective_verdict: Verdict | null;
   verdict_source: "human" | "model" | null;
+  premises?: string[];
+  dependents?: string[];
+  link_notes?: string[];
+}
+
+export type LinkKind = "repeats" | "restates" | "derives" | "basis";
+export const LINK_KINDS: Exclude<LinkKind, "basis">[] = ["derives", "restates", "repeats"];
+
+/** `dependent` rests on `premise` (PLAN_V4 §4). */
+export interface ClaimLink {
+  id: string;
+  dependent: string;
+  premise: string;
+  kind: LinkKind;
+  status: "active" | "suggested" | "rejected";
+  origin: "auto" | "human";
+  method: "duplicate" | "evidence" | "cue" | "model" | "human";
+  group: string | null;
+  detail: { quote?: string; cue?: string; numbers?: string[]; verdict?: Verdict; methods?: string[] };
+  note: string | null;
+  by: string | null;
+  carried: { from: string } | null;
+  human?: "added" | "confirmed";
+  dependent_at: { file?: string; line?: number; text?: string };
+  premise_at: { file?: string; line?: number; text?: string };
+}
+
+export interface LinkChange {
+  link: ClaimLink | null;
+  previous: { status: "active" | "rejected"; kind?: LinkKind; group?: string | null; note?: string } | null;
+  warning: string | null;
+  target: string;
 }
 
 export interface Placement {
@@ -314,6 +350,8 @@ export interface Report {
   compiled_pdf?: string | null;
   claims?: ClaimRow[];
   reanchor?: Placement[];
+  links?: ClaimLink[];
+  link_orphans?: { target: string; dependent: string; premise: string; status: string }[];
 }
 
 export interface Outline {
@@ -365,6 +403,7 @@ export interface GraphNode {
   status?: string;
   bib_key?: string;
   year?: string | null;
+  key?: string;
   degree: number;
   pagerank: number;
   community: number;
@@ -482,6 +521,10 @@ export const api = {
     req<VerdictChange>(`/api/projects/${id}/verdicts`, json("PUT", body)),
   placeVerdict: (id: string, body: { target: string; action: "confirm" | "attach" | "delete"; claim?: string }) =>
     req<{ target: string; action: string; new_target: string | null }>(`/api/projects/${id}/verdicts/confirm`, json("POST", body)),
+  editLink: (id: string, body: { action: "add" | "confirm" | "reject" | "clear"; dependent: string; premise: string; kind?: LinkKind | null; group?: string | null; note?: string }) =>
+    req<LinkChange>(`/api/projects/${id}/links`, json("PUT", body)),
+  detectLinks: (id: string) =>
+    req<{ links: number; active: number; suggested: number }>(`/api/projects/${id}/links/detect`, json("POST", {})),
   graph: (id: string, rebuild = false) =>
     req<GraphData>(`/api/projects/${id}/graph${rebuild ? "?rebuild=true" : ""}`),
 };

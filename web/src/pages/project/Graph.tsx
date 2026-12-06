@@ -9,7 +9,7 @@ import Sigma from "sigma";
 import {
   Download, Image as ImageIcon, Maximize, Minus, Network, Plus, RefreshCw, Search, Terminal, X,
 } from "lucide-react";
-import { api, type GraphData, type GraphNode, type Project, type Verdict } from "@/lib/api";
+import { api, type ClaimLink, type GraphData, type GraphEdge, type GraphNode, type Project, type Verdict } from "@/lib/api";
 import { cleanClaim, cn, VERDICT_HEX } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -42,6 +42,18 @@ const ETYPE_HEX: Record<string, string> = {
   method: "#3d6a8a", dataset: "#2f6b62", metric: "#8a6a1f", task: "#4f5f87", result: "#9a3b5a", concept: "#77705f",
 };
 const ENTITY_IN_VERDICT_MODE = "#7f95a3";
+// Dependency links between claims: violet ink, faded when only suggested
+const DEP_HEX = "#5b4f91";
+
+/** Dependency links of the report as graph edges (claim nodes carry their key). */
+function dependencyEdges(data: GraphData | undefined, links: ClaimLink[] | undefined): (GraphEdge & { status: string })[] {
+  if (!data || !links) return [];
+  const byKey = new Map(data.nodes.filter((n) => n.kind === "claim" && n.key).map((n) => [n.key!, n.id]));
+  return links.flatMap((l) => {
+    const s = byKey.get(l.dependent), d = byKey.get(l.premise);
+    return l.status === "rejected" || !s || !d ? [] : [{ id: `dep:${l.id}`, source: s, target: d, kind: `dep_${l.kind}`, status: l.status }];
+  });
+}
 const COMMUNITY = ["#3d6a8a", "#a3660f", "#2f6b45", "#9a3b5a", "#5b4f91", "#2f6b62", "#8a6a1f", "#b3261e", "#4f5f87", "#6b5d45"];
 
 function nodeColor(n: GraphNode, mode: ColorMode): string {
@@ -61,7 +73,7 @@ function shorten(text: string, max: number) {
   return cut.slice(0, Math.max(cut.lastIndexOf(" "), max - 8)).replace(/[\s,.:;-]+$/, "") + "…";
 }
 
-function buildGraph(data: GraphData, kinds: Set<Kind>, mode: ColorMode, layout: LayoutMode, dark: boolean): Graph {
+function buildGraph(data: GraphData, kinds: Set<Kind>, mode: ColorMode, layout: LayoutMode, dark: boolean, deps: (GraphEdge & { status: string })[] = []): Graph {
   const g = new Graph({ multi: true, type: "directed" });
   const sections = data.stats.sections;
   const maxDeg = Math.max(1, ...data.nodes.map((n) => n.degree));
@@ -88,6 +100,13 @@ function buildGraph(data: GraphData, kinds: Set<Kind>, mode: ColorMode, layout: 
     g.addDirectedEdgeWithKey(e.id, e.source, e.target, {
       size: e.kind === "cites" || e.kind === "evidence" ? 1.6 : 0.8,
       color, kind: e.kind, type: "arrow",
+    });
+  }
+  for (const e of deps) {
+    if (!g.hasNode(e.source) || !g.hasNode(e.target)) continue;
+    g.addDirectedEdgeWithKey(e.id, e.source, e.target, {
+      size: e.status === "active" ? 2.2 : 1.2,
+      color: DEP_HEX + (e.status === "active" ? "e6" : "59"), kind: e.kind, type: "arrow",
     });
   }
   if (layout === "circular") {
@@ -129,6 +148,8 @@ export default function GraphTab({ project }: { project: Project }) {
   const [mode, setMode] = React.useState<ColorMode>("verdict");
   const [layout, setLayout] = React.useState<LayoutMode>("force");
   const [labels, setLabels] = React.useState(true);
+  const [showDeps, setShowDeps] = React.useState(true);
+  const depEdges = React.useMemo(() => dependencyEdges(data, report?.links), [data, report?.links]);
   const [selected, setSelected] = React.useState<string | null>(null);
   const [hovered, setHovered] = React.useState<string | null>(null);
   const [query, setQuery] = React.useState("");
@@ -141,7 +162,7 @@ export default function GraphTab({ project }: { project: Project }) {
   React.useEffect(() => {
     if (!data || !container.current) return;
     const dark = document.documentElement.classList.contains("dark");
-    const g = buildGraph(data, kinds, mode, layout, dark);
+    const g = buildGraph(data, kinds, mode, layout, dark, showDeps ? depEdges : []);
     graphRef.current = g;
     const labelDraw = labelRenderer((node, d) => {
       const { selected: sel, hovered: hov } = stateRef.current;
@@ -204,7 +225,7 @@ export default function GraphTab({ project }: { project: Project }) {
     labelDraw.attach(sigma);
     sigmaRef.current = sigma;
     return () => { sigma.kill(); sigmaRef.current = null; };
-  }, [data, kinds, mode, layout, labels]);
+  }, [data, kinds, mode, layout, labels, showDeps, depEdges]);
 
   React.useEffect(() => { sigmaRef.current?.refresh(); }, [selected, hovered, query]);
 
@@ -249,8 +270,9 @@ export default function GraphTab({ project }: { project: Project }) {
   if (!data) return null;
 
   const sel = selected ? nodesById.get(selected) : undefined;
+  const allEdges = showDeps ? [...data.edges, ...depEdges] : data.edges;
   const neighbours = sel
-    ? data.edges.filter((e) => e.source === sel.id || e.target === sel.id).map((e) => ({ e, other: nodesById.get(e.source === sel.id ? e.target : e.source)! })).filter((x) => x.other)
+    ? allEdges.filter((e) => e.source === sel.id || e.target === sel.id).map((e) => ({ e, other: nodesById.get(e.source === sel.id ? e.target : e.source)! })).filter((x) => x.other)
     : [];
   const unitFor = (n: GraphNode) => report?.units.find((u) => u.file === n.file && u.line === n.line && u.claim_text === n.text);
   const matches = query ? data.nodes.filter((n) => n.label.toLowerCase().includes(query.toLowerCase())).slice(0, 8) : [];
@@ -276,6 +298,7 @@ export default function GraphTab({ project }: { project: Project }) {
           <div className="w-[calc(50%-4px)] sm:w-40"><Select ariaLabel={t("graph.layout")} value={layout} onValueChange={(v) => setLayout(v as LayoutMode)} options={[{ value: "force", label: t("graph.force") }, { value: "section", label: t("graph.bySection") }, { value: "circular", label: t("graph.circular") }]} /></div>
           <div className="w-[calc(50%-4px)] sm:w-40"><Select ariaLabel={t("graph.colorBy")} value={mode} onValueChange={(v) => setMode(v as ColorMode)} options={[{ value: "verdict", label: t("graph.byVerdict") }, { value: "kind", label: t("graph.byKind") }, { value: "community", label: t("graph.byCommunity") }]} /></div>
           <Label className="text-xs font-normal"><Switch checked={labels} onCheckedChange={setLabels} />{t("graph.labels")}</Label>
+          <Label className="text-xs font-normal"><Switch checked={showDeps} onCheckedChange={setShowDeps} data-testid="graph-deps" />{t("graph.dependencies")} <span className="text-muted-foreground tabular-nums">{depEdges.length}</span></Label>
           <div className="ml-auto flex items-center gap-1">
             <span className="mr-2 text-xs text-muted-foreground tabular-nums">{t("graph.stats", { nodes: data.nodes.length, edges: data.edges.length })}</span>
             <Tooltip content={t("graph.rebuild")}><Button variant="ghost" size="icon-sm" aria-label={t("graph.rebuild")} disabled={isFetching} onClick={async () => { await qc.fetchQuery({ queryKey: ["graph", project.id], queryFn: () => api.graph(project.id, true) }); }}><RefreshCw className={cn(isFetching && "animate-spin")} /></Button></Tooltip>
@@ -300,6 +323,12 @@ export default function GraphTab({ project }: { project: Project }) {
           </div>
           <div ref={(el) => { overlays.current[1] = el; }} className="pointer-events-none absolute bottom-3 left-3 max-w-[260px] rounded-md border bg-card/95 p-2.5 text-[11px]">
             <p className="mb-1.5 font-medium">{t("graph.legend")}</p>
+            {showDeps && depEdges.length > 0 && (
+              <ul className="mb-1.5 grid grid-cols-2 gap-x-3 gap-y-1" data-testid="graph-deps-legend">
+                <li className="flex items-center gap-1.5"><span className="h-0.5 w-3" style={{ background: DEP_HEX }} />{t("graph.depActive")}</li>
+                <li className="flex items-center gap-1.5"><span className="h-px w-3" style={{ background: DEP_HEX + "80" }} />{t("graph.depSuggested")}</li>
+              </ul>
+            )}
             {mode === "verdict" ? (
               <ul className="grid grid-cols-2 gap-x-3 gap-y-1">
                 {(Object.keys(VERDICT_HEX) as (Verdict | "PENDING")[]).filter((v) => v !== "PENDING").map((v) => <li key={v} className="flex items-center gap-1.5"><span className="size-2 rounded-full" style={{ background: VERDICT_HEX[v] }} />{t(`verdict.${v}`)}</li>)}

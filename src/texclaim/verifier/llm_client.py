@@ -147,6 +147,20 @@ class LiteLLMVerifier:
             call.error = f"invalid JSON for the schema: {str(e)[:200]}"
         return call
 
+    async def ask(self, messages: list[dict], max_tokens: int = 2000) -> tuple[str | None, float]:
+        """One plain request (dependency links); (text or None on a provider error, cost)."""
+        try:
+            kw = self._kwargs()
+            kw.update(messages=messages, max_tokens=max_tokens)
+            resp = await self._complete(**kw)
+        except Exception:  # noqa: BLE001 - callers fall back to no answer
+            return None, 0.0
+        try:
+            cost = float(self._litellm.completion_cost(completion_response=resp))
+        except Exception:  # noqa: BLE001
+            cost = 0.0
+        return resp.choices[0].message.content or "", cost
+
     async def screen(self, texts: list[str]) -> tuple[set[int] | None, float | None]:
         """Check-worthiness screening for internal claims (one batch)."""
         from texclaim.internal import parse_screen, screen_messages

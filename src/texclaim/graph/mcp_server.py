@@ -52,6 +52,18 @@ TOOLS = [
         },
     },
     {
+        "name": "claim_dependencies",
+        "description": "What a claim rests on and what rests on it (links between statements "
+        "of the document, from the latest report): kind (repeats, restates, derives, basis), "
+        "status (active, suggested, rejected) and who made it. Read-only. The claim is a key "
+        "(K-...), a line (L88) or file:line.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"claim": {"type": "string"}},
+            "required": ["claim"],
+        },
+    },
+    {
         "name": "findings",
         "description": "Flagged results of the latest check (contradicted, partially supported, "
         "not found, needs review). Optional origin filter: cited | internal.",
@@ -124,6 +136,42 @@ class GraphTools:
             == node.get("text")
         ]  # fmt: skip
         return {**self._brief(node), "text": node.get("text"), "results": units}
+
+    def claim_dependencies(self, claim: str) -> dict:
+        rep = self._report()
+        claims = rep.get("claims") or []
+        sel = claim.strip()
+        m = re.match(r"^(?:[Ll](\d+)|(.+):(\d+))$", sel)
+        if sel.upper().startswith("K-"):
+            hits = [c for c in claims if c["key"] == sel] or [
+                c for c in claims if c["key"].lower().startswith(sel.lower())
+            ]
+        elif m:
+            n = int(m.group(1) or m.group(3))
+            f = m.group(2)
+            hits = [c for c in claims if c["line"] <= n <= max(c["line"], c.get("line_end") or 0)
+                    and (f is None or c["file"] == f or c["file"].endswith("/" + f))]  # fmt: skip
+        else:
+            raise ValueError("claim must be K-..., L88 or file:line")
+        if len(hits) != 1:
+            raise ValueError(f"{claim} matches {len(hits)} claims")
+        c = hits[0]
+
+        def brief(x: dict, end: str) -> dict:
+            at = x[f"{end}_at"]
+            return {"key": x[end], "file": at.get("file"), "line": at.get("line"),
+                    "text": at.get("text"), "kind": x["kind"], "status": x["status"],
+                    "by": "person" if x["origin"] == "human" else x["method"],
+                    "group": x.get("group")}  # fmt: skip
+
+        links = rep.get("links") or []
+        return {
+            "key": c["key"], "file": c["file"], "line": c["line"], "text": c["text"],
+            "effective_verdict": c.get("effective_verdict"),
+            "relies_on": [brief(x, "premise") for x in links if x["dependent"] == c["key"]],
+            "used_by": [brief(x, "dependent") for x in links if x["premise"] == c["key"]],
+            "notes": c.get("link_notes") or [],
+        }  # fmt: skip
 
     def findings(self, origin: str | None = None) -> list[dict]:
         out = []

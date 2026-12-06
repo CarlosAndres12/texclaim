@@ -72,27 +72,54 @@ def top_section(path: str, role: str) -> str:
     return (path or "").split(" > ")[0].strip() or "Front matter"
 
 
-def build_self_doc(parsed: ParseResult) -> ExtractedDoc | None:
-    """One page per top-level section, holding each paragraph once, in manuscript order."""
+def build_self_doc(parsed: ParseResult, spans: list | None = None) -> ExtractedDoc | None:
+    """One page per top-level section, holding each paragraph once, in manuscript order.
+
+    `spans`, when given, receives (claim, char_start, char_end): where each sentence sits in the
+    document's full text (phase 24 maps the quotes of internal checks back to sentences with it).
+    The text is the same with or without it, so unit keys do not change."""
     sections: dict[str, list[str]] = {}
     seen: set[str] = set()
+    where: dict[str, tuple[str, int]] = {}  # paragraph -> (section, index in the section)
     claims = sorted(parsed.claims, key=lambda c: (c.file_path, c.char_start))
     order = {f.path: i for i, f in enumerate(parsed.files)}
     claims.sort(key=lambda c: (order.get(c.file_path, 1 << 30), c.char_start))
+    placed: list[tuple[object, str]] = []
     for c in claims:
         if c.origin == "uncited":  # inventory only (table rows): never part of `@self`
             continue
         para = _clean(c.para_norm or c.text_norm)
-        if not para or para in seen:
+        if not para:
+            continue
+        placed.append((c, para))
+        if para in seen:
             continue
         seen.add(para)
-        sections.setdefault(top_section(c.section_path, c.role), []).append(para)
+        sec = top_section(c.section_path, c.role)
+        sections.setdefault(sec, []).append(para)
+        where[para] = (sec, len(sections[sec]) - 1)
     if not sections:
         return None
     pages = [
         Page(i, title[:40], f"{title}\n\n" + "\n\n".join(paras))
         for i, (title, paras) in enumerate(sections.items(), start=1)
     ]
+    if spans is not None:
+        para_start: dict[tuple[str, int], int] = {}
+        pos = 0
+        for title, paras in sections.items():
+            off = pos + len(title) + 2
+            for j, para in enumerate(paras):
+                para_start[(title, j)] = off
+                off += len(para) + 2
+            pos += len(title) + 2 + sum(len(x) for x in paras) + 2 * max(len(paras) - 1, 0) + 2
+        for c, para in placed:
+            sentence = _clean(c.text_norm)
+            at = para.find(sentence) if sentence else -1
+            if at < 0:
+                continue
+            start = para_start[where[para]] + at
+            spans.append((c, start, start + len(sentence)))
     return ExtractedDoc(pages, {"manuscript": True})
 
 
