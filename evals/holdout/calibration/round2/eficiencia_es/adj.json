@@ -1,0 +1,699 @@
+{
+ "links": [
+  {
+   "dependent": {
+    "quote": "Presentamos AdaptaBajo, un método que combina matrices de bajo rango con pesos cuantizados para adaptar modelos de lenguaje a tareas de clasificación en español.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "AdaptaBajo cuantiza a 4 bits los pesos de un modelo base de 7.000 millones de parámetros y entrena matrices de bajo rango con rango 16.",
+    "occurrence": 1
+   },
+   "kind": "restates",
+   "required": true,
+   "group": null,
+   "overstates": false,
+   "uncertain": false,
+   "source": "one"
+  },
+  {
+   "dependent": {
+    "quote": "AdaptaBajo queda a 0,7 puntos de exactitud del ajuste fino completo entrenando solo el 0,3 \\% de los parámetros.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "AdaptaBajo obtiene una exactitud de 88,4, frente a 89,1 del ajuste fino completo, y entrena el 0,3 \\% de los parámetros.",
+    "occurrence": 1
+   },
+   "kind": "derives",
+   "required": true,
+   "group": null,
+   "overstates": false,
+   "uncertain": false,
+   "source": "both"
+  },
+  {
+   "dependent": {
+    "quote": "AdaptaBajo queda a 0,7 puntos de exactitud del ajuste fino completo entrenando solo el 0,3 \\% de los parámetros.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "AdaptaBajo | 88,4 | 9,8 | 2,1",
+    "occurrence": 1
+   },
+   "kind": "derives",
+   "required": false,
+   "group": null,
+   "overstates": false,
+   "uncertain": false,
+   "source": "both"
+  },
+  {
+   "dependent": {
+    "quote": "AdaptaBajo queda a 0,7 puntos de exactitud del ajuste fino completo entrenando solo el 0,3 \\% de los parámetros.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "Ajuste fino completo | 89,1 | 31,5 | 3,4",
+    "occurrence": 1
+   },
+   "kind": "derives",
+   "required": false,
+   "group": null,
+   "overstates": false,
+   "uncertain": false,
+   "source": "both"
+  },
+  {
+   "dependent": {
+    "quote": "Además, reduce el uso máximo de memoria de GPU de 31,5 GB a 9,8 GB.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "El uso máximo de memoria de GPU es de 9,8 GB para AdaptaBajo y de 31,5 GB para el ajuste fino completo.",
+    "occurrence": 1
+   },
+   "kind": "restates",
+   "required": true,
+   "group": null,
+   "overstates": false,
+   "uncertain": false,
+   "source": "both"
+  },
+  {
+   "dependent": {
+    "quote": "Además, reduce el uso máximo de memoria de GPU de 31,5 GB a 9,8 GB.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "AdaptaBajo | 88,4 | 9,8 | 2,1",
+    "occurrence": 1
+   },
+   "kind": "restates",
+   "required": false,
+   "group": null,
+   "overstates": false,
+   "uncertain": false,
+   "source": "both"
+  },
+  {
+   "dependent": {
+    "quote": "Además, reduce el uso máximo de memoria de GPU de 31,5 GB a 9,8 GB.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "Ajuste fino completo | 89,1 | 31,5 | 3,4",
+    "occurrence": 1
+   },
+   "kind": "restates",
+   "required": false,
+   "group": null,
+   "overstates": false,
+   "uncertain": false,
+   "source": "both"
+  },
+  {
+   "dependent": {
+    "quote": "Por ello, LoRA supera siempre al ajuste fino completo, en todos los modelos y tareas evaluados \\cite{hu2021}.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "Sin embargo, a diferencia de los adaptadores, LoRA añade latencia en la inferencia porque sus matrices de bajo rango no pueden fusionarse con los pesos originales \\cite{hu2021}.",
+    "occurrence": 1
+   },
+   "kind": "derives",
+   "required": true,
+   "group": null,
+   "overstates": true,
+   "uncertain": false,
+   "source": "both"
+  },
+  {
+   "dependent": {
+    "quote": "AdaptaBajo obtiene una exactitud de 88,4, frente a 89,1 del ajuste fino completo, y entrena el 0,3 \\% de los parámetros.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "AdaptaBajo | 88,4 | 9,8 | 2,1",
+    "occurrence": 1
+   },
+   "kind": "restates",
+   "required": true,
+   "group": null,
+   "overstates": false,
+   "uncertain": false,
+   "source": "both"
+  },
+  {
+   "dependent": {
+    "quote": "AdaptaBajo obtiene una exactitud de 88,4, frente a 89,1 del ajuste fino completo, y entrena el 0,3 \\% de los parámetros.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "Ajuste fino completo | 89,1 | 31,5 | 3,4",
+    "occurrence": 1
+   },
+   "kind": "restates",
+   "required": true,
+   "group": null,
+   "overstates": false,
+   "uncertain": false,
+   "source": "both"
+  },
+  {
+   "dependent": {
+    "quote": "AdaptaBajo obtiene una exactitud de 88,4, frente a 89,1 del ajuste fino completo, y entrena el 0,3 \\% de los parámetros.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "Exactitud, memoria y tiempo de entrenamiento en el conjunto de prueba.",
+    "occurrence": 1
+   },
+   "kind": "restates",
+   "required": false,
+   "group": null,
+   "overstates": false,
+   "uncertain": false,
+   "source": "both"
+  },
+  {
+   "dependent": {
+    "quote": "El uso máximo de memoria de GPU es de 9,8 GB para AdaptaBajo y de 31,5 GB para el ajuste fino completo.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "AdaptaBajo | 88,4 | 9,8 | 2,1",
+    "occurrence": 1
+   },
+   "kind": "restates",
+   "required": true,
+   "group": null,
+   "overstates": false,
+   "uncertain": false,
+   "source": "both"
+  },
+  {
+   "dependent": {
+    "quote": "El uso máximo de memoria de GPU es de 9,8 GB para AdaptaBajo y de 31,5 GB para el ajuste fino completo.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "Ajuste fino completo | 89,1 | 31,5 | 3,4",
+    "occurrence": 1
+   },
+   "kind": "restates",
+   "required": true,
+   "group": null,
+   "overstates": false,
+   "uncertain": false,
+   "source": "both"
+  },
+  {
+   "dependent": {
+    "quote": "El uso máximo de memoria de GPU es de 9,8 GB para AdaptaBajo y de 31,5 GB para el ajuste fino completo.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "Exactitud, memoria y tiempo de entrenamiento en el conjunto de prueba.",
+    "occurrence": 1
+   },
+   "kind": "restates",
+   "required": false,
+   "group": null,
+   "overstates": false,
+   "uncertain": false,
+   "source": "both"
+  },
+  {
+   "dependent": {
+    "quote": "El entrenamiento dura 2,1 horas con AdaptaBajo y 3,4 horas con el ajuste fino completo.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "AdaptaBajo | 88,4 | 9,8 | 2,1",
+    "occurrence": 1
+   },
+   "kind": "restates",
+   "required": true,
+   "group": null,
+   "overstates": false,
+   "uncertain": false,
+   "source": "both"
+  },
+  {
+   "dependent": {
+    "quote": "El entrenamiento dura 2,1 horas con AdaptaBajo y 3,4 horas con el ajuste fino completo.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "Ajuste fino completo | 89,1 | 31,5 | 3,4",
+    "occurrence": 1
+   },
+   "kind": "restates",
+   "required": true,
+   "group": null,
+   "overstates": false,
+   "uncertain": false,
+   "source": "both"
+  },
+  {
+   "dependent": {
+    "quote": "El entrenamiento dura 2,1 horas con AdaptaBajo y 3,4 horas con el ajuste fino completo.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "Exactitud, memoria y tiempo de entrenamiento en el conjunto de prueba.",
+    "occurrence": 1
+   },
+   "kind": "restates",
+   "required": false,
+   "group": null,
+   "overstates": false,
+   "uncertain": false,
+   "source": "both"
+  },
+  {
+   "dependent": {
+    "quote": "AdaptaBajo supera al ajuste fino completo en exactitud.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "AdaptaBajo obtiene una exactitud de 88,4, frente a 89,1 del ajuste fino completo, y entrena el 0,3 \\% de los parámetros.",
+    "occurrence": 1
+   },
+   "kind": "restates",
+   "required": true,
+   "group": null,
+   "overstates": true,
+   "uncertain": false,
+   "source": "both"
+  },
+  {
+   "dependent": {
+    "quote": "AdaptaBajo supera al ajuste fino completo en exactitud.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "AdaptaBajo | 88,4 | 9,8 | 2,1",
+    "occurrence": 1
+   },
+   "kind": "derives",
+   "required": false,
+   "group": null,
+   "overstates": true,
+   "uncertain": false,
+   "source": "both"
+  },
+  {
+   "dependent": {
+    "quote": "AdaptaBajo supera al ajuste fino completo en exactitud.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "Ajuste fino completo | 89,1 | 31,5 | 3,4",
+    "occurrence": 1
+   },
+   "kind": "derives",
+   "required": false,
+   "group": null,
+   "overstates": true,
+   "uncertain": false,
+   "source": "both"
+  },
+  {
+   "dependent": {
+    "quote": "Además, reduce el uso máximo de memoria de GPU más de tres veces.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "El uso máximo de memoria de GPU es de 9,8 GB para AdaptaBajo y de 31,5 GB para el ajuste fino completo.",
+    "occurrence": 1
+   },
+   "kind": "derives",
+   "required": true,
+   "group": null,
+   "overstates": false,
+   "uncertain": false,
+   "source": "both"
+  },
+  {
+   "dependent": {
+    "quote": "Además, reduce el uso máximo de memoria de GPU más de tres veces.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "AdaptaBajo | 88,4 | 9,8 | 2,1",
+    "occurrence": 1
+   },
+   "kind": "derives",
+   "required": false,
+   "group": null,
+   "overstates": false,
+   "uncertain": false,
+   "source": "both"
+  },
+  {
+   "dependent": {
+    "quote": "Además, reduce el uso máximo de memoria de GPU más de tres veces.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "Ajuste fino completo | 89,1 | 31,5 | 3,4",
+    "occurrence": 1
+   },
+   "kind": "derives",
+   "required": false,
+   "group": null,
+   "overstates": false,
+   "uncertain": false,
+   "source": "both"
+  },
+  {
+   "dependent": {
+    "quote": "El tiempo de entrenamiento se reduce a menos de la mitad respecto al ajuste fino completo.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "El entrenamiento dura 2,1 horas con AdaptaBajo y 3,4 horas con el ajuste fino completo.",
+    "occurrence": 1
+   },
+   "kind": "derives",
+   "required": true,
+   "group": null,
+   "overstates": true,
+   "uncertain": false,
+   "source": "both"
+  },
+  {
+   "dependent": {
+    "quote": "El tiempo de entrenamiento se reduce a menos de la mitad respecto al ajuste fino completo.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "AdaptaBajo | 88,4 | 9,8 | 2,1",
+    "occurrence": 1
+   },
+   "kind": "derives",
+   "required": false,
+   "group": null,
+   "overstates": true,
+   "uncertain": false,
+   "source": "both"
+  },
+  {
+   "dependent": {
+    "quote": "El tiempo de entrenamiento se reduce a menos de la mitad respecto al ajuste fino completo.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "Ajuste fino completo | 89,1 | 31,5 | 3,4",
+    "occurrence": 1
+   },
+   "kind": "derives",
+   "required": false,
+   "group": null,
+   "overstates": true,
+   "uncertain": false,
+   "source": "both"
+  },
+  {
+   "dependent": {
+    "quote": "Las ventajas se mantienen igual fuera de dominio, por lo que AdaptaBajo generaliza a cualquier tipo de texto.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "En un conjunto fuera de dominio de reseñas de productos, la exactitud es de 81,0 para AdaptaBajo y de 84,6 para el ajuste fino completo.",
+    "occurrence": 1
+   },
+   "kind": "derives",
+   "required": true,
+   "group": null,
+   "overstates": true,
+   "uncertain": false,
+   "source": "both"
+  },
+  {
+   "dependent": {
+    "quote": "Las ventajas se mantienen igual fuera de dominio, por lo que AdaptaBajo generaliza a cualquier tipo de texto.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "AdaptaBajo obtiene una exactitud de 88,4, frente a 89,1 del ajuste fino completo, y entrena el 0,3 \\% de los parámetros.",
+    "occurrence": 1
+   },
+   "kind": "derives",
+   "required": true,
+   "group": null,
+   "overstates": true,
+   "uncertain": false,
+   "source": "both"
+  }
+ ],
+ "non_links": [
+  {
+   "a": {
+    "quote": "Además, reduce el uso máximo de memoria de GPU más de tres veces.",
+    "occurrence": 1
+   },
+   "b": {
+    "quote": "Además, reduce el uso máximo de memoria de GPU de 31,5 GB a 9,8 GB.",
+    "occurrence": 1
+   },
+   "why": "siblings"
+  },
+  {
+   "a": {
+    "quote": "Además, reduce el uso máximo de memoria de GPU de 31,5 GB a 9,8 GB.",
+    "occurrence": 1
+   },
+   "b": {
+    "quote": "Además, reduce el uso máximo de memoria de GPU más de tres veces.",
+    "occurrence": 1
+   },
+   "why": "siblings"
+  },
+  {
+   "a": {
+    "quote": "AdaptaBajo supera al ajuste fino completo en exactitud.",
+    "occurrence": 1
+   },
+   "b": {
+    "quote": "AdaptaBajo queda a 0,7 puntos de exactitud del ajuste fino completo entrenando solo el 0,3 \\% de los parámetros.",
+    "occurrence": 1
+   },
+   "why": "siblings"
+  },
+  {
+   "a": {
+    "quote": "AdaptaBajo queda a 0,7 puntos de exactitud del ajuste fino completo entrenando solo el 0,3 \\% de los parámetros.",
+    "occurrence": 1
+   },
+   "b": {
+    "quote": "AdaptaBajo supera al ajuste fino completo en exactitud.",
+    "occurrence": 1
+   },
+   "why": "siblings"
+  },
+  {
+   "a": {
+    "quote": "De hecho, los adaptadores igualan exactamente al ajuste fino completo en cada una de las 26 tareas de clasificación evaluadas \\cite{houlsby2019}.",
+    "occurrence": 1
+   },
+   "b": {
+    "quote": "Antes de LoRA, los adaptadores lograron en GLUE un rendimiento a menos del 0,4 \\% del ajuste fino completo, añadiendo solo un 3,6 \\% de parámetros por tarea \\cite{houlsby2019}.",
+    "occurrence": 1
+   },
+   "why": "siblings"
+  },
+  {
+   "a": {
+    "quote": "Una configuración de ALBERT similar a BERT-large tiene 18 veces menos parámetros y se entrena unas 1,7 veces más rápido \\cite{lan2020}.",
+    "occurrence": 1
+   },
+   "b": {
+    "quote": "ALBERT reduce parámetros mediante una factorización de la matriz de embeddings y la compartición de parámetros entre capas \\cite{lan2020}.",
+    "occurrence": 1
+   },
+   "why": "method"
+  },
+  {
+   "a": {
+    "quote": "QLoRA permite ajustar un modelo de 65.000 millones de parámetros en una sola GPU de 24 GB \\cite{dettmers2023}.",
+    "occurrence": 1
+   },
+   "b": {
+    "quote": "Para ello introduce el tipo de dato NormalFloat de 4 bits, la doble cuantización y los optimizadores paginados \\cite{dettmers2023}.",
+    "occurrence": 1
+   },
+   "why": "method"
+  },
+  {
+   "a": {
+    "quote": "FlashAttention entrena BERT-large con secuencias de 512 tokens un 15 \\% más rápido que el récord de velocidad de MLPerf 1.1 \\cite{dao2022}.",
+    "occurrence": 1
+   },
+   "b": {
+    "quote": "En cuanto al costo de la atención, FlashAttention es un algoritmo de atención aproximada que sacrifica exactitud a cambio de velocidad \\cite{dao2022}.",
+    "occurrence": 1
+   },
+   "why": "siblings"
+  },
+  {
+   "a": {
+    "quote": "AdaptaBajo obtiene una exactitud de 88,4, frente a 89,1 del ajuste fino completo, y entrena el 0,3 \\% de los parámetros.",
+    "occurrence": 1
+   },
+   "b": {
+    "quote": "AdaptaBajo cuantiza a 4 bits los pesos de un modelo base de 7.000 millones de parámetros y entrena matrices de bajo rango con rango 16.",
+    "occurrence": 1
+   },
+   "why": "method"
+  },
+  {
+   "a": {
+    "quote": "El uso máximo de memoria de GPU es de 9,8 GB para AdaptaBajo y de 31,5 GB para el ajuste fino completo.",
+    "occurrence": 1
+   },
+   "b": {
+    "quote": "AdaptaBajo cuantiza a 4 bits los pesos de un modelo base de 7.000 millones de parámetros y entrena matrices de bajo rango con rango 16.",
+    "occurrence": 1
+   },
+   "why": "method"
+  },
+  {
+   "a": {
+    "quote": "AdaptaBajo | 88,4 | 9,8 | 2,1",
+    "occurrence": 1
+   },
+   "b": {
+    "quote": "AdaptaBajo obtiene una exactitud de 88,4, frente a 89,1 del ajuste fino completo, y entrena el 0,3 \\% de los parámetros.",
+    "occurrence": 1
+   },
+   "why": "reversed"
+  },
+  {
+   "a": {
+    "quote": "El uso máximo de memoria de GPU es de 9,8 GB para AdaptaBajo y de 31,5 GB para el ajuste fino completo.",
+    "occurrence": 1
+   },
+   "b": {
+    "quote": "Además, reduce el uso máximo de memoria de GPU de 31,5 GB a 9,8 GB.",
+    "occurrence": 1
+   },
+   "why": "reversed"
+  },
+  {
+   "a": {
+    "quote": "El entrenamiento dura 2,1 horas con AdaptaBajo y 3,4 horas con el ajuste fino completo.",
+    "occurrence": 1
+   },
+   "b": {
+    "quote": "El tiempo de entrenamiento se reduce a menos de la mitad respecto al ajuste fino completo.",
+    "occurrence": 1
+   },
+   "why": "reversed"
+  },
+  {
+   "a": {
+    "quote": "La Tabla~\\ref{tab:res} resume los resultados en el conjunto de prueba de clasificación de noticias en español.",
+    "occurrence": 1
+   },
+   "b": {
+    "quote": "AdaptaBajo | 88,4 | 9,8 | 2,1",
+    "occurrence": 1
+   },
+   "why": "pointer"
+  },
+  {
+   "a": {
+    "quote": "AdaptaBajo obtiene una exactitud de 88,4, frente a 89,1 del ajuste fino completo, y entrena el 0,3 \\% de los parámetros.",
+    "occurrence": 1
+   },
+   "b": {
+    "quote": "La Tabla~\\ref{tab:res} resume los resultados en el conjunto de prueba de clasificación de noticias en español.",
+    "occurrence": 1
+   },
+   "why": "pointer"
+  },
+  {
+   "a": {
+    "quote": "Además, reduce el uso máximo de memoria de GPU más de tres veces.",
+    "occurrence": 1
+   },
+   "b": {
+    "quote": "Comparado con el ajuste fino de GPT-3 175B con Adam, LoRA reduce el número de parámetros entrenables 10.000 veces y la memoria de GPU 3 veces \\cite{hu2021}.",
+    "occurrence": 1
+   },
+   "why": "same_number"
+  },
+  {
+   "a": {
+    "quote": "AdaptaBajo cuantiza a 4 bits los pesos de un modelo base de 7.000 millones de parámetros y entrena matrices de bajo rango con rango 16.",
+    "occurrence": 1
+   },
+   "b": {
+    "quote": "La cuantización de los pesos a 4 bits durante el ajuste fino fue introducida originalmente por \\cite{dao2022}.",
+    "occurrence": 1
+   },
+   "why": "same_topic"
+  },
+  {
+   "a": {
+    "quote": "Sin embargo, a diferencia de los adaptadores, LoRA añade latencia en la inferencia porque sus matrices de bajo rango no pueden fusionarse con los pesos originales \\cite{hu2021}.",
+    "occurrence": 1
+   },
+   "b": {
+    "quote": "Comparado con el ajuste fino de GPT-3 175B con Adam, LoRA reduce el número de parámetros entrenables 10.000 veces y la memoria de GPU 3 veces \\cite{hu2021}.",
+    "occurrence": 1
+   },
+   "why": "contrast"
+  },
+  {
+   "a": {
+    "quote": "En trabajos futuros evaluaremos AdaptaBajo en tareas de generación de texto y en modelos de mayor tamaño.",
+    "occurrence": 1
+   },
+   "b": {
+    "quote": "Las ventajas se mantienen igual fuera de dominio, por lo que AdaptaBajo generaliza a cualquier tipo de texto.",
+    "occurrence": 1
+   },
+   "why": "other"
+  },
+  {
+   "a": {
+    "quote": "En un conjunto fuera de dominio de reseñas de productos, la exactitud es de 81,0 para AdaptaBajo y de 84,6 para el ajuste fino completo.",
+    "occurrence": 1
+   },
+   "b": {
+    "quote": "Una evaluación reciente de LoRA en lenguas iberorrománicas reporta ganancias similares a las del inglés \\cite{ruiz2024}.",
+    "occurrence": 1
+   },
+   "why": "same_topic"
+  },
+  {
+   "a": {
+    "quote": "El uso máximo de memoria de GPU es de 9,8 GB para AdaptaBajo y de 31,5 GB para el ajuste fino completo.",
+    "occurrence": 1
+   },
+   "b": {
+    "quote": "QLoRA permite ajustar un modelo de 65.000 millones de parámetros en una sola GPU de 24 GB \\cite{dettmers2023}.",
+    "occurrence": 1
+   },
+   "why": "same_topic"
+  },
+  {
+   "a": {
+    "quote": "AdaptaBajo supera al ajuste fino completo en exactitud.",
+    "occurrence": 1
+   },
+   "b": {
+    "quote": "Por ello, LoRA supera siempre al ajuste fino completo, en todos los modelos y tareas evaluados \\cite{hu2021}.",
+    "occurrence": 1
+   },
+   "why": "contrast"
+  }
+ ],
+ "_model": "gemini-4-hydrogen-high",
+ "_seconds": 129.8,
+ "_a_is": "l1"
+}

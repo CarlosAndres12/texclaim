@@ -1,0 +1,128 @@
+{
+ "round": 2,
+ "date": "2026-12-07T02:49:08+00:00",
+ "guideline_sha256": "7f6dc7ded36ee501d701b2656ea85aa7b19e83113c84292448a1a64d7616c9ac",
+ "roles": {
+  "writer": "gemini-4-carbon-high",
+  "labeler_1": "gemini-4-neon-medium",
+  "labeler_2": "gemini-4-hydrogen-medium",
+  "adjudicator": "gemini-4-hydrogen-high",
+  "fallback": {
+   "writer": "gemini-4-carbon-medium",
+   "labeler_1": "gemini-4-neon-low",
+   "labeler_2": "gemini-4-hydrogen-low",
+   "adjudicator": "gemini-4-hydrogen-medium"
+  },
+  "changes": "v2 (2026-12-06, after calibration round 1 and before any held-out label was used): labeler_1 gemini-4-neon-high -> gemini-4-neon-medium, because neon-high spent its 65,536 output tokens on thinking for 6 of 7 full-size documents; a fallback model per role is used once when a reply hits the output limit. Calibration round 2 checks the new labeler_1."
+ },
+ "papers": {
+  "gnn_en": {
+   "l1_vs_l2_psa": 0.9761904761904762,
+   "l1_vs_l2_psa_required": 0.9795918367346939,
+   "l1_vs_l2_counts": [
+    41,
+    43,
+    41
+   ],
+   "vs_gold": {
+    "l1": {
+     "links": 43,
+     "precision": 0.9767441860465116,
+     "recall": 1.0,
+     "f1": 0.988235294117647,
+     "k_prec": 42,
+     "k_rec": 25,
+     "n_req": 25
+    },
+    "l2": {
+     "links": 41,
+     "precision": 1.0,
+     "recall": 0.96,
+     "f1": 0.9795918367346939,
+     "k_prec": 41,
+     "k_rec": 24,
+     "n_req": 25
+    },
+    "adj": {
+     "links": 42,
+     "precision": 0.9761904761904762,
+     "recall": 0.96,
+     "f1": 0.9680275454992621,
+     "k_prec": 41,
+     "k_rec": 24,
+     "n_req": 25
+    }
+   },
+   "unreachable_ends": {
+    "l1": 0,
+    "l2": 0,
+    "adj": 0
+   },
+   "gold_all": 56,
+   "gold_required": 25
+  },
+  "eficiencia_es": {
+   "l1_vs_l2_psa": 0.9818181818181818,
+   "l1_vs_l2_psa_required": 0.9655172413793104,
+   "l1_vs_l2_counts": [
+    27,
+    28,
+    27
+   ],
+   "vs_gold": {
+    "l1": {
+     "links": 28,
+     "precision": 0.9642857142857143,
+     "recall": 1.0,
+     "f1": 0.9818181818181818,
+     "k_prec": 27,
+     "k_rec": 12,
+     "n_req": 12
+    },
+    "l2": {
+     "links": 27,
+     "precision": 0.9629629629629629,
+     "recall": 1.0,
+     "f1": 0.9811320754716981,
+     "k_prec": 26,
+     "k_rec": 12,
+     "n_req": 12
+    },
+    "adj": {
+     "links": 28,
+     "precision": 0.9642857142857143,
+     "recall": 1.0,
+     "f1": 0.9818181818181818,
+     "k_prec": 27,
+     "k_rec": 12,
+     "n_req": 12
+    }
+   },
+   "unreachable_ends": {
+    "l1": 0,
+    "l2": 0,
+    "adj": 0
+   },
+   "gold_all": 33,
+   "gold_required": 12
+  }
+ },
+ "pooled": {
+  "l1_vs_l2_psa": 0.9784172661870504,
+  "l1_vs_gold": {
+   "precision": 0.971830985915493,
+   "recall": 1.0,
+   "f1": 0.9857142857142858
+  },
+  "l2_vs_gold": {
+   "precision": 0.9852941176470589,
+   "recall": 0.972972972972973,
+   "f1": 0.9790947838441243
+  },
+  "adj_vs_gold": {
+   "precision": 0.9714285714285714,
+   "recall": 0.972972972972973,
+   "f1": 0.9722001588562351
+  }
+ }
+}
