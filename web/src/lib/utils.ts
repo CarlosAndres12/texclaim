@@ -1,6 +1,7 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import type { Verdict } from "./api";
+import i18n from "./i18n";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -58,6 +59,7 @@ export function cleanClaim(text: string) {
 export function displayKey(key: string | undefined | null, selfLabel: string) {
   if (!key) return "";
   if (key === "@self") return selfLabel;
+  if (key === "@doc") return i18n.t("against.key");
   const m = key.match(/^ref(\d+)$/);
   return m ? `[${m[1]}]` : key;
 }

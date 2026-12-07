@@ -80,6 +80,7 @@ los informes se escriben junto a su manuscrito.
 | Nuevas verificaciones tras sus veredictos | Cuando su veredicto o un vínculo cambia aquello en lo que se apoya una afirmación: *Volver a verificar enseguida* (predeterminado; usa el modelo, dentro del presupuesto), *Preguntar* (un botón ofrece verificarla de nuevo, con su costo) o *Nunca* |
 | Verificar afirmaciones sobre figuras | Las oraciones que citan una figura, y los pies de figura, se contrastan con la imagen de la figura (activado por omisión) |
 | Modelo que lee las figuras | Vacío: el modelo principal cuando lee imágenes (`cli:claude`, `cli:codex`, `cli:pi`, la mayoría de los modelos por API); `none`: desactivado |
+| Documento de referencia | En el Resumen: elija un archivo del proyecto (un contrato, una política, un informe) y pulse **Comparar todo con este documento**. Cada afirmación se compara con él, y los números de cláusula, importes, fechas y términos definidos también se comparan sin modelo. *Dejar de usarlo* vuelve a la verificación normal |
 | Volver a verificar cuando cambien los archivos | Solo carpetas locales: verifica de nuevo 5 segundos después de que usted (o un agente) guarde un archivo; al modelo solo van las afirmaciones cambiadas y las que se apoyan en ellas; se detiene al llegar al costo máximo |
 | **Avanzado** | Evidencia (texto completo o pasajes), límites de tokens, verificaciones en paralelo, qué fuentes probar y en qué orden, límites de OpenAlex/arXiv, carpetas de PDF, macros de cita adicionales, cómo se eligen las afirmaciones sin cita, cómo se buscan los vínculos de dependencia |
 
@@ -258,6 +259,28 @@ roja, y el vínculo que cierra el círculo se dibuja por un lado.
   panel Se apoya en / Usada por de una afirmación. **Comprobar vínculos** está arriba, como en la
   página Afirmaciones.
 
+### Enlaces, notas al pie y comprobaciones del documento
+
+Fuera de los artículos académicos, un documento sin bibliografía también tiene fuentes: sus
+enlaces y sus notas al pie de fuente («Fuente: ...», una URL, un DOI, una nota breve con un año o
+un nombre de archivo) se convierten en citas. Los enlaces a archivos del proyecto se leen como
+fuentes, con el ancla (`auditoria.pdf#page=4`, `contrato.md#clausula-7-2`) como lugar donde
+buscar. Las páginas web enlazadas solo se descargan en artículos de prensa, salvo que active la
+descarga (`--fetch-links`, o `web_fetch` en la API de configuración del proyecto); se descargan
+con las mismas protecciones que una página web como manuscrito y, en prensa, se archivan.
+«Según X» se anota en la afirmación.
+
+El Resumen muestra las **comprobaciones del documento**, hechas sin modelo: una cláusula o un
+artículo que no existe en el documento de referencia, un término en mayúscula que la fuente no
+define, un importe o una fecha que no aparece en la fuente (ni se calcula con sus importes, plazos
+y fechas), una variación que no cuadra con sus dos valores («bajó 0,8 puntos, de 12,4 % a
+11,8 %»), una fecha que no se deduce del plazo indicado y enlaces rotos. También figuran en los
+informes y no cambian los veredictos.
+
+**Manuscrito en Word con comentarios** (Resumen → Descargas, o
+`texclaim export ARTICULO --format docx-comments`) escribe una copia en Word del manuscrito con un
+comentario en cada hallazgo abierto y cada comprobación del documento. Su archivo no se modifica.
+
 ## 6. Veredictos
 
 | Veredicto | Significado |
@@ -283,7 +306,8 @@ descartar un hallazgo no cambia ningún veredicto.
 ```bash
 texclaim config show | set NOMBRE=VALOR | set NOMBRE_SECRETO | unset NOMBRE | test [--model M] [--openalex] [--asta]
 texclaim check ARTICULO [--model M] [--claim-scope auto|sentence|two|paragraph] [--internal-section S] [--dry-run]
-texclaim export ARTICULO --format html|docx
+texclaim export ARTICULO --format html|docx|pdf|docx-comments
+texclaim check ARTICULO --against contrato.pdf [--fetch-links|--no-fetch-links]
 texclaim check ARTICULO --profile compliance [--claim-types number,obligation] [--main politica.pdf|https://...]
 texclaim profile ARTICULO [academic|report|compliance|contract|news|statistics]
 texclaim claims ARTICULO [--mine] [--flagged] [--json]         # claves K-..., veredictos, texto reescrito

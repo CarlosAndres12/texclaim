@@ -136,7 +136,8 @@ def _as_v3(paper):
         " r.result_id = (SELECT MAX(result_id) FROM verification_results"
         " WHERE unit_key = r.unit_key);"
         " DROP INDEX claims_by_key; ALTER TABLE claims DROP COLUMN claim_key;"
-        " ALTER TABLE claims DROP COLUMN ordinal; DROP TABLE self_spans; DROP TABLE claim_links;"
+        " ALTER TABLE claims DROP COLUMN ordinal; ALTER TABLE claims DROP COLUMN attribution;"
+        " DROP TABLE self_spans; DROP TABLE claim_links;"
         " DROP TABLE figures; PRAGMA user_version = 4;"
     )
     conn.close()

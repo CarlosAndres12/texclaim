@@ -129,8 +129,10 @@ def fetch(
     timeout: float = TIMEOUT,
     max_hops: int = MAX_HOPS,
     clock: Callable[[], float] = time.monotonic,
+    accept_pdf: bool = False,
 ) -> Fetched:
-    """GET a page with the guards above; every redirect hop is checked like the first URL."""
+    """GET a page with the guards above; every redirect hop is checked like the first URL.
+    `accept_pdf`: a PDF is accepted too (a linked source, not a manuscript)."""
     deadline = clock() + timeout
     hops: list[str] = []
     current = url
@@ -175,7 +177,8 @@ def fetch(
             if r.status_code >= 400:
                 raise FetchError(f"{host} answered HTTP {r.status_code}")
             ctype = r.headers.get("content-type", "")
-            if ctype and not re.search(r"html|xml|text/plain", ctype, re.I):
+            kinds = r"html|xml|text/plain" + (r"|application/pdf" if accept_pdf else "")
+            if ctype and not re.search(kinds, ctype, re.I):
                 raise FetchError(f"not a web page ({ctype.split(';')[0]})")
             return Fetched(url, current, r.status_code, ctype, b"".join(chunks),
                            datetime.now(UTC).isoformat(timespec="seconds"), hops)  # fmt: skip

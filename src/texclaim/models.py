@@ -115,6 +115,7 @@ class ClaimRec:
     role: str = ""  # '' | abstract | conclusion
     claim_key: str = ""  # K-<hash>[#n], set when the snapshot is written
     ordinal: int = 1
+    attribution: str = ""  # "according to X" → X (non-academic profiles, PLAN_V4 §6.4)
 
 
 # ---- verifier contract (PLAN §11.4) -------------------------------------------------------

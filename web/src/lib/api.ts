@@ -104,6 +104,10 @@ export interface WebSettings {
   profile?: DocProfile | null;
   /** claim types checked outside the academic profile (null = the profile's defaults) */
   claim_types?: ClaimType[] | null;
+  /** a file of the project every statement is checked against (null = off) */
+  against?: string | null;
+  web_fetch?: "auto" | "on" | "off" | null;
+  link_folders?: Record<string, string> | null;
 }
 
 export const DOC_PROFILES = ["academic", "report", "compliance", "contract", "news", "statistics"] as const;
@@ -491,6 +495,8 @@ export interface IntegrityIssue {
   line: number | null;
   detail: string;
   suppressed: boolean;
+  /** bibliography (default) or document: the deterministic document checks */
+  group?: "bibliography" | "document";
 }
 
 export interface Report {
@@ -516,6 +522,7 @@ export interface Report {
   sources: { bib_key: string; status: string; provider: string | null; link: string | null }[];
   changes?: Changes | null;
   compiled_pdf?: string | null;
+  reference_document?: { name: string; file: string | null; pages: number } | null;
   claims?: ClaimRow[];
   reanchor?: Placement[];
   links?: ClaimLink[];
@@ -724,6 +731,7 @@ export const urls = {
   sourcesZip: (id: string) => `/api/projects/${id}/sources.zip`,
   corrections: (id: string) => `/api/projects/${id}/corrections.bib`,
   annotated: (id: string) => `/api/projects/${id}/annotated.pdf`,
+  commentsDocx: (id: string) => `/api/projects/${id}/comments.docx`,
   /** a rendered figure from the image path in the report (.texclaim/figures/<sha>.png) */
   figure: (id: string, image: string) =>
     `/api/projects/${id}/figures/${image.split("/").pop()?.replace(/\.png$/, "")}.png`,

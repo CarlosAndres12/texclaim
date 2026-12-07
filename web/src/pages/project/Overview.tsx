@@ -1,10 +1,14 @@
+import * as React from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import {
-  ArrowRight, FileArchive, FileCode2, FileJson, FileText, FileType2, ListChecks, Play,
+  ArrowRight, FileArchive, FileCode2, FileJson, FileSearch, FileText, FileType2, ListChecks, MessageSquareText, Play,
 } from "lucide-react";
-import type { Project, Verdict } from "@/lib/api";
-import { shownVerdict, urls } from "@/lib/api";
+import type { IntegrityIssue, Project, Verdict } from "@/lib/api";
+import { api, shownVerdict, urls } from "@/lib/api";
+import { Select } from "@/components/ui/select";
 import { cleanClaim, displayKey, formatCost, formatDate, VERDICT_COLOR, VERDICTS } from "@/lib/utils";
 import { Alert } from "@/components/ui/misc";
 import { Loader2 } from "lucide-react";
@@ -53,6 +57,89 @@ function Structure({ pid }: { pid: string }) {
   );
 }
 
+const READABLE = /\.(pdf|docx|odt|rtf|epub|html?|xhtml|md|markdown|txt|csv|tsv|xlsx)$/i;
+
+/** "Check everything against this document" (PLAN_V4 §6.5): one file of the project is the
+ * reference; every statement is checked against it. */
+function ReferenceDoc({ project }: { project: Project }) {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const run = useRun();
+  const { data: files } = useQuery({ queryKey: ["files", project.id], queryFn: () => api.files(project.id) });
+  const { data: outline } = useOutline(project.id);
+  const current = project.settings.against ?? null;
+  const choices = (files ?? []).filter((f) => READABLE.test(f.path) && f.path !== outline?.main
+    && !f.path.startsWith("texclaim_") && !f.path.includes("_texclaim"));
+  const [pick, setPick] = React.useState<string>(current ?? "");
+  React.useEffect(() => { if (!pick && choices.length) setPick((choices.find((f) => /\.pdf$/i.test(f.path)) ?? choices[0]).path); }, [choices, pick]);
+  const save = useMutation({
+    mutationFn: (against: string | null) => api.saveSettings(project.id, { against }),
+    onSuccess: (_, against) => {
+      qc.invalidateQueries({ queryKey: ["project", project.id] });
+      qc.invalidateQueries({ queryKey: ["outline", project.id] });
+      if (against) { toast.success(t("against.saved")); run.start({}); }
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  return (
+    <section className="space-y-2.5 border-t pt-6" data-testid="reference-doc">
+      <h3 className="flex items-center gap-2 font-serif text-[17px] font-semibold"><FileSearch className="size-4 text-muted-foreground" />{t("against.title")}</h3>
+      {current ? (
+        <>
+          <p className="text-sm text-ink-2" data-testid="against-current">{t("against.using", { file: current })}</p>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" onClick={() => run.start({})} disabled={run.running}><Play />{t("project.checkNow")}</Button>
+            <Button size="sm" variant="ghost" onClick={() => save.mutate(null)} disabled={run.running || save.isPending} data-testid="against-stop">{t("against.stop")}</Button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="text-xs leading-relaxed text-muted-foreground">{t("against.intro")}</p>
+          {choices.length === 0 ? (
+            <p className="text-xs text-muted-foreground">{t("against.none")}</p>
+          ) : (
+            <>
+              <div data-testid="against-file">
+                <Select value={pick} onValueChange={setPick} ariaLabel={t("against.pick")} placeholder={t("against.pick")}
+                  options={choices.map((f) => ({ value: f.path, label: <span className="font-mono text-xs">{f.path}</span> }))} />
+              </div>
+              <Button size="sm" className="w-full" onClick={() => save.mutate(pick)} disabled={!pick || run.running || save.isPending} data-testid="against-run"><FileSearch />{t("against.run")}</Button>
+            </>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+/** The deterministic document checks (clause numbers, amounts, dates, terms, arithmetic, links). */
+function DocChecks({ issues }: { issues: IntegrityIssue[] }) {
+  const { t } = useTranslation();
+  const list = issues.filter((i) => i.group === "document" && !i.suppressed);
+  if (!list.length) return null;
+  return (
+    <Card className="min-w-0 self-start" data-testid="doc-checks">
+      <CardHeader className="border-b pb-4">
+        <CardTitle>{t("docChecks.title")}</CardTitle>
+        <p className="text-xs text-muted-foreground">{t("docChecks.subtitle")}</p>
+      </CardHeader>
+      <CardContent className="pt-2">
+        <ul className="divide-y text-sm">
+          {list.map((i) => (
+            <li key={i.id} className="py-2.5" data-testid={`doc-check-${i.code}`}>
+              <p className="flex flex-wrap items-baseline gap-x-2">
+                <span className={i.severity === "error" ? "text-[11px] font-semibold text-contradicted" : "text-[11px] font-semibold text-partial"}>{t(`sources.checks.code.${i.code}`, { defaultValue: i.code })}</span>
+                {i.file && <span className="font-mono text-[11px] text-muted-foreground">{i.file}{i.line ? `:${i.line}` : ""}</span>}
+              </p>
+              <p className="mt-0.5 text-ink-2">{i.detail}</p>
+            </li>
+          ))}
+        </ul>
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function OverviewTab({ project }: { project: Project }) {
   const { t, i18n } = useTranslation();
   const run = useRun();
@@ -69,7 +156,7 @@ export default function OverviewTab({ project }: { project: Project }) {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <EmptyState icon={<ListChecks />} title={t("project.notChecked")} body={t("project.startFirst")}
           action={<div className="flex gap-2"><Button onClick={() => run.start()} disabled={run.running}><Play />{t("project.checkNow")}</Button><Button variant="outline" asChild><Link to={`/projects/${project.id}/settings`}>{t("project.settings")}</Link></Button></div>} />
-        <Card><CardHeader><CardTitle>{t("overview.structure")}</CardTitle></CardHeader><CardContent><Structure pid={project.id} /></CardContent></Card>
+        <Card><CardHeader><CardTitle>{t("overview.structure")}</CardTitle></CardHeader><CardContent className="space-y-6"><Structure pid={project.id} /><ReferenceDoc project={project} /></CardContent></Card>
       </div>
     );
   }
@@ -154,6 +241,7 @@ export default function OverviewTab({ project }: { project: Project }) {
       </section>
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0 space-y-8 self-start">
         <Card className="min-w-0 self-start">
           <CardHeader className="flex-row items-center justify-between border-b pb-4">
             <CardTitle>{t("overview.topFindings")}</CardTitle>
@@ -184,6 +272,8 @@ export default function OverviewTab({ project }: { project: Project }) {
             )}
           </CardContent>
         </Card>
+        <DocChecks issues={report.integrity} />
+        </div>
 
         <aside className="space-y-8">
           <section className="space-y-4">
@@ -203,6 +293,7 @@ export default function OverviewTab({ project }: { project: Project }) {
             <h3 className="font-serif text-[17px] font-semibold">{t("overview.structure")}</h3>
             <Structure pid={project.id} />
           </section>
+          <ReferenceDoc project={project} />
           <section className="space-y-2 border-t pt-6">
             <h3 className="flex items-center gap-2 font-serif text-[17px] font-semibold">{t("overview.downloads")}</h3>
             <ul className="text-sm">
@@ -211,6 +302,7 @@ export default function OverviewTab({ project }: { project: Project }) {
                   <a href={urls.report(project.id, d.fmt)} download data-testid={`download-${d.fmt}`} className="flex items-center gap-2.5 rounded-md py-1.5 text-ink-2 hover:text-foreground [&_svg]:size-4 [&_svg]:text-muted-foreground">{d.icon}{d.label}</a>
                 </li>
               ))}
+              <li><a href={urls.commentsDocx(project.id)} download data-testid="download-comments-docx" title={t("overview.commentsHint")} className="flex items-center gap-2.5 rounded-md py-1.5 text-ink-2 hover:text-foreground [&_svg]:size-4 [&_svg]:text-muted-foreground"><MessageSquareText />{t("overview.commentsDocx")}</a></li>
               {report.compiled_pdf && (
                 <li><a href={urls.annotated(project.id)} download data-testid="download-annotated" title={t("overview.annotatedHint", { file: report.compiled_pdf })} className="flex items-center gap-2.5 rounded-md py-1.5 text-ink-2 hover:text-foreground [&_svg]:size-4 [&_svg]:text-muted-foreground"><FileText />{t("overview.annotatedPdf")}</a></li>
               )}

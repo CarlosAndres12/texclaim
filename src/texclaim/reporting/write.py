@@ -45,7 +45,11 @@ def write_reports(
     conn = open_db(folder)
     cache = GlobalCache(paths.global_cache_dir(cache_dir))
     try:
-        write_integrity(conn, compute_integrity(outcome.prepared, conn, list_uncited=list_uncited))
+        from texclaim.reporting.doccheck import compute_doc_checks
+
+        issues = compute_integrity(outcome.prepared, conn, list_uncited=list_uncited)
+        issues += compute_doc_checks(outcome.prepared, conn, report_language)
+        write_integrity(conn, issues)
         rep = build_report(
             conn, folder, settings, run_id=outcome.run_id, cache=cache, notes=outcome.notices,
             includeonly=outcome.prepared.parsed.includeonly, report_language=report_language,

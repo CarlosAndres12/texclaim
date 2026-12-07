@@ -10,7 +10,9 @@ texclaim check examples/latex          # or examples/markdown, examples/word
 texclaim serve                         # then "New project" → upload one of these folders
 ```
 
-Rebuild the Word file after editing `src/word_source.md` with `make examples` (needs pandoc).
+Rebuild the Word files after editing `src/word_source.md` or `src/memo_source.md`, and the
+contract PDF after editing `src/contract_source.md`, with `make examples` (needs pandoc; the PDF
+also needs pdflatex).
 
 ## `demo_atencion/` (español, LaTeX; written for live demos)
 
@@ -56,6 +58,29 @@ summary, the closing paragraph the conclusion.
 | Standfirst | Ridership rose 120% | Supported (about 122%) |
 | Standfirst | The scheme now covers every district | Contradicted (nine of eleven) |
 | Lede | 1.2 million trips, up from 540,000 | Supported |
+
+## `contract_en/` (English Word memo checked against a contract PDF)
+
+A memo about a hosting contract (`memo.docx`) and the contract itself (`contract.pdf`, built from
+`src/contract_source.md`). Check it with `texclaim check examples/contract_en --against
+contract.pdf`, or open the folder in the web app and use *Check everything against this document*
+on the Overview. The profile is contract (verdicts Accurate / Overstated / Misstated / Not in
+contract).
+
+| Where | Statement | Expected |
+| --- | --- | --- |
+| Summary | Agreement for hosting and analytics, starting 1 April 2025 | Accurate |
+| Summary | 36-month term, 12-month renewals, 90 days' notice | Accurate |
+| Summary | Initial term ends on 31 March 2029 | Misstated (31 March 2028); document check DATE_NOT_IN_SOURCE |
+| Summary | Monthly Fee EUR 21,500 | Misstated (EUR 18,500); document check AMOUNT_NOT_IN_SOURCE |
+| Key terms | 30 days and 1.5% interest; CPI rise capped at 4%; 48-hour breach notice; service credits | Accurate |
+| Key terms | Any maintenance or downtime announced five Business Days ahead | Overstated (scheduled maintenance only) |
+| Key terms | Audit right under clause 11.2 | Not in contract; document check CLAUSE_NOT_FOUND |
+| Key terms | Liability cap and its exceptions; Irish law | Accurate |
+| Key terms | Termination Fee of EUR 50,000 | Not in contract; document checks UNDEFINED_TERM and AMOUNT_NOT_IN_SOURCE |
+| End | "We believe these terms are reasonable" | Not checked (opinion) |
+
+Live run (2026-12-06, `cli:codex/gpt-6-luna`, 13 checks): every row as expected.
 
 ## `latex/` (English, `\cite` + BibTeX)
 

@@ -44,6 +44,7 @@ SKIP_NAMES = {"readme", "changelog", "license", "contributing", "notes", "todo",
               "copying", "authors", "robots", "install", "history"}  # fmt: skip
 PREFERRED = {"main", "paper", "manuscript", "article", "draft", "articulo", "artículo"}
 SHADOW = "shadow"
+LINKS_BIB = "links.bib"  # generated entries for links and source footnotes (PLAN_V4 §6.4)
 
 TEMPLATE = r"""\documentclass{article}
 \begin{document}
@@ -119,9 +120,12 @@ class Prepared:
     units: list[str] = field(default_factory=list)  # the document's lines/paragraphs/pages
     meta: dict = field(default_factory=dict)  # HTML: title, byline, date, article; PDF: pages
     notices: list[str] = field(default_factory=list)  # e.g. two-column PDF pages
+    # links and source footnotes turned into citations (non-academic profiles, PLAN_V4 §6.4)
+    links: list = field(default_factory=list)  # texclaim.formats.citations.Link
+    cite_links: bool = False  # whether the conversion turned links into citations
 
 
-def _candidates(paper: Path, exts: set[str]) -> list[Path]:
+def _candidates(paper: Path, exts: set[str], exclude: tuple[Path, ...] = ()) -> list[Path]:
     from texclaim.parser.root_finder import SKIP_DIRS
 
     found = []
@@ -133,7 +137,7 @@ def _candidates(paper: Path, exts: set[str]) -> list[Path]:
         for f in sorted(filenames):
             p = Path(dirpath) / f
             if p.suffix.lower() in exts and not f.startswith(("~$", ".", "texclaim_report")):
-                if p.stem.lower() not in SKIP_NAMES:
+                if p.stem.lower() not in SKIP_NAMES and p.resolve() not in exclude:
                     found.append(p)
     return found
 
@@ -161,8 +165,13 @@ def kind_of(path: Path) -> str:
     return "latex"
 
 
-def detect(paper: Path, main: str | None) -> tuple[str, Path | None]:
+def detect(
+    paper: Path, main: str | None, exclude: tuple[str, ...] | list[str] = ()
+) -> tuple[str, Path | None]:
+    """(kind, manuscript file). `exclude`: files that are not the manuscript (the reference
+    document of `check --against`)."""
     paper = paper.resolve()
+    skip = tuple((paper / e).resolve() for e in exclude if e)
     if main:
         from texclaim.formats.fetch import archived_main, is_url
 
@@ -182,7 +191,7 @@ def detect(paper: Path, main: str | None) -> tuple[str, Path | None]:
     for kind, exts in KINDS.items():
         if kind == "pdf":
             continue
-        if doc := _pick(paper, _candidates(paper, exts), KIND_NAMES[kind]):
+        if doc := _pick(paper, _candidates(paper, exts, skip), KIND_NAMES[kind]):
             return kind, doc
     return "latex", None  # find_root reports "no root .tex file"
 
@@ -254,9 +263,18 @@ def _title_shift(md: str) -> list[str]:
     return []
 
 
-def prepare(paper: Path, main: str | None) -> Prepared:
+def prepare(
+    paper: Path,
+    main: str | None,
+    *,
+    cite_links: bool = False,
+    exclude: tuple[str, ...] | list[str] = (),
+    folders: dict[str, str] | None = None,
+) -> Prepared:
+    """The manuscript converted to a shadow LaTeX tree. `cite_links` (non-academic profiles
+    only): links and source footnotes become citations (texclaim.formats.citations)."""
     paper = paper.resolve()
-    kind, doc = detect(paper, main)
+    kind, doc = detect(paper, main, exclude)
     if kind == "latex" or doc is None:
         return Prepared("latex", main=main)
     if not doc.is_file():
@@ -278,7 +296,7 @@ def prepare(paper: Path, main: str | None) -> Prepared:
         from texclaim.formats.fetch import fetched_file
         from texclaim.formats.html import html_to_markdown
 
-        conv = html_to_markdown(_decode(raw), doc.parent)
+        conv = html_to_markdown(_decode(raw), doc.parent, links=cite_links)
         md, units, meta = conv.markdown, conv.units, conv.meta
         if src := fetched_file(paper, rel):
             meta.update(url=src["url"], fetched_at=src.get("fetched_at"), article=True)
@@ -310,6 +328,23 @@ def prepare(paper: Path, main: str | None) -> Prepared:
         md, bibtex = converted  # line count is preserved
         (shadow / "references-list.bib").write_text(bibtex, encoding="utf-8")
         bib_paths.append("references-list.bib")
+    links: list = []
+    links_bib = shadow / LINKS_BIB
+    links_bib.unlink(missing_ok=True)
+    if cite_links:
+        from texclaim.formats.citations import rewrite
+
+        front = _FRONT.match(md)
+        head = front.group(0) if front else ""
+        rw = rewrite(md[len(head) :], doc_dir=doc.parent, paper=paper, manuscript=rel,
+                     folders=folders)  # fmt: skip
+        if rw is not None:
+            n_head = head.count("\n")
+            for link in rw.links:
+                link.line += n_head
+            md, links = head + rw.markdown, rw.links
+            if rw.bibtex.strip():
+                links_bib.write_text(rw.bibtex, encoding="utf-8")
     if units is None:
         units = md.splitlines() if label == "line" else _paragraphs(md)
 
@@ -337,25 +372,43 @@ def prepare(paper: Path, main: str | None) -> Prepared:
             r = os.path.relpath(p.resolve(), shadow)
             if r not in bib_paths:
                 bib_paths.append(r)
+    has_bib = bool(bib_paths)  # generated link entries do not make the document academic
+    if links_bib.exists():
+        bib_paths.append(LINKS_BIB)
     bib_lines = "".join(f"\\addbibresource{{{b}}}\n" for b in bib_paths)
     latex = re.sub(r"%%TEXCLAIM-BIB: .*\n", lambda _m: bib_lines, latex)
     (shadow / "main.tex").write_text(latex, encoding="utf-8")
 
+    located = Located.build(units)
+    if links and label != "line":  # Markdown lines → the document's paragraphs or pages
+        md_lines = md.split("\n")
+        for link in links:
+            text = md_lines[link.line - 1] if 0 < link.line <= len(md_lines) else ""
+            link.line = located.find(text) or 0
+    if links:
+        import json
+
+        (shadow / "links.json").write_text(
+            json.dumps([x.to_json() for x in links], indent=1, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
     return Prepared(
         kind=kind,
         original=rel,
         main=os.path.relpath(shadow / "main.tex", paper),
-        located=Located.build(units),
+        located=located,
         shadow_lines=latex.splitlines(),
         original_file=SourceFile(rel, kind, hashlib.sha256(raw).hexdigest(), len(raw)),
         unit_label=label,
         numeric_refs=converted is not None,
         md_text=md,
         md_base=str(doc.parent),
-        has_bibliography=bool(bib_paths),
+        has_bibliography=has_bib,
         units=_shown(units, label),
         meta=meta,
         notices=notices,
+        links=links,
+        cite_links=cite_links,
     )
 
 
@@ -378,12 +431,22 @@ def _shown(units: list[str], label: str) -> list[str]:
 def parse(paper: Path, settings, *, write_profile: bool = True):
     """(Prepared, ParseResult, profile): the manuscript converted and parsed with the project's
     profile (decided once and stored, texclaim.profiles). Every reader of the manuscript (check,
-    stale marker, outline) goes through here, so they all split sentences the same way."""
+    stale marker, outline) goes through here, so they all split sentences the same way. Outside
+    the academic profile, links and source footnotes become citations (PLAN_V4 §6.4)."""
     from texclaim import profiles
     from texclaim.parser import parse_manuscript
 
-    fmt = prepare(paper, settings.main)
-    profile = profiles.resolve(paper, settings.profile, fmt, write=write_profile)
+    against = getattr(settings, "against", None)
+    exclude = [against] if against and not re.match(r"^https?://", against, re.I) else []
+    links_cfg = getattr(settings, "links", None)
+    folders = dict(getattr(links_cfg, "folders", None) or {})
+    known = profiles.peek(paper, settings.profile)
+    cite = known is not None and not profiles.is_academic(known)
+    fmt = prepare(paper, settings.main, cite_links=cite, exclude=exclude, folders=folders)
+    profile = profiles.resolve(paper, settings.profile, fmt, write=write_profile,
+                               against=against)  # fmt: skip
+    if not profiles.is_academic(profile) and not cite and fmt.kind != "latex":
+        fmt = prepare(paper, settings.main, cite_links=True, exclude=exclude, folders=folders)
     parsed = parse_manuscript(
         paper, fmt.main, settings.extra_cite_commands, internal=True,
         profile=None if profiles.is_academic(profile) else profile,

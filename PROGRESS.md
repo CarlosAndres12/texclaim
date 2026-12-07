@@ -41,3 +41,4 @@
 - [x] Phase 23: claims and human verdicts (keys, re-anchoring, `texclaim verdict`, Claims tab)
 - [x] Phase 24: dependency links (free detection, model links, human edits, `evals/deps`)
 - [x] Phase 25: cascade (R1-R22: caps, context re-checks with free undo, offers, kinds, edited premises; `texclaim cascade explain|preview`, `texclaim kind`, `check --recheck cascaded`; what-if preview, hatched inherited verdicts with *Why?*, re-check offer; MCP `claim_status`; `evals/cascade` 8/8, over-propagation 4 of 30 caps wrong) and §15.1 (selective internal keys, `check --watch` and the web watch switch, stale marker)
+- [x] Phase 26b: citations without a .bib (links, source footnotes, attributions), pinpoints, `check --against` and *Check everything against this document*, linked files and guarded web fetching, free document checks, Word copy with comments (`export --format docx-comments`), `examples/contract_en`

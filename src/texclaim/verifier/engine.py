@@ -21,6 +21,14 @@ from texclaim.verifier.validate import finalize
 from texclaim.versions import PROMPT_VERSION
 
 
+def _structured(unit: Unit) -> bool:
+    """Pinpoint-aware passages: the reference document and non-academic sources (academic
+    evidence is assembled exactly as before)."""
+    from texclaim.verifier.prompts import is_document
+
+    return unit.bib_key == "@doc" or (is_document(unit) and not unit.bib_key.startswith("@"))
+
+
 @dataclass
 class Record:
     origin: str
@@ -160,6 +168,7 @@ async def verify_unit(
         pages=unit.self_pages if unit.strategy == "full" else None,
         paras=unit.self_paras if unit.strategy == "full" else None,
         chunk_ids=unit.self_chunks if unit.strategy == "passages" else None,
+        statement=unit.text_norm if _structured(unit) else None,
     )
     if not ev.blocks:
         return Record("deterministic", "UNCHECKABLE", "EXTRACTION_FAILED", "none",

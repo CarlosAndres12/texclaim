@@ -58,6 +58,25 @@ others use the usual words).
   Uncheckable (reason OPINION); Not applicable is Uncheckable with reason NOT_APPLICABLE.
 - Reports carry `profile` at the top and `claim_type` on non-academic claims and units.
 
+### Links, footnotes and a reference document (outside academic)
+
+- Without a `.bib`, hyperlinks and source footnotes (a URL, DOI, "Source:"/"Fuente:", a short
+  note with a year or a file name) become citations with keys `lnk-<hash>` / `fn-<hash>`. DOI and
+  arXiv links are looked up like academic works; links to files of the project (or of folders
+  mapped with `[links] folders` in `config.toml`) are read as sources; other footnotes stay
+  claims. "According to X" / "según X" is recorded as `attribution` on the claim. Bibliography
+  checks skip links and notes without a DOI.
+- Linked web pages are fetched with the same guarded client as web manuscripts, by default only
+  for news articles; `--fetch-links/--no-fetch-links` or the project setting `web_fetch`
+  (auto|on|off) changes it. **Ask the user before turning it on**: it contacts third-party sites.
+- `texclaim check memo/ --against contract.pdf` checks every statement against one document
+  (PDF, Word, ODT, RTF, EPUB, HTML, Markdown, text, CSV/TSV, XLSX). Reports get
+  `reference_document`; those checks have `bib_key` `@doc`. A contract checked this way uses the
+  contract profile.
+- Free document checks go into `integrity[]` with `group: "document"`: `CLAUSE_NOT_FOUND`,
+  `UNDEFINED_TERM`, `AMOUNT_NOT_IN_SOURCE`, `DATE_NOT_IN_SOURCE`, `ARITHMETIC_MISMATCH`,
+  `DATE_ARITHMETIC`, `BROKEN_LINK`, `BROKEN_ANCHOR`. They never change a verdict.
+
 ## 2. Choose a model (one of three ways)
 
 | Way | Model string | Needs |
@@ -129,7 +148,9 @@ checks are off), `links_verify` (model|off: blind link checks, default model), `
 (auto|ask|never; default auto), `watch` (true only for local-folder projects: re-check when files change),
 `vision_model` (the model that reads figures; `none` = off), `figures_enabled`,
 `profile` (academic|report|compliance|contract|news|statistics; null = auto, decided once),
-`claim_types` (checked statement types outside academic; null = all but opinion).
+`claim_types` (checked statement types outside academic; null = all but opinion),
+`against` (a file of the project every statement is checked against; null = off), `web_fetch`
+(auto|on|off: fetch linked web pages), `link_folders` (`{"https://intranet/docs/": "/abs/folder"}`).
 `null` means the default.
 
 Other endpoints: `POST /api/projects` (multipart `files`, `name`; a lone PDF becomes the
@@ -138,7 +159,8 @@ manuscript), `POST /api/projects/local` (`{"path": "/abs/folder"}`), `POST /api/
 `GET /api/projects/{id}/profile` (stored profile, how and why, label set, checked types), `POST /api/projects/{id}/runs` (`{"force": false, "dry_run": false}`),
 `GET /api/projects/{id}/events` (SSE progress), `GET /api/projects/{id}/report`,
 `GET /api/config/agents/{agent}/models` (models an agent CLI offers), `GET /api/projects/{id}/report.{md,json,html,docx}`, `GET /api/projects/{id}/graph`,
-`GET /api/projects/{id}/annotated.pdf`, `GET /api/projects/{id}/figures` (the manuscript's
+`GET /api/projects/{id}/annotated.pdf`, `GET /api/projects/{id}/comments.docx` (a Word copy of
+the manuscript with a comment at each open finding), `GET /api/projects/{id}/figures` (the manuscript's
 figures: number, caption, render status, `image`), `GET /api/projects/{id}/figures/{sha}.png`
 (a rendered figure), `PUT /api/projects/{id}/review/{finding_id}`
 (`{"status": "dismissed", "note": "..."}`). Record a review only when the user decides it.
@@ -195,6 +217,8 @@ texclaim check news/ --main https://example.org/story        # a web page (archi
 texclaim profile paper/                    # show (or set: `texclaim profile paper/ report`) the profile
 texclaim check paper/ --model cli:claude --claim-scope two --internal-section Results
 texclaim export paper/ --format docx       # or html; pdf = compiled PDF copy with margin notes
+texclaim export memo/ --format docx-comments   # Word copy of the manuscript with a comment per finding
+texclaim check memo/ --against contract.pdf    # every statement against one reference document
 texclaim check paper_v2/ --since paper_v1/ # only claims new or rewritten since that report
 texclaim review F-1a2b3c4d dismissed --note "the source says so on p. 4"   # open|accepted|dismissed|fixed
 texclaim claims paper/ --mine --json        # claims with keys K-..., own / user / effective verdicts

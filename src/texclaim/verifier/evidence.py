@@ -174,9 +174,13 @@ def build_evidence(
     pages: list[int] | None = None,
     chunk_ids: list[str] | None = None,
     paras: list[list[int]] | None = None,
+    statement: str | None = None,
 ) -> Evidence:
     """`pages` limits full text to those pages and `chunk_ids` fixes the passages: `@self`
-    checks are given the sections their selective key holds (texclaim.selfkeys)."""
+    checks are given the sections their selective key holds (texclaim.selfkeys). `statement`
+    (non-academic units and the reference document): passages start with what its pinpoints
+    ("clause 7.2", "Table 3", `Sheet!B12`, "00:14:32") point at, the definitions they use and the
+    clauses they cross-refer to (texclaim.sources.structure)."""
     scope = SCOPES[strategy]
     if strategy == "none" or not text_sha256:
         return Evidence("none", "none", [])
@@ -259,6 +263,14 @@ def build_evidence(
                                           if c in chunks], labels, starts)  # fmt: skip
     names, page_nums = locator_hints(prenote, postnote)
     priority: list[str] = []
+    if statement is not None:
+        from texclaim.sources.structure import evidence_ranges, of_source
+
+        st = of_source(conn, text_sha256)
+        notes = " ".join(filter(None, [prenote, postnote]))
+        for a, b, _why in evidence_ranges(st, statement, notes):
+            priority += [cid for cid, r in chunks.items()
+                         if r["char_start"] < b and r["char_end"] > a]  # fmt: skip
     first = next(iter(chunks), None)
     if first:
         priority.append(first)
