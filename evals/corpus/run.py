@@ -35,6 +35,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 PROJECT = HERE / "project"
 RESULTS = HERE / "results"
+FLAG = {"CONTRADICTED", "PARTIALLY_SUPPORTED", "NOT_FOUND"}
 
 
 def norm(s: str) -> str:
@@ -203,12 +204,22 @@ def check(args) -> dict:
             )
         )
         docs = sorted({(q.get("doc") or {}).get("ref", "") for q in (u or {}).get("quotes", [])})
+        # what a reader is shown: any finding on the statement (a covered `@self` Not found
+        # is none, see `covered_by`); "before" counts those as findings again
+        ck = (u or {}).get("claim_key")
+        mine = [v for v in rep["units"] if ck and v.get("claim_key") == ck]
+        shown = any(f.get("claim_key") == ck and not f["suppressed"] for f in rep["findings"])
+        before = shown or any(v.get("covered_by") and v["verdict"] in FLAG for v in mine)
         rows.append({"id": s["id"], "label": s["label"], "want": want, "got": got,
+                     "finding": shown, "finding_before": before,
+                     "self": [v["verdict"] for v in mine if v["bib_key"] == "@self"],
                      "reason": (u or {}).get("reason_code"), "ok": got == want,
                      "quoted": docs, "numeric": s["numeric"],
                      "analysis": ((u or {}).get("analysis") or "")[:300]})  # fmt: skip
     checked = [r for r in rows if r["got"] is not None]
-    flag = {"CONTRADICTED", "PARTIALLY_SUPPORTED", "NOT_FOUND"}
+    flag = FLAG
+    good = [r for r in rows if r["want"] not in flag]
+    bad = [r for r in rows if r["want"] in flag]
     tp = sum(1 for r in rows if r["want"] in flag and r["got"] in flag)
     fp = sum(1 for r in rows if r["want"] not in flag and r["got"] in flag)
     fn = sum(1 for r in rows if r["want"] in flag and r["got"] not in flag)
@@ -224,13 +235,17 @@ def check(args) -> dict:
         "flag_precision": round(tp / max(1, tp + fp), 3),
         "flag_recall": round(tp / max(1, tp + fn), 3),
         "false_alarms": fp,
+        "correct_with_a_finding": f"{sum(r['finding'] for r in good)}/{len(good)}",
+        "correct_with_a_finding_before": f"{sum(r['finding_before'] for r in good)}/{len(good)}",
+        "wrong_with_a_finding": f"{sum(r['finding'] for r in bad)}/{len(bad)}",
         "confusion": dict(Counter(f"{r['want']} -> {r['got']}" for r in rows)),
         "llm_calls": rep["run"]["llm_calls"], "llm_cost_usd": rep["run"]["llm_cost_usd"],
         "minutes": round((time.time() - t0) / 60, 1),
         "rows": rows,
     }  # fmt: skip
     RESULTS.mkdir(exist_ok=True)
-    name = f"{res['date']}-{re.sub(r'[^A-Za-z0-9.-]+', '_', args.model)}.json"
+    name = f"{res['date']}-{re.sub(r'[^A-Za-z0-9.-]+', '_', args.model)}"
+    name += (f"-{args.label}" if args.label else "") + ".json"
     (RESULTS / name).write_text(json.dumps(res, indent=2, ensure_ascii=False) + "\n",
                                 encoding="utf-8")  # fmt: skip
     print(json.dumps({k: v for k, v in res.items() if k != "rows"}, indent=2))
@@ -250,6 +265,7 @@ def main() -> None:
     ck = sub.add_parser("check")
     ck.add_argument("--model", required=True)
     ck.add_argument("--concurrency", type=int, default=4)
+    ck.add_argument("--label", default="", help="appended to the results file name")
     args = ap.parse_args()
     {"recall": recall, "scale": scale, "check": check}[args.cmd](args)
 

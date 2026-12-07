@@ -64,4 +64,30 @@ recorded run-2 extractions through the lookup (30/30 cells, 30/30 code verdicts)
 With `@self` units included, run 2 has 12/31 statements whose most severe verdict is the
 expected one: the brief's statements are not stated elsewhere in the brief, so its own
 consistency checks often come back Not found or Can't tell. This is phase 26a behaviour
-(statistics profile, internal checks), not the table lookup; it is listed as a follow-up.
+(statistics profile, internal checks), not the table lookup. Fixed after 27b (run 3 below).
+
+### Run 3: `@self` checks covered by the tables (after 27b)
+
+A `@self` Not found on a statement that a table, folder, cited source or reference document
+addressed is no longer a finding (DECISIONS: "`@self` covered by an outside source"); the unit
+keeps its verdict and gets `covered_by`. The scorer now also reports what a reader is shown:
+statements with at least one finding in the report. Run 3 is one model run with the final code
+(`cli:codex/gpt-6-luna`, 75 calls, 67 minutes with other agents sharing the subscription); the
+"before" column is the same run with the covered units counted as findings again.
+
+| Measure | Before | After |
+| --- | --- | --- |
+| Correct statements with a finding (false alarms a reader sees) | 15/21 | **0/21** |
+| Planted errors with a finding | 9/9 | 9/9 |
+| No-data statement with a finding (s11: `@corpus` and `@self` Not found) | 1/1 | 1/1 |
+| All units, covered `@self` units left out | 12/31 | **31/31** |
+| Checks against tables: verdicts, right cell, decided in code | 31/31, 29/30, 28/31 (all right) | same |
+
+`@self` verdicts in run 3: Not found 22 (15 on correct statements, 6 on planted errors, 1 on
+s11), Can't tell 6, Contradicted 1 (a planted error; still a finding). None was Partly
+supported, so only Not found (and a Can't tell that needs review) is covered. The one lookup
+miss (e06, a planted error) was still found Contradicted by the model over the rows.
+
+Files: `results/2026-12-06-cli_codex_gpt-6-luna-run3-self-covered.json` and its
+`-report.json` (units and findings); `python evals/tables/run.py --model X --rescore FILE`
+re-scores a saved report without a model call.

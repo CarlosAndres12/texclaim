@@ -17,6 +17,8 @@ import { FigureThumb, useFigureName } from "@/components/FigureThumb";
 
 const worst = (vs: Verdict[]) => VERDICTS.find((v) => vs.includes(v));
 const FLAGGED = new Set<Verdict>(["CONTRADICTED", "PARTIALLY_SUPPORTED", "NOT_FOUND"]);
+// a `@self` Not found that an outside source covers (`covered_by`) is no finding: neutral here
+const lineVerdict = (u: Unit): Verdict => (u.covered_by ? "UNCHECKABLE" : shownVerdict(u));
 
 export default function DocumentTab({ project }: { project: Project }) {
   const { t } = useTranslation();
@@ -45,7 +47,7 @@ export default function DocumentTab({ project }: { project: Project }) {
     if (!report || !file) return m;
     for (const u of report.units) {
       if (u.file !== file.path || u.suppressed) continue;
-      if (onlyFlagged && !FLAGGED.has(shownVerdict(u))) continue;
+      if (onlyFlagged && !FLAGGED.has(lineVerdict(u))) continue;
       for (let l = u.line; l <= Math.max(u.line, u.line_end); l++) {
         const arr = m.get(l) ?? [];
         arr.push(u);
@@ -66,7 +68,7 @@ export default function DocumentTab({ project }: { project: Project }) {
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
   if (!file) return <EmptyState icon={<FileText />} title={t("document.empty")} />;
 
-  const flaggedLines = [...byLine.entries()].filter(([, us]) => us.some((u) => FLAGGED.has(shownVerdict(u)))).map(([l]) => l).sort((a, b) => a - b);
+  const flaggedLines = [...byLine.entries()].filter(([, us]) => us.some((u) => FLAGGED.has(lineVerdict(u)))).map(([l]) => l).sort((a, b) => a - b);
   const jump = () => {
     const next = flaggedLines.find((l) => l > (openLine ?? 0)) ?? flaggedLines[0];
     if (next) { lineRefs.current[next]?.scrollIntoView({ block: "center", behavior: "smooth" }); setOpenLine(next); }
@@ -98,7 +100,7 @@ export default function DocumentTab({ project }: { project: Project }) {
             {file.lines.map((text, i) => {
               const n = i + 1;
               const us = byLine.get(n);
-              const w = us ? worst(us.map((u) => shownVerdict(u))) : undefined;
+              const w = us ? worst(us.map(lineVerdict)) : undefined;
               return (
                 <div key={n} ref={(el) => { lineRefs.current[n] = el; }}
                   className={cn("group grid grid-cols-[72px_1fr]", w && "cursor-pointer", openLine === n && "ring-1 ring-inset ring-foreground/35")}

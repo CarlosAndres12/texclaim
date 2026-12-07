@@ -545,3 +545,36 @@ def test_markdown_report_in_spanish():
     assert md.startswith("# Informe de texclaim")
     assert "### F-1 · Contradicha · conclusión · a.md:3" in md
     assert "**Qué está mal:** mal" in md and "2026-01-01 10:00 UTC" in md
+
+
+def _u(key, claim, verdict, source="model", needs_review=False):
+    return {"id": f"F-{claim}{key}", "unit_key": f"{claim}{key}", "bib_key": key,
+            "claim_key": claim, "verdict": verdict, "effective_verdict": verdict,
+            "verdict_source": source, "needs_review": needs_review}  # fmt: skip
+
+
+def test_self_not_found_is_no_finding_when_an_outside_source_addressed_it():
+    """A statement whose figures come from a table, folder or cited source need not be said
+    again elsewhere in the document: its `@self` Not found is no finding. Contradictions of the
+    document with itself, people's verdicts and statements nothing outside checks still are."""
+    from texclaim.reporting.json_report import compute_findings
+
+    a = [_u("@self", "K-a", "NOT_FOUND"), _u("@corpus", "K-a", "SUPPORTED")]
+    b = [_u("@self", "K-b", "CONTRADICTED"), _u("@corpus", "K-b", "SUPPORTED")]
+    c = [_u("@self", "K-c", "NOT_FOUND"), _u("@corpus", "K-c", "NOT_FOUND")]
+    d = [_u("@self", "K-d", "NOT_FOUND", source="human"), _u("@tab:1", "K-d", "SUPPORTED")]
+    e = [_u("@self", "K-e", "UNCHECKABLE", needs_review=True), _u("@doc", "K-e", "CONTRADICTED")]
+    f = [_u("@self", "K-f", "NOT_FOUND"), _u("@fig:x", "K-f", "SUPPORTED")]  # not outside
+    g = [_u("@self", "K-g", "NOT_FOUND")]  # academic: an uncited statement alone
+    groups = dict(enumerate([a, b, c, d, e, f, g]))
+    units = [u for x in groups.values() for u in x]
+    got = {(x["claim_key"], x["bib_key"]) for x in compute_findings(units, [], [], groups)}
+    assert ("K-a", "@self") not in got and a[0]["covered_by"] == "@corpus"
+    assert {("K-b", "@self"), ("K-c", "@self"), ("K-c", "@corpus"), ("K-d", "@self"),
+            ("K-e", "@doc"), ("K-f", "@self"), ("K-g", "@self")} <= got  # fmt: skip
+    assert ("K-e", "@self") not in got and e[0]["covered_by"] == "@doc"
+    assert "covered_by" not in g[0] and "covered_by" not in c[0]
+    # a `@self` unit shared by two statements is covered only when both are
+    s = _u("@self", "K-h", "NOT_FOUND")
+    shared = {0: [s, _u("@corpus", "K-h", "SUPPORTED")], 1: [s]}
+    assert any(x["bib_key"] == "@self" for x in compute_findings([s], [], [], shared))

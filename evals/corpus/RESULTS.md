@@ -50,3 +50,10 @@ S40, which run 3 no longer did.
 
 Results: `results/2026-12-06-cli_codex_gpt-6-luna-run1.json`, `-run2.json`, and
 `2026-12-06-cli_codex_gpt-6-luna.json` (run 3).
+
+After 27b a `@self` Not found that a Supported (or Partly supported, or Contradicted) `@corpus`
+check covers is no longer a finding (DECISIONS: "`@self` covered by an outside source"). The
+numbers above score the `@corpus` verdicts only, so they are unchanged; the saved runs did not
+record `@self` verdicts or findings, so the effect on this folder was not re-scored and no model
+run was made. `check` now also reports `correct_with_a_finding` (before and after) and
+`wrong_with_a_finding`, and takes `--label`.

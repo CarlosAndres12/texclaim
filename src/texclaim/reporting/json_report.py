@@ -290,6 +290,48 @@ def build_report(
     }
 
 
+# An outside source addressed the statement: it supports it, or it is itself a finding
+ADDRESSED = {"SUPPORTED", "PARTIALLY_SUPPORTED", "CONTRADICTED"}
+
+
+def outside_source(bib_key: str) -> bool:
+    """Cited works, links, footnotes, the reference document (`@doc`), folders (`@corpus`) and
+    tables a statement names (`@tab:n`); not `@self` and not figures (`@fig:x`)."""
+    return (
+        not bib_key.startswith("@") or bib_key in ("@doc", "@corpus") or bib_key.startswith("@tab:")
+    )
+
+
+def covered_self(units_by_claim: dict[int, list[dict]]) -> set[int]:
+    """`@self` units (by `id`) whose model verdict Not found, or a Can't tell that needs review,
+    is no finding: an outside source addressed the statement (a table lookup, a folder, the
+    reference document, a cited source). Such a statement is a primary statement of that source,
+    so the document need not say it again; the outside unit's verdict is its check (Supported
+    stands; Partly true or False is its own finding). Contradicted and Partly supported `@self`
+    verdicts stay findings (the document disagreeing with itself is an error whatever the source
+    says), and so does a person's verdict. A unit shared by several statements is covered only
+    when all of them are. Each covered unit gets `covered_by` (the outside source's key)."""
+    claims_of: dict[int, int] = {}
+    covered_in: dict[int, int] = {}
+    by_id: dict[int, tuple[dict, str]] = {}
+    for group in units_by_claim.values():
+        source = min((u["bib_key"] for u in group if outside_source(u["bib_key"])
+                      and u["effective_verdict"] in ADDRESSED), default=None)  # fmt: skip
+        for u in group:
+            if u["bib_key"] != "@self":
+                continue
+            claims_of[id(u)] = claims_of.get(id(u), 0) + 1
+            if (source is not None and u["verdict_source"] == "model"
+                    and u["effective_verdict"] in ("NOT_FOUND", "UNCHECKABLE")):  # fmt: skip
+                covered_in[id(u)] = covered_in.get(id(u), 0) + 1
+                by_id[id(u)] = (u, source)
+    out = {i for i, n in covered_in.items() if n == claims_of[i]}
+    for i in out:
+        u, source = by_id[i]
+        u["covered_by"] = source
+    return out
+
+
 def compute_findings(
     units: list[dict],
     claims: list[dict],
@@ -299,7 +341,8 @@ def compute_findings(
     """Unit findings from each unit's own verdict (source-scope human, else the model's; claim
     scope also on `@self`/`@corpus` units), claim flags over cited units, and `human` findings."""
     findings: list[dict] = []
-    flagged = [u for u in units if u["effective_verdict"] in FLAGGED]
+    covered = covered_self(units_by_claim)
+    flagged = [u for u in units if u["effective_verdict"] in FLAGGED and id(u) not in covered]
     for u in sorted(flagged, key=lambda u: FLAG_ORDER[u["effective_verdict"]]):
         findings.append({**u, "kind": "unit"})
     for c in crows:
@@ -328,6 +371,8 @@ def compute_findings(
                  "claim_key": c.key, "keys": flags["padding"]}
             )  # fmt: skip
     for u in units:
+        if id(u) in covered:
+            continue
         if u["needs_review"] and u["verdict_source"] == "model" and u["verdict"] not in FLAGGED:
             findings.append({**u, "kind": "unit"})
     findings += vw.human_findings(claims)

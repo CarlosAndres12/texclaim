@@ -328,6 +328,8 @@ export interface Unit {
   effective_verdict?: Verdict;
   human_verdict?: HumanVerdict | null;
   verdict_source?: "human" | "model";
+  /** A `@self` Not found that this outside source (table, folder, cited work) covers: no finding */
+  covered_by?: string | null;
   /** set when the unit checks a statement against a figure of the manuscript */
   figure?: FigureInfo;
   /** the statement's figures looked up in tables (CSV, XLSX, ODS, PC-Axis, manuscript tables) */
