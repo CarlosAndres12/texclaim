@@ -273,6 +273,8 @@ def score_doc(root: Path, doc: str, run_dir: Path, cfg: dict, cache: Path,
                                       allow_calls=verifier is not None, force=False)  # fmt: skip
             neg_calls = vst.calls if vst else 0
             neg_verified = {ln.pair for ln in nl if ln.status == "active"}
+            if vst is None:  # checks off: specificity is not measured
+                neg_pairs = []
         finally:
             gcache.close()
             conn.close()

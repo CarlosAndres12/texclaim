@@ -32,7 +32,22 @@ class AgentError(RuntimeError):
 
 
 class QuotaError(AgentError):
-    """agy refused at once with no output: the Gemini quota is used up (`agy usage`)."""
+    """agy refused with "Individual quota reached ... Resets in XmYs": not a model failure."""
+
+    def __init__(self, msg: str, wait: float = 600.0):
+        super().__init__(msg)
+        self.wait = wait
+
+
+def reset_wait(text: str) -> float | None:
+    """Seconds until the quota resets, from "Resets in 1h2m3s" / "6m29s" / "40s"."""
+    m = re.search(r"Resets in\s+((?:\d+h)?(?:\d+m)?(?:\d+s)?)", text or "")
+    if not m or not m.group(1):
+        return None
+    secs = 0
+    for n, unit in re.findall(r"(\d+)([hms])", m.group(1)):
+        secs += int(n) * {"h": 3600, "m": 60, "s": 1}[unit]
+    return float(secs)
 
 
 class OutputLimitError(AgentError):
@@ -98,6 +113,10 @@ def call(
         raise AgentError(f"agy timed out ({role} {doc})") from e
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+    wait = reset_wait(p.stdout) or reset_wait(p.stderr)
+    if wait is not None and "quota" in (p.stdout + p.stderr).lower():
+        _log(log, role, doc, model, secs, "QUOTA", {})
+        raise QuotaError(f"Gemini quota reached ({role} {doc}); resets in {wait:.0f} s", wait)
     try:
         d = json.loads(p.stdout.strip().splitlines()[-1])
     except (ValueError, IndexError) as e:
@@ -110,8 +129,8 @@ def call(
         out_tokens = usage.get("output_tokens") or 0
         if out_tokens >= OUTPUT_LIMIT:
             raise OutputLimitError(f"agy hit the output limit ({role} {doc})")
-        if not out_tokens and secs < 60:
-            raise QuotaError(f"agy refused at once, quota used up? ({role} {doc})")
+        if not out_tokens and secs < 60 and "quota" in str(d.get("error", "")).lower():
+            raise QuotaError(f"Gemini quota reached ({role} {doc})", 600.0)
         raise AgentError(f"agy status {status} ({role} {doc})")
     return {"text": d.get("response") or "", "conversation_id": d.get("conversation_id"),
             "seconds": round(secs, 1), "usage": d.get("usage") or {}}  # fmt: skip
@@ -159,13 +178,20 @@ def parse_files(text: str) -> dict[str, str]:
 
 
 def with_retries(fn, tries: int = 3):
+    """Call fn; model failures are retried up to `tries` times. A quota refusal is not a
+    failure: wait until the reset (plus 30 s) and try the same item again, without limit."""
     last = None
-    for i in range(tries):
+    failures = 0
+    while failures < tries:
         try:
             return fn()
-        except (QuotaError, OutputLimitError):
+        except QuotaError as e:
+            print(f"{time.strftime('%H:%M:%S')} {e}; waiting {e.wait + 30:.0f} s", flush=True)
+            time.sleep(e.wait + 30)
+        except OutputLimitError:
             raise
         except (AgentError, ValueError) as e:
             last = e
-            time.sleep(5 * (i + 1))
+            failures += 1
+            time.sleep(5 * failures)
     raise AgentError(f"failed after {tries} tries: {last}")
