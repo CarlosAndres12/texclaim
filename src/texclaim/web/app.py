@@ -252,7 +252,11 @@ def create_app(
         except ProjectError as e:
             store.delete(p.id)
             raise HTTPException(400, str(e)) from e
-        problem = _manuscript_problem(p.path)
+        pdf = _single_pdf(p.path, stored)
+        if pdf:  # only a PDF: it is the manuscript (a folder's PDFs are usually cited works)
+            p.settings.main = pdf
+            store.save(p)
+        problem = _manuscript_problem(p.path, p.settings.main)
         if problem:
             store.delete(p.id)
             raise HTTPException(400, problem)
@@ -260,6 +264,31 @@ def create_app(
             p.name = _guess_name(stored) or p.name
             store.save(p)
         return {**p.to_json(), "files": stored}
+
+    @app.post("/api/projects/url")
+    def create_from_url(body: Annotated[dict, Body()]) -> dict:
+        """A web page as the manuscript (news): fetched once with the guards of PLAN_V4 §6.8,
+        kept as an archived copy; the profile is decided as news."""
+        from texclaim.formats.fetch import FetchError, fetch, is_url, save_page
+
+        url = str(body.get("url", "")).strip()
+        if not is_url(url):
+            raise HTTPException(400, "Enter a web address that starts with http:// or https://")
+        try:
+            page = fetch(url)
+        except FetchError as e:
+            raise HTTPException(400, f"The page could not be fetched: {e}") from e
+        p = store.create(str(body.get("name") or "") or _url_name(url))
+        try:
+            saved = save_page(p.path, page)
+        except OSError as e:
+            store.delete(p.id)
+            raise HTTPException(500, f"the page could not be saved: {e}") from e
+        problem = _manuscript_problem(p.path)
+        if problem:
+            store.delete(p.id)
+            raise HTTPException(400, problem)
+        return {**p.to_json(), "files": [saved]}
 
     @app.post("/api/projects/local")
     def open_local(body: Annotated[dict, Body()]) -> dict:
@@ -273,14 +302,35 @@ def create_app(
             raise HTTPException(400, problem)
         return store.create(body.get("name") or path.name, folder=path).to_json()
 
+    @app.get("/api/projects/{pid}/profile")
+    def get_profile(pid: str) -> dict:
+        """The document profile: stored decision (profile, how, reason), the setting, the
+        checked claim types and the verdict words of its label set."""
+        from texclaim import profiles
+
+        p = project(pid)
+        d = profiles.info(p.path)
+        shown = p.settings.profile or d["profile"]
+        return {
+            **d, "setting": p.settings.profile or "auto", "effective": shown,
+            "label_set": profiles.label_set(shown),
+            "claim_types": sorted(profiles.checked_types(shown or "report",
+                                                         p.settings.claim_types)),
+            "default_types": profiles.DEFAULT_TYPES.get(shown or "report", []),
+            "types": list(profiles.TYPES), "profiles": list(profiles.PROFILES),
+        }  # fmt: skip
+
     @app.get("/api/projects/{pid}")
     def get_project(pid: str) -> dict:
         p = project(pid)
         r = report(p)
         job = jobs.current(pid)
+        from texclaim import profiles
+
         return {
             **p.to_json(),
             "summary": _summary(r) if r else None,
+            "profile": p.settings.profile or (profiles.stored(p.path) or {}).get("profile"),
             "job": job.snapshot() if job else None,
             "has_graph": (p.path / ".texclaim" / "graph.json").exists(),
             "effective_model": _effective_model(p),
@@ -1016,30 +1066,59 @@ async def _store_uploads(folder: Path, files: list[UploadFile]) -> list[str]:
 
 NO_MANUSCRIPT = (
     "No manuscript found. Upload a LaTeX file with \\documentclass (plus its .bib), "
-    "a Markdown (.md) file or a Word (.docx) file."
+    "a Markdown (.md), Word (.docx), OpenDocument (.odt), RTF, EPUB, HTML or text (.txt) file, "
+    "or a PDF with a text layer on its own."
 )
 
 
-def _manuscript_problem(folder: Path) -> str | None:
+def _single_pdf(folder: Path, stored: list[str]) -> str | None:
+    """The one top-level PDF of an upload that has no other manuscript."""
+    from texclaim import formats
+
+    pdfs = [s for s in stored if s.lower().endswith(".pdf") and "/" not in s]
+    if len(pdfs) != 1:
+        return None
+    try:
+        kind, doc = formats.detect(folder, None)
+        if kind != "latex" or doc is not None:
+            return None
+        from texclaim.parser.root_finder import tex_files
+
+        return None if tex_files(folder) else pdfs[0]
+    except Exception:  # noqa: BLE001 - several candidates etc.: not a lone PDF
+        return None
+
+
+def _url_name(url: str) -> str:
+    from urllib.parse import urlsplit
+
+    parts = urlsplit(url)
+    tail = [s for s in parts.path.split("/") if s]
+    return (tail[-1] if tail else parts.hostname or "article")[:80]
+
+
+def _manuscript_problem(folder: Path, main: str | None = None) -> str | None:
     from texclaim import formats
     from texclaim.config import ConfigError
     from texclaim.parser.root_finder import find_root
 
     try:
-        kind, doc = formats.detect(folder, None)
+        kind, doc = formats.detect(folder, main)
         if kind == "latex":
-            find_root(folder, None)
+            find_root(folder, main)
         elif doc is None:
             return NO_MANUSCRIPT
         else:
-            formats.prepare(folder, None)  # converts with pandoc: catches damaged files
+            formats.prepare(folder, main)  # converts with pandoc: catches damaged files
     except ConfigError as e:
         msg = str(e)
         if "pandoc failed" in msg:
             return (
                 "The manuscript file could not be read; it may be damaged. "
-                "Open and save it again in Word (or check the Markdown) and upload it again."
+                "Open and save it again in its editor and upload it again."
             )
+        if "no text layer" in msg or "PDF could not be read" in msg:
+            return f"The PDF cannot be used as the manuscript: {msg}."
         if "no root .tex" in msg:
             return NO_MANUSCRIPT
         if "several candidate" in msg:
@@ -1053,7 +1132,7 @@ def _manuscript_problem(folder: Path) -> str | None:
 
 
 def _guess_name(stored: list[str]) -> str | None:
-    for ext in (".tex", ".md", ".docx"):
+    for ext in (".tex", ".md", ".docx", ".odt", ".rtf", ".epub", ".html", ".htm", ".txt", ".pdf"):
         for s in stored:
             if s.lower().endswith(ext) and "/" not in s:
                 return Path(s).stem
@@ -1134,10 +1213,10 @@ def _outline(p: Project) -> dict:
     from collections import Counter
 
     from texclaim import formats
-    from texclaim.parser import parse_manuscript
+    from texclaim.config import load_settings
 
-    fmt = formats.prepare(p.path, p.settings.main)
-    parsed = parse_manuscript(p.path, fmt.main, internal=True)
+    settings = load_settings(p.path, cli=p.settings.overrides())
+    fmt, parsed, profile = formats.parse(p.path, settings, write_profile=False)
     formats.remap(fmt, parsed)
     sections: dict[str, dict] = {}
     roles = Counter()
@@ -1155,6 +1234,7 @@ def _outline(p: Project) -> dict:
                    if not k.bib_key.startswith("@")})  # fmt: skip
     return {
         "kind": fmt.kind,
+        "profile": profile,
         "main": fmt.original or parsed.root,
         "unit_label": fmt.unit_label,
         "sections": list(sections.values()),
@@ -1181,6 +1261,12 @@ def _document(p: Project) -> dict:
         files.append({
             "path": doc.relative_to(p.path).as_posix(), "unit": "paragraph",
             "lines": [re.sub(r"^#{1,6}\s+", "", p) for p in formats._paragraphs(md)],
+        })  # fmt: skip
+    elif kind in ("odt", "rtf", "epub", "html", "txt", "pdf") and doc is not None:
+        prep = formats.prepare(p.path, p.settings.main)  # the same units the locations use
+        files.append({
+            "path": doc.relative_to(p.path).as_posix(), "unit": prep.unit_label,
+            "lines": prep.units, "meta": prep.meta,
         })  # fmt: skip
     elif kind == "markdown" and doc is not None:
         text = doc.read_text(encoding="utf-8-sig", errors="replace")

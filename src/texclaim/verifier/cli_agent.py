@@ -219,10 +219,12 @@ class CliAgentVerifier:
             return None, 0.0
         return res.text, 0.0
 
-    async def screen(self, texts: list[str]) -> tuple[set[int] | None, float | None]:
+    async def screen(
+        self, texts: list[str], profile: str = "academic"
+    ) -> tuple[set[int] | None, float | None]:
         from texclaim.internal import parse_screen, screen_messages
 
-        system, user = split_messages(screen_messages(texts))
+        system, user = split_messages(screen_messages(texts, profile))
         try:
             res = await self.run(system, user)
         except ProviderError:

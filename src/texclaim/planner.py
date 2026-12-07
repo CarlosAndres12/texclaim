@@ -42,8 +42,12 @@ def unit_key(
     claim_scope: str = "auto",
     scope_text: str = "",
     kind: str | None = None,
+    profile: str | None = None,
+    ctype: str | None = None,
 ) -> str:
-    """Changes exactly when something the verifier would see changes (D1)."""
+    """Changes exactly when something the verifier would see changes (D1). `profile` and
+    `ctype` (the detected claim type) enter the key only outside the academic profile, so
+    academic projects keep their keys."""
     payload = {
         "claim": claim_hash,
         "cite": {
@@ -59,6 +63,10 @@ def unit_key(
         payload["scope_text"] = hashlib.sha256(scope_text.encode()).hexdigest()
     if kind and kind != "fact":  # a kind set by a person changes the prompt rules (R22 a)
         payload["kind"] = kind
+    if profile and profile != "academic":  # non-academic prompts and type rules (PLAN_V4 §6)
+        payload["profile"] = profile
+        if ctype:
+            payload["type"] = ctype
     blob = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(blob.encode()).hexdigest()
 
@@ -83,15 +91,20 @@ def load_units(
     context_window: int | None = None,
     write_keys: bool = True,
     paper: Path | None = None,
+    profile: str | None = None,
 ) -> list[Unit]:
     """Distinct units in manuscript order, with unit keys and evidence strategy. `@self` units
     are keyed by the sections and premises they are given (texclaim.selfkeys); `paper` gives
     the claim kinds and the links a person added (from .texclaim/verdicts.json)."""
-    from texclaim import selfkeys
+    from texclaim import profiles, selfkeys
     from texclaim.internal import top_section
     from texclaim.verdicts.keys import key_text
 
     full_max = effective_full_max(settings.evidence.full_text_max_tokens, context_window)
+    if profile is None:
+        stored = profiles.stored(paper) if paper is not None else None
+        profile = stored["profile"] if stored else profiles.ACADEMIC
+    academic = profiles.is_academic(profile)
     kinds: dict[str, str] = {}
     if paper is not None:
         from texclaim.verdicts.store import kind_map
@@ -139,6 +152,8 @@ def load_units(
         if figure and status == "FULL_TEXT":
             strategy = "full"  # one short page: the caption and the figure's data
         kind = kinds.get(r["claim_key"])
+        # outside academic, the detected type (a person's kind replaces it)
+        ctype = None if academic or kind else profiles.classify(r["text_norm"], profile)
         common = dict(
             claim_hash=r["claim_hash"], bib_key=r["bib_key"], prenote=r["prenote"],
             postnote=r["postnote"], group_keys=json.loads(r["group_keys"]),
@@ -169,7 +184,8 @@ def load_units(
         source = choice.source if choice else (sha or status)
         if figure and r["bib_key"] in fig_rows:  # the image, as well as the caption and data
             source = f"{source}:{fig_rows[r['bib_key']]['render_key']}"
-        key = unit_key(**common, source=source, strategy=strategy, kind=kind)
+        key = unit_key(**common, source=source, strategy=strategy, kind=kind,
+                       profile=None if academic else profile, ctype=ctype)  # fmt: skip
         updates.append((key, r["citation_pk"]))
         if key in units:
             if r["claim_key"] and r["claim_key"] not in units[key].claim_keys:
@@ -192,7 +208,8 @@ def load_units(
             prev_norm=r["prev_norm"], para_norm=r["para_norm"],
             origin="figure" if figure else r["origin"],
             role=r["role"], claim_keys=[r["claim_key"]] if r["claim_key"] else [],
-            claim_kind=kind, self_pages=choice.pages if choice else None,
+            claim_kind=kind, profile=profile, claim_type=ctype,
+            self_pages=choice.pages if choice else None,
             self_paras=choice.paras if choice else None,
             self_chunks=choice.chunks if choice else None, legacy_key=legacy,
             source_note=fig_rows[r["bib_key"]]["reason"] if r["bib_key"] in fig_rows else "",

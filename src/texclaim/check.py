@@ -427,18 +427,19 @@ def _run_check_locked(folder, settings, verifier, opts, extractor, stop, handle_
         extractor=extractor, on_stage=opts.on_stage,
     )  # fmt: skip
     conn = open_db(folder)
-    notices: list[str] = []
+    notices: list[str] = list(prep.notices)
     try:
         model = getattr(verifier, "model", None) or settings.model
         ctx = verifier.context_window() if hasattr(verifier, "context_window") else None
-        units = load_units(conn, settings, ctx, paper=folder)
+        units = load_units(conn, settings, ctx, paper=folder, profile=prep.profile)
         internal_stats = None
         if settings.internal.enabled:
             from texclaim.internal import select_units
 
             units, internal_stats = select_units(
-                conn, units, settings.internal, None if opts.dry_run else verifier
-            )
+                conn, units, settings.internal, None if opts.dry_run else verifier,
+                profile=prep.profile, claim_types=settings.claim_types,
+            )  # fmt: skip
             if internal_stats["candidates"]:
                 notices.append(
                     f"internal checks: {internal_stats['kept']} of "

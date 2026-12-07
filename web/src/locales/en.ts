@@ -212,7 +212,7 @@ const en = {
     subtitle: "Upload a LaTeX, Markdown or Word manuscript to check its citations, internal claims and conclusions.",
     newProject: "New project",
     empty: "No projects yet",
-    emptyBody: "Create your first project by uploading a LaTeX, Markdown or Word manuscript with its bibliography.",
+    emptyBody: "Create your first project by uploading a manuscript (LaTeX, Markdown, Word, HTML, text, PDF…) or a web page's address.",
     openExample: "Open the examples folder",
     claims_one: "{{count}} claim",
     claims_other: "{{count}} claims",
@@ -231,7 +231,7 @@ const en = {
   },
   newProject: {
     title: "New project",
-    description: "Upload a whole folder, a .zip, or individual files (.tex, .bib, .md, .docx, PDFs of the cited works).",
+    description: "Upload a whole folder, a .zip, or individual files (.tex, .bib, .md, .docx, .odt, .rtf, .epub, .html, .txt, PDFs of the cited works), or give the address of a web page.",
     name: "Project name",
     namePlaceholder: "My paper (optional)",
     drop: "Drag and drop files or a folder here",
@@ -249,7 +249,11 @@ const en = {
     localHint: "The folder is used in place: reports are written next to your manuscript.",
     open: "Open folder",
     created: "Project created",
-    supported: "Supported: LaTeX (.tex + .bib), Markdown (.md), Word (.docx), .zip archives.",
+    supported: "Supported: LaTeX (.tex + .bib), Markdown (.md), Word (.docx), OpenDocument (.odt), RTF, EPUB, HTML, text (.txt), a PDF with a text layer on its own, .zip archives.",
+    tabUrl: "Web page",
+    url: "Address of the page",
+    urlHint: "The page is fetched once and a copy is kept; the article is checked as news (headline, standfirst, quotes). Local and private addresses are refused.",
+    fetch: "Fetch page",
   },
   project: {
     overview: "Overview",
@@ -441,6 +445,39 @@ const en = {
     next: "Next",
     reason: "Reason",
     claimScope: "Claim scope",
+  },
+  profileVerdict: {
+    compliance: {
+      SUPPORTED: "Compliant", PARTIALLY_SUPPORTED: "Partial", CONTRADICTED: "Non-compliant", NOT_FOUND: "Gap (no evidence)",
+      UNCHECKABLE: "Can't tell", true: "Compliant", partly: "Partial", false: "Non-compliant", "not-supported": "Gap (no evidence)",
+      "cant-tell": "Can't tell", "not-applicable": "N/A",
+    },
+    contract: {
+      SUPPORTED: "Accurate", PARTIALLY_SUPPORTED: "Overstated", CONTRADICTED: "Misstated", NOT_FOUND: "Not in contract",
+      UNCHECKABLE: "Can't tell", true: "Accurate", partly: "Overstated", false: "Misstated", "not-supported": "Not in contract",
+      "cant-tell": "Can't tell", "not-applicable": "N/A",
+    },
+  },
+  profile: {
+    title: "Document profile",
+    hint: "What kind of document this is. It decides which sections are the summary and the conclusions, which statements are checked and how verdicts are named. Decided once and kept, so results stay valid; changing it re-checks the statements once.",
+    auto: "Automatic",
+    decided: "Decided automatically: {{reason}}",
+    chosen: "Chosen by you",
+    pending: "Decided on the first check",
+    names: { academic: "Academic paper", report: "Report", compliance: "Policy or compliance", contract: "Contract memo", news: "News article", statistics: "Statistics brief" },
+    descriptions: {
+      academic: "Abstract, conclusions, cited papers",
+      report: "Executive summary, key findings, recommendations",
+      compliance: "Obligations checked against evidence; Compliant / Gap labels",
+      contract: "A memo checked against its contract; Accurate / Misstated labels",
+      news: "Headline, standfirst and lede; quotes and named sources",
+      statistics: "Key figures and tables",
+    },
+    types: "Statements to check",
+    typesHint: "Statements of the other types stay listed in Claims but are not checked. Opinions and forecasts are answered “Can't tell” when checked.",
+    typeNames: { fact: "Facts", number: "Numbers and amounts", date: "Dates and deadlines", quote: "Quotes", entity: "Names and roles", definition: "Definitions", obligation: "Obligations", procedure: "Procedures", opinion: "Opinions and forecasts" },
+    detected: "Detected: {{type}}",
   },
   verdicts: {
     title: "Your verdict",
@@ -636,6 +673,7 @@ const en = {
     kinds: {
       none: "Not set", fact: "Fact", result: "Result", assumption: "Assumption", definition: "Definition",
       opinion: "Opinion", forecast: "Forecast", obligation: "Obligation", procedure: "Procedure",
+      number: "Numbers", date: "Date", quote: "Quote", entity: "Names and roles",
     },
     notes: {
       premise_failed: "A statement it rests on is false",
@@ -676,6 +714,9 @@ const en = {
     empty: "Run a check to see the claims highlighted in your manuscript.",
     onlyFlagged: "Only flagged",
     jump: "Jump to next flagged claim",
+    page: "p. {{n}}",
+    fetched: "Fetched from {{url}} on {{date}}; texclaim checks this archived copy.",
+    twoColumn: "Page(s) {{pages}} look like two columns: their reading order is best effort.",
   },
   sources: {
     title: "Cited works",

@@ -17,7 +17,7 @@ import platformdirs
 ALLOWED_EXT = {
     ".tex", ".bib", ".bbl", ".sty", ".cls", ".bst", ".md", ".markdown", ".docx", ".pdf",
     ".png", ".jpg", ".jpeg", ".gif", ".svg", ".eps", ".txt", ".csv", ".json", ".yaml", ".yml",
-    ".toml", ".latexmkrc",
+    ".toml", ".latexmkrc", ".html", ".htm", ".xhtml", ".odt", ".rtf", ".epub",
 }  # fmt: skip
 MAX_UPLOAD_BYTES = 200 * 1024 * 1024
 MAX_FILES = 2000
@@ -71,6 +71,9 @@ class WebSettings:
     vision_model: str | None = None  # the model that reads figures; "none" = off
     figures_enabled: bool | None = None  # check statements about figures (default on)
     watch: bool = False  # re-check when files change (local-folder projects only)
+    # what kind of document (texclaim.profiles); None = auto (decided once, then kept)
+    profile: str | None = None
+    claim_types: list[str] | None = None  # checked claim types outside academic; None = default
 
     def overrides(self) -> dict:
         out = {
@@ -101,6 +104,8 @@ class WebSettings:
             "cascade.recheck": self.cascade_recheck,
             "vision_model": self.vision_model or None,
             "figures.enabled": self.figures_enabled,
+            "profile": self.profile or None,
+            "claim_types": self.claim_types or None,
         }
         out.update({k: v for k, v in advanced.items() if v is not None})
         if self.model:

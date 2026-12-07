@@ -25,7 +25,38 @@ texclaim config show     # keys set / not set, defaults, available agent CLIs
 ```
 
 If `texclaim` is missing: `pipx install --editable <texclaim folder>` (or `make install-global`).
-Markdown and Word manuscripts need `pandoc`.
+Manuscript formats: LaTeX, Markdown (`.md`), Word (`.docx`), OpenDocument (`.odt`), RTF,
+EPUB, HTML (`.html`, `.htm`, `.xhtml`), plain text (`.txt`, headings inferred) and a PDF with a
+text layer (only with `--main report.pdf`; a folder's PDFs are cited works; locations are pages,
+two-column pages are flagged; scans are refused). `--main https://...` checks a web page: it is
+fetched once (no private, loopback or single-label hosts, every redirect checked, 10 MB, 20 s,
+generic user agent) and the archived copy in `.texclaim/archive/` is checked from then on.
+Markdown, Word, ODT, RTF and EPUB need `pandoc`.
+
+## Document profiles and non-academic documents
+
+texclaim also checks documents without citations (reports, policies, memos, news articles). A
+**profile** says what kind of document a project is: `academic`, `report`, `compliance`,
+`contract`, `news` or `statistics`. It decides which sections count as the summary and the
+conclusions (Executive summary, Key findings, Recommendations, Resumen ejecutivo, Conclusiones;
+for news the headline, standfirst and first paragraph, and the closing paragraph), which kinds
+of statement are checked, and the verdict labels (compliance: Compliant / Partial / Non-compliant /
+Gap (no evidence) / N/A; contract: Accurate / Overstated / Misstated / Not in contract; the
+others use the usual words).
+
+- `auto` (the default) decides once, on the first check, and stores the decision in
+  `.texclaim/profile.json` (kept by `texclaim clean`, can be committed): academic for LaTeX, a
+  `.bib` or a reference list; news for an HTML article; otherwise report. A project checked
+  before profiles existed stays academic, so its results are reused.
+- Set it with `texclaim check PAPER --profile compliance`, `texclaim profile PAPER compliance`,
+  the project setting `profile`, or `profile = "compliance"` in `<paper>/.texclaim/config.toml`.
+  There is no environment variable for it. Changing it re-checks the statements once.
+- Outside academic, each statement gets a type: fact, number, date, quote, entity, definition,
+  obligation, procedure, opinion. All but opinion are checked by default; choose with
+  `--claim-types number,obligation` or the project setting `claim_types`. A kind the user set
+  (`texclaim kind`) replaces the detected type. Checked opinions and forecasts are answered
+  Uncheckable (reason OPINION); Not applicable is Uncheckable with reason NOT_APPLICABLE.
+- Reports carry `profile` at the top and `claim_type` on non-academic claims and units.
 
 ## 2. Choose a model (one of three ways)
 
@@ -96,11 +127,15 @@ arxiv, asta, abstract), `openalex_max_usd`, `arxiv_max_downloads`, `pdf_dirs`,
 checks are off), `links_verify` (model|off: blind link checks, default model), `links_verify_model`
 (default: the project's model), `links_verify_checks` (1-3, default 2), `cascade_recheck`
 (auto|ask|never; default auto), `watch` (true only for local-folder projects: re-check when files change),
-`vision_model` (the model that reads figures; `none` = off), `figures_enabled`.
+`vision_model` (the model that reads figures; `none` = off), `figures_enabled`,
+`profile` (academic|report|compliance|contract|news|statistics; null = auto, decided once),
+`claim_types` (checked statement types outside academic; null = all but opinion).
 `null` means the default.
 
-Other endpoints: `POST /api/projects` (multipart `files`, `name`), `POST /api/projects/local`
-(`{"path": "/abs/folder"}`), `POST /api/projects/{id}/runs` (`{"force": false, "dry_run": false}`),
+Other endpoints: `POST /api/projects` (multipart `files`, `name`; a lone PDF becomes the
+manuscript), `POST /api/projects/local` (`{"path": "/abs/folder"}`), `POST /api/projects/url`
+(`{"url": "https://...", "name": ""}`: fetches a web page with the guards above),
+`GET /api/projects/{id}/profile` (stored profile, how and why, label set, checked types), `POST /api/projects/{id}/runs` (`{"force": false, "dry_run": false}`),
 `GET /api/projects/{id}/events` (SSE progress), `GET /api/projects/{id}/report`,
 `GET /api/config/agents/{agent}/models` (models an agent CLI offers), `GET /api/projects/{id}/report.{md,json,html,docx}`, `GET /api/projects/{id}/graph`,
 `GET /api/projects/{id}/annotated.pdf`, `GET /api/projects/{id}/figures` (the manuscript's
@@ -154,7 +189,10 @@ that change something are refused when their `Origin` is another site.
 
 ```bash
 texclaim check paper/ --dry-run            # plan and estimate, no model calls
-texclaim check paper/                      # LaTeX, Markdown or Word; writes texclaim_report.{md,json}
+texclaim check paper/                      # LaTeX, Markdown, Word, ODT, RTF, EPUB, HTML, TXT; writes texclaim_report.{md,json}
+texclaim check memo/ --main policy.pdf --profile compliance   # a PDF with a text layer, compliance labels
+texclaim check news/ --main https://example.org/story        # a web page (archived copy)
+texclaim profile paper/                    # show (or set: `texclaim profile paper/ report`) the profile
 texclaim check paper/ --model cli:claude --claim-scope two --internal-section Results
 texclaim export paper/ --format docx       # or html; pdf = compiled PDF copy with margin notes
 texclaim check paper_v2/ --since paper_v1/ # only claims new or rewritten since that report
@@ -213,6 +251,8 @@ written to `texclaim_corrections.bib`. Show them to the user; never apply them t
 | Agent CLI says not logged in / no credit | log in to that CLI (`claude`, `codex login`, `pi auth login`, `agy`) or switch model |
 | Provider rejects the key | `texclaim config set <NAME>` again, then `texclaim config test` |
 | Many works "Not found" | add `OPENALEX_API_KEY`, put PDFs at `papers/<bibkey>.pdf`, or upload them in Sources |
-| Markdown/Word not read | install pandoc |
+| Markdown/Word/ODT/RTF/EPUB not read | install pandoc |
+| PDF "no text layer" | the PDF is a scan; export the document as text or Word instead |
+| Wrong summary sections or labels | the profile; `texclaim profile paper/ report` |
 | Figure checks say `NO_VISION_MODEL` | `texclaim config set TEXCLAIM_VISION_MODEL=cli:claude` (or another model that reads images) |
 | `FIGURE_NOT_RENDERED` | install the tool the reason names (`pdflatex`, `rsvg-convert`, `dot`, `mmdc`, …) or fix the LaTeX error it quotes |

@@ -24,6 +24,7 @@ import DocumentTab from "./project/Document";
 import SourcesTab from "./project/Sources";
 import GraphTab from "./project/Graph";
 import SettingsTab from "./project/Settings";
+import { ProfileProvider } from "@/lib/profile";
 
 const TABS = ["overview", "run", "findings", "claims", "dependencies", "document", "sources", "graph", "settings"] as const;
 export type TabName = (typeof TABS)[number];
@@ -194,6 +195,7 @@ export default function ProjectPage() {
   };
   return (
     <RunContext.Provider value={run}>
+      <ProfileProvider profile={project.profile}>
       <div className="space-y-6">
         <div className="flex flex-col gap-3 pt-1 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 items-center gap-2">
@@ -243,6 +245,7 @@ export default function ProjectPage() {
           {active === "settings" && <SettingsTab project={project} />}
         </div>
       </div>
+      </ProfileProvider>
     </RunContext.Provider>
   );
 }

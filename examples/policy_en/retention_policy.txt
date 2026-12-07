@@ -1,0 +1,56 @@
+NORTHWIND LOGISTICS - DATA RETENTION POLICY
+===========================================
+
+Version 2.1, approved by the Board on 14 March 2026.
+
+Summary
+-------
+
+All customer records are deleted within 30 days after an account is closed.
+Backups are encrypted and kept for no longer than 90 days.
+Every employee completes privacy training once a year.
+Invoices are kept for seven years, as tax law requires.
+
+1. Scope
+
+1.1 This policy applies to every system that stores customer data, including the
+order platform, the support desk and the data warehouse.
+
+1.2 It does not apply to anonymised statistics, which contain no personal data.
+
+2. Definitions
+
+2.1 "Customer record" means any personal data about a customer, including name,
+address, order history and support messages.
+
+2.2 "Account closure" means the date on which the customer or Northwind ends the
+contract.
+
+3. Retention periods
+
+3.1 Customer records must be deleted within 60 days after account closure.
+
+3.2 Backups are encrypted with AES-256 and are overwritten after 90 days.
+
+3.3 Invoices must be kept for seven years after the end of the financial year.
+
+3.4 Support messages are kept for 12 months and then deleted.
+
+4. Training
+
+4.1 New employees must complete privacy training within their first month.
+
+4.2 The Data Protection Officer reports training completion to the Board each quarter.
+
+5. Procedure for deletion requests
+
+5.1 A customer may ask for deletion by email or through the account page.
+
+5.2 The support team confirms the request within 5 working days and then forwards it
+to the data team, which deletes the records within 30 days.
+
+6. Review
+
+6.1 The Data Protection Officer reviews this policy every two years.
+
+We believe this policy strikes the right balance between service quality and privacy.

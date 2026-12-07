@@ -30,7 +30,10 @@ def parse_manuscript(
     main: str | Path | None = None,
     extra_cite_commands: list[str] | None = None,
     internal: bool = False,
+    profile: str | None = None,
 ) -> ParseResult:
+    """`profile` (texclaim.profiles): None or academic parses exactly as before; other profiles
+    add their summary/conclusion titles and the Spanish administrative abbreviations."""
     paper = paper.resolve()
     root = find_root(paper, main)
     graph = build_graph(paper, root)
@@ -54,7 +57,7 @@ def parse_manuscript(
     claims: list[ClaimRec] = []
     nocites: list[tuple[str, str, int]] = []
     for f in graph.files:
-        res = extract_claims(f, extra | wrappers, internal)
+        res = extract_claims(f, extra | wrappers, internal, profile)
         claims.extend(res.claims)
         diags.extend(res.diagnostics)
         nocites.extend(res.nocite_keys)

@@ -214,7 +214,7 @@ const es: Messages = {
     subtitle: "Suba un manuscrito LaTeX, Markdown o Word para verificar sus citas, sus afirmaciones internas y sus conclusiones.",
     newProject: "Nuevo proyecto",
     empty: "Aún no hay proyectos",
-    emptyBody: "Cree su primer proyecto subiendo un manuscrito LaTeX, Markdown o Word con su bibliografía.",
+    emptyBody: "Cree su primer proyecto subiendo un manuscrito (LaTeX, Markdown, Word, HTML, texto, PDF…) o la dirección de una página web.",
     openExample: "Abrir la carpeta de ejemplos",
     claims_one: "{{count}} afirmación",
     claims_other: "{{count}} afirmaciones",
@@ -233,7 +233,7 @@ const es: Messages = {
   },
   newProject: {
     title: "Nuevo proyecto",
-    description: "Suba una carpeta completa, un .zip o archivos sueltos (.tex, .bib, .md, .docx, PDF de las obras citadas).",
+    description: "Suba una carpeta completa, un .zip o archivos sueltos (.tex, .bib, .md, .docx, .odt, .rtf, .epub, .html, .txt, PDF de las obras citadas), o indique la dirección de una página web.",
     name: "Nombre del proyecto",
     namePlaceholder: "Mi artículo (opcional)",
     drop: "Arrastre y suelte archivos o una carpeta aquí",
@@ -251,7 +251,11 @@ const es: Messages = {
     localHint: "La carpeta se usa en su lugar: los informes se escriben junto a su manuscrito.",
     open: "Abrir carpeta",
     created: "Proyecto creado",
-    supported: "Formatos: LaTeX (.tex + .bib), Markdown (.md), Word (.docx), archivos .zip.",
+    supported: "Formatos: LaTeX (.tex + .bib), Markdown (.md), Word (.docx), OpenDocument (.odt), RTF, EPUB, HTML, texto (.txt), un PDF con capa de texto solo, archivos .zip.",
+    tabUrl: "Página web",
+    url: "Dirección de la página",
+    urlHint: "La página se descarga una vez y se guarda una copia; el artículo se verifica como noticia (titular, entradilla, citas). Se rechazan las direcciones locales y privadas.",
+    fetch: "Descargar página",
   },
   project: {
     overview: "Vista general",
@@ -443,6 +447,39 @@ const es: Messages = {
     next: "Siguiente",
     reason: "Motivo",
     claimScope: "Alcance de la afirmación",
+  },
+  profileVerdict: {
+    compliance: {
+      SUPPORTED: "Conforme", PARTIALLY_SUPPORTED: "Parcial", CONTRADICTED: "No conforme", NOT_FOUND: "Brecha (sin evidencia)",
+      UNCHECKABLE: "No se puede saber", true: "Conforme", partly: "Parcial", false: "No conforme", "not-supported": "Brecha (sin evidencia)",
+      "cant-tell": "No se puede saber", "not-applicable": "N/A",
+    },
+    contract: {
+      SUPPORTED: "Exacta", PARTIALLY_SUPPORTED: "Exagerada", CONTRADICTED: "Errónea", NOT_FOUND: "No está en el contrato",
+      UNCHECKABLE: "No se puede saber", true: "Exacta", partly: "Exagerada", false: "Errónea", "not-supported": "No está en el contrato",
+      "cant-tell": "No se puede saber", "not-applicable": "N/A",
+    },
+  },
+  profile: {
+    title: "Perfil del documento",
+    hint: "Qué tipo de documento es. Decide qué secciones son el resumen y las conclusiones, qué afirmaciones se verifican y cómo se llaman los veredictos. Se decide una vez y se conserva, para que los resultados sigan valiendo; cambiarlo vuelve a verificar las afirmaciones una vez.",
+    auto: "Automático",
+    decided: "Decidido automáticamente: {{reason}}",
+    chosen: "Elegido por usted",
+    pending: "Se decide en la primera verificación",
+    names: { academic: "Artículo académico", report: "Informe", compliance: "Política o cumplimiento", contract: "Nota sobre un contrato", news: "Noticia", statistics: "Nota estadística" },
+    descriptions: {
+      academic: "Resumen, conclusiones, artículos citados",
+      report: "Resumen ejecutivo, hallazgos, recomendaciones",
+      compliance: "Obligaciones frente a evidencias; etiquetas Conforme / Brecha",
+      contract: "Una nota frente a su contrato; etiquetas Exacta / Errónea",
+      news: "Titular, entradilla y primer párrafo; citas y fuentes con nombre",
+      statistics: "Cifras clave y tablas",
+    },
+    types: "Afirmaciones que se verifican",
+    typesHint: "Las afirmaciones de los demás tipos siguen en Afirmaciones pero no se verifican. Las opiniones y previsiones verificadas se responden con «No se puede saber».",
+    typeNames: { fact: "Hechos", number: "Cifras e importes", date: "Fechas y plazos", quote: "Citas textuales", entity: "Nombres y cargos", definition: "Definiciones", obligation: "Obligaciones", procedure: "Procedimientos", opinion: "Opiniones y previsiones" },
+    detected: "Detectado: {{type}}",
   },
   verdicts: {
     title: "Su veredicto",
@@ -637,6 +674,7 @@ const es: Messages = {
     kinds: {
       none: "Sin indicar", fact: "Hecho", result: "Resultado", assumption: "Supuesto", definition: "Definición",
       opinion: "Opinión", forecast: "Previsión", obligation: "Obligación", procedure: "Procedimiento",
+      number: "Cifras", date: "Fecha", quote: "Cita textual", entity: "Nombres y cargos",
     },
     notes: {
       premise_failed: "Una afirmación en la que se apoya es falsa",
@@ -677,6 +715,9 @@ const es: Messages = {
     empty: "Ejecute una verificación para ver las afirmaciones resaltadas en su manuscrito.",
     onlyFlagged: "Solo señaladas",
     jump: "Ir a la siguiente afirmación señalada",
+    page: "p. {{n}}",
+    fetched: "Descargada de {{url}} el {{date}}; texclaim verifica esta copia archivada.",
+    twoColumn: "Las páginas {{pages}} parecen a dos columnas: su orden de lectura es aproximado.",
   },
   sources: {
     title: "Obras citadas",

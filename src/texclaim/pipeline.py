@@ -9,10 +9,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from texclaim import formats, paths
-from texclaim.config import Settings, resolve_secret
+from texclaim.config import ConfigError, Settings, resolve_secret
 from texclaim.db.source_store import gc_sources
 from texclaim.db.state_store import open_db
-from texclaim.parser import ParseResult, parse_manuscript
+from texclaim.formats.fetch import FetchError, is_url, materialize
+from texclaim.parser import ParseResult
 from texclaim.parser.bib_parser import BibDatabase, parse_bib_files
 from texclaim.snapshot import write_snapshot
 from texclaim.sources.budget import RunBudget
@@ -31,6 +32,8 @@ class Prepared:
     results: dict[str, SourceResult]
     budget: RunBudget
     figures: list = field(default_factory=list)  # texclaim.figures.Figure, in document order
+    profile: str = "academic"  # texclaim.profiles
+    notices: list[str] = field(default_factory=list)  # from the format conversion
 
 
 def inventory_only(parsed: ParseResult) -> None:
@@ -67,10 +70,14 @@ def prepare(
     folder = folder.resolve()
     stage = on_stage or (lambda _name: None)
     stage("parse")
-    fmt = formats.prepare(folder, settings.main)
+    if is_url(settings.main):  # a web page as the manuscript: fetched once, archived copy kept
+        try:
+            materialize(folder, settings.main, offline=settings.offline)
+        except FetchError as e:
+            raise ConfigError(f"{settings.main}: {e}") from e
     # Uncited sentences are always extracted: they are the claim inventory (verdicts can be set
     # on them). Without internal checks they get no `@self` unit, so nothing new is checked.
-    parsed = parse_manuscript(folder, fmt.main, settings.extra_cite_commands, internal=True)
+    fmt, parsed, profile = formats.parse(folder, settings)
     if not settings.internal.enabled:
         inventory_only(parsed)
     formats.remap(fmt, parsed)
@@ -136,4 +143,4 @@ def prepare(
             conn.close()
     finally:
         cache.close()
-    return Prepared(parsed, bibdb, results, budget, figures)
+    return Prepared(parsed, bibdb, results, budget, figures, profile, list(fmt.notices))

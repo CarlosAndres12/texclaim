@@ -160,12 +160,35 @@ def init(
 @app.command()
 def check(
     folder: FolderArg = Path("."),
-    main_file: Annotated[str | None, typer.Option("--main", help="Root .tex file.")] = None,
+    main_file: Annotated[
+        str | None,
+        typer.Option(
+            "--main",
+            help="The manuscript: root .tex, a .md/.docx/.odt/.rtf/.epub/.html/.txt/.pdf file, "
+            "or a web page's https:// address (fetched once; the copy is kept).",
+        ),
+    ] = None,
     model: Annotated[str | None, typer.Option("--model", help="LiteLLM model string.")] = None,
     api_key: Annotated[
         str | None, typer.Option("--api-key", help="Prefer the environment.")
     ] = None,
     openalex_api_key: Annotated[str | None, typer.Option("--openalex-api-key")] = None,
+    profile: Annotated[
+        str | None,
+        typer.Option(
+            "--profile",
+            help="auto | academic | report | compliance | contract | news | statistics "
+            "(remembered for the project).",
+        ),
+    ] = None,
+    claim_types: Annotated[
+        str | None,
+        typer.Option(
+            "--claim-types",
+            help="Comma-separated claim types to check outside the academic profile: fact, "
+            "number, date, quote, entity, definition, obligation, procedure, opinion.",
+        ),
+    ] = None,
     force: Annotated[bool, typer.Option("--force", help="Re-verify every unit in scope.")] = False,
     recheck: Annotated[
         str | None,
@@ -245,6 +268,7 @@ def check(
         (evidence, (None, "auto", "full", "passages"), "--evidence"),
         (report_language, (None, "en", "es"), "--report-language"),
         (claim_scope, (None, "auto", "sentence", "two", "paragraph"), "--claim-scope"),
+        (profile, (None, *PROFILE_CHOICES), "--profile"),
     ):
         if opt not in allowed:
             raise _fail(f"invalid value for {name}: {opt}")
@@ -264,6 +288,9 @@ def check(
                 "claim_scope": claim_scope, "internal.enabled": internal,
                 "internal.sections": internal_section or None,
                 "fail_on": [x.strip() for x in fail_on.split(",")] if fail_on else None,
+                "profile": profile,
+                "claim_types": [x.strip() for x in claim_types.split(",") if x.strip()]
+                if claim_types else None,
             },
         )  # fmt: skip
         verifier = None if dry_run else make_verifier(settings, api_key)
@@ -673,8 +700,45 @@ def verdict(
     except (ConfigError, store.VerdictError) as e:
         raise _fail(str(e)) from e
     before = (r["previous"] or {}).get("label") or "-"
-    typer.echo(f"{r['target']}: {before} -> {label}")
+    words = _profile_words(folder.resolve())
+    shown = f" ({words[label]})" if words and label in words else ""
+    typer.echo(f"{r['target']}: {before} -> {label}{shown}")
     _cascade_hint(folder.resolve())
+
+
+PROFILE_CHOICES = ("auto", "academic", "report", "compliance", "contract", "news", "statistics")
+
+
+def _profile_words(folder: Path) -> dict[str, str] | None:
+    """The verdict picker's words in this project's profile (compliance: Compliant, …)."""
+    from texclaim import profiles
+
+    return profiles.human_words((profiles.stored(folder) or {}).get("profile"))
+
+
+@app.command("profile")
+def profile_cmd(
+    folder: FolderArg = Path("."),
+    name: Annotated[
+        str | None,
+        typer.Argument(help="Set it: academic, report, compliance, contract, news, statistics."),
+    ] = None,
+) -> None:
+    """Show (or set) the project's document profile. It is decided once, on the first check, and
+    kept in .texclaim/profile.json so later checks keep their results."""
+    from texclaim import profiles
+
+    folder = folder.resolve()
+    if name is not None:
+        if name not in profiles.PROFILES:
+            raise _fail(f"profile must be one of {', '.join(profiles.PROFILES)}")
+        profiles.save(folder, name, "set", "set with texclaim profile")
+    d = profiles.info(folder)
+    if d["profile"] is None:
+        typer.echo("not decided yet: the first check decides it (or pass --profile)")
+        return
+    how = "set by you" if d["how"] == "set" else f"decided automatically: {d['reason']}"
+    typer.echo(f"{d['profile']} ({how})")
 
 
 def _cascade_hint(folder: Path) -> None:

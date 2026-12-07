@@ -19,6 +19,7 @@ import { VerdictPicker } from "@/components/VerdictPicker";
 import { DependencyPanel } from "@/components/DependencyPanel";
 import { FigureThumb, useFigureName } from "@/components/FigureThumb";
 import { isNotFound, useReport } from "./hooks";
+import { useVerdictName } from "@/lib/profile";
 
 type Origin = "all" | "cited" | "internal" | "conclusions" | "figures";
 
@@ -110,6 +111,7 @@ function Detail({ u, project, fileKind, index, total, onPrev, onNext }: {
   u: Unit; project: Project; fileKind?: string; index: number; total: number; onPrev: () => void; onNext: () => void;
 }) {
   const { t } = useTranslation();
+  const verdictName = useVerdictName();
   const [quoteIdx, setQuoteIdx] = React.useState(0);
   React.useEffect(() => setQuoteIdx(0), [u.unit_key]);
   const isSelf = u.bib_key === "@self";
@@ -133,7 +135,7 @@ function Detail({ u, project, fileKind, index, total, onPrev, onNext }: {
         <div className="flex items-center justify-between gap-2 border-b px-5 py-3">
           <div className="flex items-center gap-2">
             <VerdictBadge verdict={shown} withHelp className="text-[13px]" />
-            {u.verdict_source === "human" && <span className="text-xs text-muted-foreground" data-testid="model-verdict">{t("verdicts.yoursModel", { verdict: t(`verdict.${u.verdict}`) })}</span>}
+            {u.verdict_source === "human" && <span className="text-xs text-muted-foreground" data-testid="model-verdict">{t("verdicts.yoursModel", { verdict: verdictName(u.verdict) })}</span>}
             {u.needs_review && u.verdict_source !== "human" && <Badge variant="outline" className="border-partial/50 text-partial">{t("findings.needsReview")}</Badge>}
             {u.claim_origin === "internal" && <Badge variant="secondary">{u.role ? t(`findings.role.${u.role}`) : t("findings.internal")}</Badge>}
           </div>
@@ -235,6 +237,7 @@ function Detail({ u, project, fileKind, index, total, onPrev, onNext }: {
 
 export default function FindingsTab({ project }: { project: Project }) {
   const { t } = useTranslation();
+  const verdictName = useVerdictName();
   const [params, setParams] = useSearchParams();
   const { data: report, isLoading, error, refetch } = useReport(project.id, !!project.summary);
   const { data: sources } = useQuery({ queryKey: ["sources", project.id], queryFn: () => api.sources(project.id), enabled: !!report });
@@ -307,7 +310,7 @@ export default function FindingsTab({ project }: { project: Project }) {
             {VERDICTS.map((v) => (
               <button key={v} onClick={() => toggle(v)} aria-pressed={verdicts.has(v)} disabled={!counts[v]}
                 className={cn("flex items-center gap-1.5 rounded-sm py-0.5 pr-2 pl-0.5 text-xs transition-colors disabled:opacity-40 cursor-pointer", verdicts.has(v) ? "bg-accent font-semibold text-foreground shadow-[inset_0_0_0_1px_var(--input)]" : "text-ink-2 hover:bg-accent/70")}>
-                <VerdictMark verdict={v} className="size-4 text-[11px]" />{t(`verdict.${v}`)}<span className="tabular-nums text-muted-foreground">{counts[v] ?? 0}</span>
+                <VerdictMark verdict={v} className="size-4 text-[11px]" />{verdictName(v)}<span className="tabular-nums text-muted-foreground">{counts[v] ?? 0}</span>
               </button>
             ))}
           </div>
@@ -328,7 +331,7 @@ export default function FindingsTab({ project }: { project: Project }) {
                 {i === idx && <span aria-hidden className="absolute inset-y-0 left-0 w-0.5" style={{ background: VERDICT_COLOR[shownVerdict(u)] }} />}
                 <div className="flex items-center gap-2">
                   <VerdictMark verdict={shownVerdict(u)} className="size-4 text-[11px]" />
-                  <span className="text-xs font-semibold" style={{ color: VERDICT_COLOR[shownVerdict(u)] }}>{t(`verdict.${shownVerdict(u)}`)}</span>
+                  <span className="text-xs font-semibold" style={{ color: VERDICT_COLOR[shownVerdict(u)] }}>{verdictName(shownVerdict(u))}</span>
                   {u.verdict_source === "human" && <span className="rounded-sm bg-well px-1.5 text-[11px] text-ink-2" data-testid="yours-chip">{t("verdicts.yours")}</span>}
                   {u.claim_origin === "internal" && <Sparkles className="size-3 text-muted-foreground" aria-label={t("findings.internal")} />}
                   {isNew.has(u.id) && <span className="text-[11px] font-medium text-pencil" title={t("findings.review.isNew")}>●</span>}

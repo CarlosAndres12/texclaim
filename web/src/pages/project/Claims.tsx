@@ -16,6 +16,7 @@ import { DependencyPanel } from "@/components/DependencyPanel";
 import { Select } from "@/components/ui/select";
 import { useRun } from "../Project";
 import { isNotFound, useReport } from "./hooks";
+import { useLabelName, useVerdictName } from "@/lib/profile";
 
 type Filter = "all" | "mine" | "flagged" | "inherited" | "unchecked";
 
@@ -121,11 +122,13 @@ export function CheckLinks({ project }: { project: Project }) {
 /** Why an inherited verdict: the chain from this claim to the statement the failure comes from. */
 export function Why({ c, labels, byKey }: { c: ClaimRow; labels: Record<string, string>; byKey: Record<string, ClaimRow> }) {
   const { t } = useTranslation();
+  const verdictName = useVerdictName();
+  const labelName = useLabelName();
   // "L90 ← L88 ← L52 (False, set by you)", in the interface language
   const rootText = (k: string) => {
     const r = byKey[k];
-    if (r?.human) return `${t(`verdicts.label.${r.human.label}`)}, ${t("cascade.setByYou")}`;
-    return r?.effective_verdict ? `${t(`verdict.${r.effective_verdict}`)}, ${t("cascade.ownCheck")}` : "";
+    if (r?.human) return `${labelName(r.human.label)}, ${t("cascade.setByYou")}`;
+    return r?.effective_verdict ? `${verdictName(r.effective_verdict)}, ${t("cascade.ownCheck")}` : "";
   };
   const chain = (c.chain ?? []).map((path) => {
     const root = path[path.length - 1];
@@ -174,7 +177,7 @@ function KindPicker({ pid, c }: { pid: string; c: ClaimRow }) {
       <div className="w-44" data-testid="claim-kind">
         <Select ariaLabel={t("cascade.kind")} value={c.kind ?? "__none"}
           onValueChange={(v) => m.mutate(v === "__none" ? "clear" : (v as ClaimKind))}
-          options={[{ value: "__none", label: t("cascade.kinds.none") }, ...CLAIM_KINDS.map((k) => ({ value: k, label: t(`cascade.kinds.${k}`) }))]} />
+          options={[{ value: "__none", label: c.claim_type ? t("profile.detected", { type: t(`cascade.kinds.${c.claim_type}`) }) : t("cascade.kinds.none") }, ...CLAIM_KINDS.map((k) => ({ value: k, label: t(`cascade.kinds.${k}`) }))]} />
       </div>
     </div>
   );
@@ -182,6 +185,7 @@ function KindPicker({ pid, c }: { pid: string; c: ClaimRow }) {
 
 function Rewritten({ pid, items }: { pid: string; items: Placement[] }) {
   const { t } = useTranslation();
+  const labelName = useLabelName();
   const qc = useQueryClient();
   const m = useMutation({
     mutationFn: (v: { target: string; action: "confirm" | "delete" }) => api.placeVerdict(pid, v),
@@ -198,7 +202,7 @@ function Rewritten({ pid, items }: { pid: string; items: Placement[] }) {
         {items.map((p) => (
           <li key={p.target} className="space-y-1.5 py-3" data-testid="placement" data-status={p.status}>
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="font-semibold" style={{ color: VERDICT_COLOR[p.verdict] }}>{t(`verdicts.label.${p.label}`)}</span>
+              <span className="font-semibold" style={{ color: VERDICT_COLOR[p.verdict] }}>{labelName(p.label)}</span>
               <span className="rounded-sm bg-well px-1.5 text-ink-2">{t(`claims.rewritten.status.${p.status}`)}</span>
               {p.reason && p.reason !== "none" && <span className="text-muted-foreground">{t(`claims.rewritten.reason.${p.reason}`, { defaultValue: p.reason })}</span>}
               <span className="ml-auto font-mono text-[11px] text-muted-foreground">{p.target}</span>
@@ -226,6 +230,8 @@ function Rewritten({ pid, items }: { pid: string; items: Placement[] }) {
 
 function ClaimDetail({ c, project, labels, byKey }: { c: ClaimRow; project: Project; labels: Record<string, string>; byKey: Record<string, ClaimRow> }) {
   const { t } = useTranslation();
+  const verdictName = useVerdictName();
+  const labelName = useLabelName();
   const sources = Object.entries(c.source_verdicts);
   return (
     <div className="space-y-3 border-t bg-well/40 px-4 py-3" data-testid="claim-detail">
@@ -234,13 +240,13 @@ function ClaimDetail({ c, project, labels, byKey }: { c: ClaimRow; project: Proj
       <KindPicker pid={project.id} c={c} />
       <dl className="flex flex-wrap gap-x-6 gap-y-1 text-xs">
         <div className="flex gap-1.5"><dt className="text-muted-foreground">{t("claims.own")}</dt>
-          <dd className="font-medium">{c.own_verdict ? t(`verdict.${c.own_verdict}`) : t("claims.notChecked")}{c.own_reason === "SOURCES_DISAGREE" ? ` · ${t("claims.disagree")}` : ""}</dd></div>
+          <dd className="font-medium">{c.own_verdict ? verdictName(c.own_verdict) : t("claims.notChecked")}{c.own_reason === "SOURCES_DISAGREE" ? ` · ${t("claims.disagree")}` : ""}</dd></div>
         {c.keys.length > 0 && <div className="flex gap-1.5"><dt className="text-muted-foreground">{t("claims.sources")}</dt><dd className="font-mono">{c.keys.join(", ")}</dd></div>}
         <div className="flex gap-1.5"><dt className="text-muted-foreground">{t("claims.key")}</dt><dd className="font-mono">{c.key}</dd></div>
       </dl>
       {sources.length > 0 && (
         <ul className="text-xs text-ink-2">
-          {sources.map(([k, h]) => <li key={k}>{t("claims.sourceVerdict", { source: k, label: t(`verdicts.label.${h.label}`) })}{h.note ? ` — ${h.note}` : ""}</li>)}
+          {sources.map(([k, h]) => <li key={k}>{t("claims.sourceVerdict", { source: k, label: labelName(h.label) })}{h.note ? ` — ${h.note}` : ""}</li>)}
         </ul>
       )}
       {(c.units.length > 0 || (c.premises?.length ?? 0) + (c.dependents?.length ?? 0) > 0) && (
@@ -264,6 +270,7 @@ function ClaimDetail({ c, project, labels, byKey }: { c: ClaimRow; project: Proj
 
 export default function ClaimsTab({ project }: { project: Project }) {
   const { t } = useTranslation();
+  const labelName = useLabelName();
   const [params, setParams] = useSearchParams();
   const { data: report, isLoading, error, refetch } = useReport(project.id, !!project.summary);
   const [query, setQuery] = React.useState("");
@@ -339,7 +346,7 @@ export default function ClaimsTab({ project }: { project: Project }) {
                     <span className="shrink-0 rounded-sm border border-dashed px-1.5 text-[11px] text-ink-2" data-testid="claim-inherited"
                       title={(c.chain ?? []).map((p) => p.map((k) => labels[k] ?? k).join(" ← ")).join("\n")}>{t("cascade.inherited")} · {t("cascade.why")}</span>
                   )}
-                  {c.verdict_source === "human" && <span className="shrink-0 rounded-sm bg-well px-1.5 text-[11px] text-ink-2" data-testid="claim-yours">{t("verdicts.yours")}: {t(`verdicts.label.${c.human!.label}`)}</span>}
+                  {c.verdict_source === "human" && <span className="shrink-0 rounded-sm bg-well px-1.5 text-[11px] text-ink-2" data-testid="claim-yours">{t("verdicts.yours")}: {labelName(c.human!.label)}</span>}
                 </button>
                 {open === c.key && <ClaimDetail c={c} project={project} labels={labels} byKey={byKey} />}
               </li>

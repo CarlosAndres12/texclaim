@@ -57,12 +57,10 @@ def stale(folder: Path, settings=None) -> dict:
         from texclaim import formats
         from texclaim.config import load_settings
         from texclaim.db.state_store import open_db
-        from texclaim.parser import parse_manuscript
         from texclaim.verdicts.keys import assign_keys
 
         settings = settings or load_settings(folder)
-        fmt = formats.prepare(folder, settings.main)
-        parsed = parse_manuscript(folder, fmt.main, settings.extra_cite_commands, internal=True)
+        fmt, parsed, _profile = formats.parse(folder, settings, write_profile=False)
         formats.remap(fmt, parsed)
         assign_keys(parsed.claims)
         now = {c.claim_key for c in parsed.claims}
