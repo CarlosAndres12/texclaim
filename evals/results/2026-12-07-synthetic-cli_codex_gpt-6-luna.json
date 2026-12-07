@@ -1,0 +1,2304 @@
+{
+  "model": "cli:codex/gpt-6-luna",
+  "set": "synthetic",
+  "date": "2026-12-07T00:19:45.780181+00:00",
+  "findings_precision": {
+    "value": 0.9878,
+    "k": 81,
+    "n": 82,
+    "ci95": [
+      0.934,
+      0.998
+    ]
+  },
+  "findings_recall": {
+    "value": 0.9878,
+    "k": 81,
+    "n": 82,
+    "ci95": [
+      0.934,
+      0.998
+    ]
+  },
+  "false_alarm_rate": {
+    "value": 0.0125,
+    "k": 1,
+    "n": 80,
+    "ci95": [
+      0.002,
+      0.067
+    ]
+  },
+  "verdict_accuracy": {
+    "value": 0.9515,
+    "k": 157,
+    "n": 165,
+    "ci95": [
+      0.907,
+      0.975
+    ]
+  },
+  "not_checked": 0,
+  "by_verdict": {
+    "CONTRADICTED": {
+      "value": 0.9206,
+      "k": 58,
+      "n": 63,
+      "ci95": [
+        0.827,
+        0.966
+      ]
+    },
+    "NOT_FOUND": {
+      "value": 0.8889,
+      "k": 8,
+      "n": 9,
+      "ci95": [
+        0.565,
+        0.98
+      ]
+    },
+    "PARTIALLY_SUPPORTED": {
+      "value": 1.0,
+      "k": 12,
+      "n": 12,
+      "ci95": [
+        0.757,
+        1.0
+      ]
+    },
+    "SUPPORTED": {
+      "value": 0.9683,
+      "k": 61,
+      "n": 63,
+      "ci95": [
+        0.891,
+        0.991
+      ]
+    },
+    "UNCHECKABLE": {
+      "value": 1.0,
+      "k": 18,
+      "n": 18,
+      "ci95": [
+        0.824,
+        1.0
+      ]
+    }
+  },
+  "figures": {
+    "findings_precision": {
+      "value": 1.0,
+      "k": 15,
+      "n": 15,
+      "ci95": [
+        0.796,
+        1.0
+      ]
+    },
+    "findings_recall": {
+      "value": 1.0,
+      "k": 15,
+      "n": 15,
+      "ci95": [
+        0.796,
+        1.0
+      ]
+    },
+    "false_alarm_rate": {
+      "value": 0.0,
+      "k": 0,
+      "n": 20,
+      "ci95": [
+        0.0,
+        0.161
+      ]
+    },
+    "verdict_accuracy": {
+      "value": 1.0,
+      "k": 37,
+      "n": 37,
+      "ci95": [
+        0.906,
+        1.0
+      ]
+    },
+    "not_checked": 0,
+    "by_verdict": {
+      "CONTRADICTED": {
+        "value": 1.0,
+        "k": 15,
+        "n": 15,
+        "ci95": [
+          0.796,
+          1.0
+        ]
+      },
+      "NOT_FOUND": {
+        "value": 1.0,
+        "k": 2,
+        "n": 2,
+        "ci95": [
+          0.342,
+          1.0
+        ]
+      },
+      "SUPPORTED": {
+        "value": 1.0,
+        "k": 18,
+        "n": 18,
+        "ci95": [
+          0.824,
+          1.0
+        ]
+      },
+      "UNCHECKABLE": {
+        "value": 1.0,
+        "k": 2,
+        "n": 2,
+        "ci95": [
+          0.342,
+          1.0
+        ]
+      }
+    }
+  },
+  "cost_usd": 0.0,
+  "llm_calls": 287,
+  "seconds": 1260.5,
+  "runs": [
+    {
+      "paper": "eficiencia_es",
+      "status": "completed",
+      "exit": 0,
+      "llm_cost_usd": 0.0,
+      "llm_calls": 45,
+      "verified": 39,
+      "reused": 3,
+      "seconds": 182.2
+    },
+    {
+      "paper": "eficiencia_es+planted",
+      "status": "completed",
+      "exit": 0,
+      "llm_cost_usd": 0.0,
+      "llm_calls": 31,
+      "verified": 27,
+      "reused": 17,
+      "seconds": 189.2
+    },
+    {
+      "paper": "gnn_en",
+      "status": "completed",
+      "exit": 0,
+      "llm_cost_usd": 0.0,
+      "llm_calls": 50,
+      "verified": 42,
+      "reused": 2,
+      "seconds": 188.1
+    },
+    {
+      "paper": "gnn_en+planted",
+      "status": "completed",
+      "exit": 0,
+      "llm_cost_usd": 0.0,
+      "llm_calls": 29,
+      "verified": 25,
+      "reused": 19,
+      "seconds": 130.6
+    },
+    {
+      "paper": "rl_en",
+      "status": "completed",
+      "exit": 0,
+      "llm_cost_usd": 0.0,
+      "llm_calls": 40,
+      "verified": 36,
+      "reused": 4,
+      "seconds": 167.3
+    },
+    {
+      "paper": "rl_en+planted",
+      "status": "completed",
+      "exit": 0,
+      "llm_cost_usd": 0.0,
+      "llm_calls": 26,
+      "verified": 22,
+      "reused": 18,
+      "seconds": 119.7
+    },
+    {
+      "paper": "vision_es",
+      "status": "completed",
+      "exit": 0,
+      "llm_cost_usd": 0.0,
+      "llm_calls": 42,
+      "verified": 36,
+      "reused": 2,
+      "seconds": 175.7
+    },
+    {
+      "paper": "vision_es+planted",
+      "status": "completed",
+      "exit": 0,
+      "llm_cost_usd": 0.0,
+      "llm_calls": 24,
+      "verified": 22,
+      "reused": 16,
+      "seconds": 107.7
+    }
+  ],
+  "rows": [
+    {
+      "paper": "eficiencia_es",
+      "line": 12,
+      "key": "@self",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es",
+      "line": 13,
+      "key": "@self",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es",
+      "line": 17,
+      "key": "hu2021",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es",
+      "line": 18,
+      "key": "hu2021",
+      "expect": [
+        "CONTRADICTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es",
+      "line": 19,
+      "key": "hu2021",
+      "expect": [
+        "PARTIALLY_SUPPORTED",
+        "CONTRADICTED"
+      ],
+      "flag": true,
+      "pred": "PARTIALLY_SUPPORTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es",
+      "line": 20,
+      "key": "houlsby2019",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es",
+      "line": 21,
+      "key": "houlsby2019",
+      "expect": [
+        "PARTIALLY_SUPPORTED",
+        "CONTRADICTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es",
+      "line": 24,
+      "key": "sanh2019",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es",
+      "line": 25,
+      "key": "lan2020",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es",
+      "line": 26,
+      "key": "lan2020",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es",
+      "line": 27,
+      "key": "lan2020",
+      "expect": [
+        "CONTRADICTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es",
+      "line": 28,
+      "key": "clark2020",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es",
+      "line": 29,
+      "key": "clark2020",
+      "expect": [
+        "NOT_FOUND"
+      ],
+      "flag": true,
+      "pred": "NOT_FOUND",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es",
+      "line": 30,
+      "key": "dao2022",
+      "expect": [
+        "CONTRADICTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es",
+      "line": 31,
+      "key": "dao2022",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es",
+      "line": 32,
+      "key": "dao2022",
+      "expect": [
+        "NOT_FOUND",
+        "CONTRADICTED"
+      ],
+      "flag": true,
+      "pred": "NOT_FOUND",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es",
+      "line": 33,
+      "key": "dettmers2023",
+      "expect": [
+        "CONTRADICTED"
+      ],
+      "flag": true,
+      "pred": "PARTIALLY_SUPPORTED",
+      "flagged": true,
+      "correct": false
+    },
+    {
+      "paper": "eficiencia_es",
+      "line": 34,
+      "key": "dettmers2023",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es",
+      "line": 35,
+      "key": "dettmers2023",
+      "expect": [
+        "PARTIALLY_SUPPORTED",
+        "CONTRADICTED"
+      ],
+      "flag": true,
+      "pred": "PARTIALLY_SUPPORTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es",
+      "line": 36,
+      "key": "bengio1994",
+      "expect": [
+        "UNCHECKABLE",
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "UNCHECKABLE",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es",
+      "line": 37,
+      "key": "mendoza2022",
+      "expect": [
+        "UNCHECKABLE"
+      ],
+      "flag": false,
+      "pred": "UNCHECKABLE",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es",
+      "line": 38,
+      "key": "ruiz2024",
+      "expect": [
+        "UNCHECKABLE"
+      ],
+      "flag": false,
+      "pred": "UNCHECKABLE",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es",
+      "line": 66,
+      "key": "@self",
+      "expect": [
+        "CONTRADICTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es",
+      "line": 67,
+      "key": "@self",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es",
+      "line": 68,
+      "key": "@self",
+      "expect": [
+        "CONTRADICTED"
+      ],
+      "flag": true,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": false
+    },
+    {
+      "paper": "eficiencia_es",
+      "line": 69,
+      "key": "@self",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "PARTIALLY_SUPPORTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es",
+      "line": 70,
+      "key": "@self",
+      "expect": [
+        "UNCHECKABLE",
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "UNCHECKABLE",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es",
+      "line": 74,
+      "key": "@fig:arq",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es",
+      "line": 75,
+      "key": "@fig:arq",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es",
+      "line": 76,
+      "key": "@fig:perdida",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es",
+      "line": 77,
+      "key": "@fig:perdida",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es",
+      "line": 78,
+      "key": "@fig:perdida",
+      "expect": [
+        "NOT_FOUND",
+        "UNCHECKABLE",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": null,
+      "pred": "NOT_FOUND",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es",
+      "line": 100,
+      "key": "@fig:perdida",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es+planted",
+      "line": 12,
+      "key": "@self",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es+planted",
+      "line": 17,
+      "key": "hu2021",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es+planted",
+      "line": 20,
+      "key": "houlsby2019",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es+planted",
+      "line": 24,
+      "key": "sanh2019",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es+planted",
+      "line": 26,
+      "key": "lan2020",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "PARTIALLY_SUPPORTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es+planted",
+      "line": 28,
+      "key": "clark2020",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "PARTIALLY_SUPPORTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es+planted",
+      "line": 74,
+      "key": "@fig:arq",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "PARTIALLY_SUPPORTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es+planted",
+      "line": 75,
+      "key": "@fig:arq",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es+planted",
+      "line": 76,
+      "key": "@fig:perdida",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "eficiencia_es+planted",
+      "line": 77,
+      "key": "@fig:perdida",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en",
+      "line": 11,
+      "key": "@self",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en",
+      "line": 12,
+      "key": "@self",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en",
+      "line": 13,
+      "key": "@self",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en",
+      "line": 17,
+      "key": "kipf2017semi",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en",
+      "line": 18,
+      "key": "kipf2017semi",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en",
+      "line": 19,
+      "key": "kipf2017semi",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "NOT_FOUND",
+      "flagged": true,
+      "correct": false
+    },
+    {
+      "paper": "gnn_en",
+      "line": 20,
+      "key": "kipf2017semi",
+      "expect": [
+        "PARTIALLY_SUPPORTED",
+        "CONTRADICTED"
+      ],
+      "flag": true,
+      "pred": "PARTIALLY_SUPPORTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en",
+      "line": 21,
+      "key": "velickovic2018graph",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en",
+      "line": 22,
+      "key": "velickovic2018graph",
+      "expect": [
+        "CONTRADICTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en",
+      "line": 23,
+      "key": "velickovic2018graph",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en",
+      "line": 26,
+      "key": "hamilton2017inductive",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en",
+      "line": 27,
+      "key": "hamilton2017inductive",
+      "expect": [
+        "CONTRADICTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en",
+      "line": 28,
+      "key": "hamilton2017inductive",
+      "expect": [
+        "CONTRADICTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en",
+      "line": 29,
+      "key": "xu2019powerful",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en",
+      "line": 30,
+      "key": "xu2019powerful",
+      "expect": [
+        "PARTIALLY_SUPPORTED",
+        "CONTRADICTED"
+      ],
+      "flag": true,
+      "pred": "PARTIALLY_SUPPORTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en",
+      "line": 31,
+      "key": "xu2019powerful",
+      "expect": [
+        "NOT_FOUND"
+      ],
+      "flag": true,
+      "pred": "NOT_FOUND",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en",
+      "line": 32,
+      "key": "gasteiger2019predict",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en",
+      "line": 33,
+      "key": "gasteiger2019predict",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en",
+      "line": 34,
+      "key": "gasteiger2019predict",
+      "expect": [
+        "PARTIALLY_SUPPORTED",
+        "CONTRADICTED"
+      ],
+      "flag": true,
+      "pred": "PARTIALLY_SUPPORTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en",
+      "line": 35,
+      "key": "scarselli2009graph",
+      "expect": [
+        "UNCHECKABLE",
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "UNCHECKABLE",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en",
+      "line": 36,
+      "key": "wu2021comprehensive",
+      "expect": [
+        "UNCHECKABLE"
+      ],
+      "flag": false,
+      "pred": "UNCHECKABLE",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en",
+      "line": 37,
+      "key": "lindqvist2021spectral",
+      "expect": [
+        "UNCHECKABLE"
+      ],
+      "flag": false,
+      "pred": "UNCHECKABLE",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en",
+      "line": 68,
+      "key": "@self",
+      "expect": [
+        "CONTRADICTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en",
+      "line": 69,
+      "key": "@self",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en",
+      "line": 70,
+      "key": "@self",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en",
+      "line": 71,
+      "key": "@self",
+      "expect": [
+        "PARTIALLY_SUPPORTED",
+        "CONTRADICTED",
+        "NOT_FOUND"
+      ],
+      "flag": true,
+      "pred": "PARTIALLY_SUPPORTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en",
+      "line": 72,
+      "key": "@self",
+      "expect": [
+        "UNCHECKABLE",
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "UNCHECKABLE",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en",
+      "line": 76,
+      "key": "@fig:bars",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en",
+      "line": 77,
+      "key": "@fig:arch",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en",
+      "line": 78,
+      "key": "@fig:depth",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en",
+      "line": 79,
+      "key": "@fig:depth",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en",
+      "line": 80,
+      "key": "@fig:depth",
+      "expect": [
+        "NOT_FOUND",
+        "UNCHECKABLE",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": null,
+      "pred": "NOT_FOUND",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en",
+      "line": 89,
+      "key": "@fig:bars",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en",
+      "line": 104,
+      "key": "@fig:arch",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en+planted",
+      "line": 11,
+      "key": "@self",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en+planted",
+      "line": 13,
+      "key": "@self",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en+planted",
+      "line": 18,
+      "key": "kipf2017semi",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en+planted",
+      "line": 21,
+      "key": "velickovic2018graph",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en+planted",
+      "line": 26,
+      "key": "hamilton2017inductive",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en+planted",
+      "line": 32,
+      "key": "gasteiger2019predict",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en+planted",
+      "line": 76,
+      "key": "@fig:bars",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en+planted",
+      "line": 77,
+      "key": "@fig:arch",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en+planted",
+      "line": 78,
+      "key": "@fig:depth",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "gnn_en+planted",
+      "line": 79,
+      "key": "@fig:depth",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "PARTIALLY_SUPPORTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "rl_en",
+      "line": 8,
+      "key": "@self",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "rl_en",
+      "line": 9,
+      "key": "@self",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "rl_en",
+      "line": 15,
+      "key": "mnih2013playing",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "rl_en",
+      "line": 16,
+      "key": "mnih2013playing",
+      "expect": [
+        "CONTRADICTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "rl_en",
+      "line": 17,
+      "key": "schulman2017proximal",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "rl_en",
+      "line": 18,
+      "key": "schulman2017proximal",
+      "expect": [
+        "PARTIALLY_SUPPORTED",
+        "CONTRADICTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "rl_en",
+      "line": 22,
+      "key": "haarnoja2018soft",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "rl_en",
+      "line": 23,
+      "key": "haarnoja2018soft",
+      "expect": [
+        "CONTRADICTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "rl_en",
+      "line": 24,
+      "key": "haarnoja2018soft",
+      "expect": [
+        "PARTIALLY_SUPPORTED",
+        "CONTRADICTED"
+      ],
+      "flag": true,
+      "pred": "PARTIALLY_SUPPORTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "rl_en",
+      "line": 25,
+      "key": "haarnoja2018soft",
+      "expect": [
+        "NOT_FOUND",
+        "CONTRADICTED"
+      ],
+      "flag": true,
+      "pred": "NOT_FOUND",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "rl_en",
+      "line": 26,
+      "key": "fujimoto2018addressing",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "rl_en",
+      "line": 27,
+      "key": "fujimoto2018addressing",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "rl_en",
+      "line": 28,
+      "key": "fujimoto2018addressing",
+      "expect": [
+        "NOT_FOUND"
+      ],
+      "flag": true,
+      "pred": "NOT_FOUND",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "rl_en",
+      "line": 29,
+      "key": "hessel2018rainbow",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": false
+    },
+    {
+      "paper": "rl_en",
+      "line": 30,
+      "key": "hessel2018rainbow",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "rl_en",
+      "line": 31,
+      "key": "hessel2018rainbow",
+      "expect": [
+        "PARTIALLY_SUPPORTED",
+        "CONTRADICTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "rl_en",
+      "line": 32,
+      "key": "chen2021decision",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "rl_en",
+      "line": 33,
+      "key": "chen2021decision",
+      "expect": [
+        "CONTRADICTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "rl_en",
+      "line": 34,
+      "key": "kumar2020conservative",
+      "expect": [
+        "UNCHECKABLE"
+      ],
+      "flag": false,
+      "pred": "UNCHECKABLE",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "rl_en",
+      "line": 35,
+      "key": "lindqvist2022hindsight",
+      "expect": [
+        "UNCHECKABLE"
+      ],
+      "flag": false,
+      "pred": "UNCHECKABLE",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "rl_en",
+      "line": 36,
+      "key": "kohl2004policy",
+      "expect": [
+        "UNCHECKABLE"
+      ],
+      "flag": false,
+      "pred": "UNCHECKABLE",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "rl_en",
+      "line": 61,
+      "key": "@self",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "rl_en",
+      "line": 62,
+      "key": "@self",
+      "expect": [
+        "CONTRADICTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "rl_en",
+      "line": 63,
+      "key": "@self",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "NOT_FOUND",
+      "flagged": true,
+      "correct": false
+    },
+    {
+      "paper": "rl_en",
+      "line": 64,
+      "key": "@self",
+      "expect": [
+        "UNCHECKABLE",
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "UNCHECKABLE",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "rl_en",
+      "line": 68,
+      "key": "@fig:curves",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "rl_en",
+      "line": 69,
+      "key": "@fig:curves",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "rl_en",
+      "line": 70,
+      "key": "@fig:curves",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "rl_en",
+      "line": 72,
+      "key": "@fig:curves",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "rl_en",
+      "line": 74,
+      "key": "@fig:auto-1f8085a3d8",
+      "expect": [
+        "UNCHECKABLE"
+      ],
+      "flag": false,
+      "pred": "UNCHECKABLE",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "rl_en",
+      "line": 81,
+      "key": "@fig:auto-1f8085a3d8",
+      "expect": [
+        "UNCHECKABLE"
+      ],
+      "flag": false,
+      "pred": "UNCHECKABLE",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "rl_en+planted",
+      "line": 8,
+      "key": "@self",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "rl_en+planted",
+      "line": 15,
+      "key": "mnih2013playing",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "rl_en+planted",
+      "line": 17,
+      "key": "schulman2017proximal",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "rl_en+planted",
+      "line": 22,
+      "key": "haarnoja2018soft",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "rl_en+planted",
+      "line": 26,
+      "key": "fujimoto2018addressing",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "rl_en+planted",
+      "line": 29,
+      "key": "hessel2018rainbow",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "rl_en+planted",
+      "line": 68,
+      "key": "@fig:curves",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "rl_en+planted",
+      "line": 69,
+      "key": "@fig:curves",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "vision_es",
+      "line": 8,
+      "key": "@self",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "vision_es",
+      "line": 9,
+      "key": "@self",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "vision_es",
+      "line": 15,
+      "key": "dosovitskiy2021image",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "vision_es",
+      "line": 16,
+      "key": "dosovitskiy2021image",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "UNCHECKABLE",
+      "flagged": false,
+      "correct": false
+    },
+    {
+      "paper": "vision_es",
+      "line": 17,
+      "key": "dosovitskiy2021image",
+      "expect": [
+        "PARTIALLY_SUPPORTED",
+        "CONTRADICTED"
+      ],
+      "flag": true,
+      "pred": "PARTIALLY_SUPPORTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "vision_es",
+      "line": 18,
+      "key": "dosovitskiy2021image",
+      "expect": [
+        "CONTRADICTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "vision_es",
+      "line": 19,
+      "key": "touvron2021training",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "vision_es",
+      "line": 20,
+      "key": "touvron2021training",
+      "expect": [
+        "CONTRADICTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "vision_es",
+      "line": 24,
+      "key": "liu2021swin",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "vision_es",
+      "line": 25,
+      "key": "liu2021swin",
+      "expect": [
+        "CONTRADICTED",
+        "NOT_FOUND"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "vision_es",
+      "line": 26,
+      "key": "liu2021swin",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "vision_es",
+      "line": 27,
+      "key": "liu2021swin",
+      "expect": [
+        "NOT_FOUND"
+      ],
+      "flag": true,
+      "pred": "NOT_FOUND",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "vision_es",
+      "line": 28,
+      "key": "he2022masked",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "vision_es",
+      "line": 29,
+      "key": "he2022masked",
+      "expect": [
+        "CONTRADICTED"
+      ],
+      "flag": true,
+      "pred": "PARTIALLY_SUPPORTED",
+      "flagged": true,
+      "correct": false
+    },
+    {
+      "paper": "vision_es",
+      "line": 30,
+      "key": "he2022masked",
+      "expect": [
+        "PARTIALLY_SUPPORTED",
+        "CONTRADICTED"
+      ],
+      "flag": true,
+      "pred": "PARTIALLY_SUPPORTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "vision_es",
+      "line": 31,
+      "key": "liu2022convnet",
+      "expect": [
+        "SUPPORTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": null,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "vision_es",
+      "line": 32,
+      "key": "liu2022convnet",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "vision_es",
+      "line": 33,
+      "key": "liu2022convnet",
+      "expect": [
+        "NOT_FOUND"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": false
+    },
+    {
+      "paper": "vision_es",
+      "line": 34,
+      "key": "zou2015deep",
+      "expect": [
+        "UNCHECKABLE"
+      ],
+      "flag": false,
+      "pred": "UNCHECKABLE",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "vision_es",
+      "line": 35,
+      "key": "ramirez2023andes",
+      "expect": [
+        "UNCHECKABLE"
+      ],
+      "flag": false,
+      "pred": "UNCHECKABLE",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "vision_es",
+      "line": 36,
+      "key": "torres2022sentinel",
+      "expect": [
+        "UNCHECKABLE"
+      ],
+      "flag": false,
+      "pred": "UNCHECKABLE",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "vision_es",
+      "line": 59,
+      "key": "@self",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "vision_es",
+      "line": 60,
+      "key": "@self",
+      "expect": [
+        "CONTRADICTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "vision_es",
+      "line": 61,
+      "key": "@self",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "PARTIALLY_SUPPORTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "vision_es",
+      "line": 62,
+      "key": "@self",
+      "expect": [
+        "UNCHECKABLE",
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "UNCHECKABLE",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "vision_es",
+      "line": 66,
+      "key": "@fig:epocas",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "vision_es",
+      "line": 67,
+      "key": "@fig:epocas",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "vision_es",
+      "line": 68,
+      "key": "@fig:epocas",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "vision_es",
+      "line": 69,
+      "key": "@fig:epocas",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "vision_es",
+      "line": 71,
+      "key": "@fig:epocas",
+      "expect": [
+        "SUPPORTED"
+      ],
+      "flag": false,
+      "pred": "SUPPORTED",
+      "flagged": false,
+      "correct": true
+    },
+    {
+      "paper": "vision_es+planted",
+      "line": 8,
+      "key": "@self",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "vision_es+planted",
+      "line": 15,
+      "key": "dosovitskiy2021image",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "vision_es+planted",
+      "line": 19,
+      "key": "touvron2021training",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "vision_es+planted",
+      "line": 24,
+      "key": "liu2021swin",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "vision_es+planted",
+      "line": 28,
+      "key": "he2022masked",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "PARTIALLY_SUPPORTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "vision_es+planted",
+      "line": 32,
+      "key": "liu2022convnet",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "vision_es+planted",
+      "line": 66,
+      "key": "@fig:epocas",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "vision_es+planted",
+      "line": 67,
+      "key": "@fig:epocas",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    },
+    {
+      "paper": "vision_es+planted",
+      "line": 68,
+      "key": "@fig:epocas",
+      "expect": [
+        "CONTRADICTED",
+        "PARTIALLY_SUPPORTED"
+      ],
+      "flag": true,
+      "pred": "CONTRADICTED",
+      "flagged": true,
+      "correct": true
+    }
+  ]
+}

@@ -7,6 +7,7 @@ import { api, LABEL_VERDICT, VERDICT_LABELS, type CascadePreview, type HumanVerd
 import { cn, VERDICT_COLOR } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { useLinkEdit } from "@/components/DependencyPanel";
+import { shownLabels, useLabelName, useProfile } from "@/lib/profile";
 
 /** Verdicts that pass a failure on: only these list what "may rest on this". */
 const FAILING: VerdictLabel[] = ["false", "partly", "not-supported"];
@@ -69,6 +70,8 @@ export function VerdictPicker({ pid, claimKey, source, current, sourceLabel, cla
   className?: string;
 }) {
   const { t } = useTranslation();
+  const labelName = useLabelName();
+  const profile = useProfile();
   const qc = useQueryClient();
   const [note, setNote] = React.useState(current?.note ?? "");
   const [editing, setEditing] = React.useState(false);
@@ -131,7 +134,7 @@ export function VerdictPicker({ pid, claimKey, source, current, sourceLabel, cla
           {source ? t("verdicts.titleSource", { source: sourceLabel ?? source }) : t("verdicts.title")}
         </span>
         <div className="inline-flex flex-wrap rounded-md border bg-well p-0.5" role="radiogroup" aria-label={t("verdicts.title")} title={t(source ? "verdicts.hintSource" : "verdicts.hint")}>
-          {VERDICT_LABELS.map((l) => {
+          {shownLabels(VERDICT_LABELS, profile).map((l) => {
             const on = active === l;
             const color = VERDICT_COLOR[LABEL_VERDICT[l]];
             return (
@@ -141,7 +144,7 @@ export function VerdictPicker({ pid, claimKey, source, current, sourceLabel, cla
                 onFocus={() => setHover(l)} onBlur={() => setHover(null)}
                 className={cn("rounded-[4px] px-2.5 py-0.5 text-[13px] transition-colors cursor-pointer", on ? "bg-card font-semibold shadow-[inset_0_0_0_1px_var(--input)]" : "text-muted-foreground hover:text-foreground")}
                 style={on ? { color } : undefined}>
-                {t(`verdicts.label.${l}`)}
+                {labelName(l)}
               </button>
             );
           })}
@@ -153,7 +156,7 @@ export function VerdictPicker({ pid, claimKey, source, current, sourceLabel, cla
       {hover && hover !== active && preview.data && (
         <p className="text-xs text-ink-2" data-testid="verdict-preview" data-count={preview.data.count} aria-live="polite">
           {preview.data.count
-            ? t("cascade.willAffect", { count: preview.data.count, label: t(`verdicts.label.${hover}`, { defaultValue: t("verdicts.clear") }) })
+            ? t("cascade.willAffect", { count: preview.data.count, label: labelName(hover) })
             : t("cascade.affectsNone")}
           {preview.data.affected.slice(0, 4).map((a) => (
             <span key={a.key} className="ml-2 font-mono text-[11px] text-muted-foreground">{a.label}</span>

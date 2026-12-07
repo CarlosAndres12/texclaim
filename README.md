@@ -1,6 +1,7 @@
 # texclaim
 
-Checks that each cited statement in a LaTeX, Markdown or Word manuscript is supported by the work
+Checks that each cited statement in a LaTeX, Markdown or Word manuscript (or a report, policy,
+memo or news article in ODT, RTF, EPUB, HTML, text or PDF) is supported by the work
 it cites, checks uncited statements, the abstract and the conclusions against the manuscript's own
 results, and on later runs re-checks only what changed. Use it from the command line or from a web
 app in English or Spanish.
@@ -47,8 +48,26 @@ download limits, PDF folders, citation macros and screening. The same configurat
 | Markdown | pandoc `[@key]`, `@key`; or `[1]`, `[2-4]`, `(He et al., 2016)` | YAML `bibliography:`, any `.bib`, or a final "References" list |
 | Word (`.docx`) | Zotero/Mendeley/EndNote fields, typed `[@key]`, numeric or author-year | embedded citation data, a `.bib`, or the "References" list |
 
-Markdown and Word need [pandoc](https://pandoc.org). Locations in reports are lines for Markdown
-and paragraphs (`¶`) for Word. See `examples/` for one manuscript in each format.
+| OpenDocument (`.odt`), RTF, EPUB | as Word (through pandoc) | as Word |
+| HTML (`.html`, `.htm`) | as Markdown; page furniture (menus, ads, share bars) is removed; title, byline and date kept | a reference list |
+| Text (`.txt`) | headings inferred (numbered, ALL CAPS, underlined) | a reference list |
+| PDF with a text layer | only with `--main report.pdf` (a folder's PDFs are cited works); scans are refused | a reference list |
+| Web page | `--main https://...` (or *Web page* in the app): fetched once with safety checks, archived copy checked | - |
+
+Markdown, Word, ODT, RTF and EPUB need [pandoc](https://pandoc.org). Locations in reports are
+lines for Markdown and text, paragraphs (`¶`) for Word, ODT, RTF, EPUB and HTML, and pages for
+PDF. See `examples/` for one manuscript in each format, including a policy (`policy_en`) and a
+news article (`news_en`).
+
+### Document profiles
+
+Documents without citations are checked against themselves: the summary and conclusions against
+the body, and (with a profile) obligations, numbers, dates, quotes and definitions. The profile
+(`academic`, `report`, `compliance`, `contract`, `news`, `statistics`) is decided once on the first
+check (academic for LaTeX or anything with a bibliography, news for an HTML article, otherwise
+report) and kept in `.texclaim/profile.json`; set it with `--profile`, `texclaim profile` or the
+project settings. Compliance and contract profiles name verdicts in their own words (Compliant /
+Gap; Accurate / Misstated).
 
 ### Figures
 

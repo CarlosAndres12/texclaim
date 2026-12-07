@@ -59,7 +59,10 @@ ejecución. Cada proyecto puede cambiarlos.
 ## 3. Crear un proyecto
 
 **Nuevo proyecto** → arrastre una carpeta, un `.zip` o archivos (`.tex` + `.bib`, `.md`, `.docx`,
-y los PDF de las obras citadas si los tiene). También puede abrir una carpeta local en su lugar;
+`.odt`, `.rtf`, `.epub`, `.html`, `.txt`, y los PDF de las obras citadas si los tiene). Un PDF
+subido solo es el documento que se verifica (necesita capa de texto). La pestaña *Página web*
+descarga un artículo desde su dirección una vez y guarda una copia; se rechazan las direcciones
+locales y privadas. También puede abrir una carpeta local en su lugar;
 los informes se escriben junto a su manuscrito.
 
 ## 4. Configuración del proyecto
@@ -69,6 +72,8 @@ los informes se escriben junto a su manuscrito.
 | Modelo | Reemplaza el modelo por defecto en este proyecto |
 | Longitud de la afirmación | `auto` (el modelo decide qué cubre cada cita), 1 oración, 2 oraciones o el párrafo completo |
 | Verificar afirmaciones sin cita y conclusiones | Las afirmaciones sin cita, el resumen y las conclusiones se comparan con sus propios resultados; elija secciones o deje todas sin marcar para todo el documento |
+| Perfil del documento | Qué tipo de documento es: artículo académico, informe, política o cumplimiento, nota sobre un contrato, noticia, nota estadística. *Automático* lo decide una vez en la primera verificación y lo conserva. Fija las secciones de resumen y conclusiones, las afirmaciones que se verifican y los nombres de los veredictos |
+| Afirmaciones que se verifican | Fuera de los artículos académicos: hechos, cifras, fechas, citas, nombres, definiciones, obligaciones, procedimientos, opiniones (todas menos las opiniones por omisión) |
 | Idioma de las explicaciones | Idioma de explicaciones e informes (auto sigue al manuscrito) |
 | Costo máximo | La ejecución se detiene antes de superarlo |
 | No consultar fuentes ni bibliografía en internet | Usa solo los PDF que usted dio y la caché, y omite las consultas de la bibliografía. El texto se sigue enviando al modelo elegido; para que nada salga de este equipo, use un modelo local |
@@ -233,6 +238,10 @@ antes de reemplazar resultados.
 | No encontrada | Se leyó toda la fuente y no trata la afirmación |
 | No verificable | El texto disponible no permite decidir (sin PDF, solo resumen, una medición primaria) |
 
+Con el perfil de **cumplimiento** los mismos veredictos se llaman Conforme, Parcial, No conforme,
+Brecha (sin evidencia), No se puede saber y N/A; con **contrato**: Exacta, Exagerada, Errónea, No
+está en el contrato. Las opiniones y previsiones verificadas se responden como No verificable.
+
 Sus veredictos se guardan en `.texclaim/verdicts.json`, que `texclaim clean` conserva y que
 puede incluir en el control de versiones con el artículo (el historial va a
 `verdicts.log.jsonl`, que no se incluye). Configure `TEXCLAIM_REVIEWER` (en Configuración o con
@@ -245,6 +254,8 @@ descartar un hallazgo no cambia ningún veredicto.
 texclaim config show | set NOMBRE=VALOR | set NOMBRE_SECRETO | unset NOMBRE | test [--model M] [--openalex] [--asta]
 texclaim check ARTICULO [--model M] [--claim-scope auto|sentence|two|paragraph] [--internal-section S] [--dry-run]
 texclaim export ARTICULO --format html|docx
+texclaim check ARTICULO --profile compliance [--claim-types number,obligation] [--main politica.pdf|https://...]
+texclaim profile ARTICULO [academic|report|compliance|contract|news|statistics]
 texclaim claims ARTICULO [--mine] [--flagged] [--json]         # claves K-..., veredictos, texto reescrito
 texclaim verdict K-3fa9c2e1b0|L88|main.tex:88 true|partly|false|not-supported|cant-tell|not-applicable|clear ARTICULO \
     [--source CLAVEBIB] [--note "por qué"] [--evidence informe.pdf#4]

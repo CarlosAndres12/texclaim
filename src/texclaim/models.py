@@ -61,6 +61,10 @@ class Unit:
     role: str = ""
     claim_keys: list[str] = field(default_factory=list)  # every claim (K-...) using this unit
     claim_kind: str | None = None  # set by a person (R22 a); changes the prompt rules
+    # the document profile (texclaim.profiles) and, outside academic, the statement's type as
+    # detected (a person's kind wins); both change the prompt rules
+    profile: str = "academic"
+    claim_type: str | None = None
     # `@self` units (phase 25): the sections (page indexes) or passages (chunk ids) the check is
     # given, and the key the unit had before selective keys (to count one-time re-checks)
     self_pages: list[int] | None = None
@@ -142,6 +146,16 @@ class VerifierOutput(BaseModel):
         description="Minimal rewrite of the LaTeX sentence, citation commands kept"
     )
     confidence: Literal["low", "medium", "high"]
+
+
+class DocOutput(VerifierOutput):
+    """The answer for a statement of a non-academic document (texclaim.profiles): opinions and
+    forecasts are UNCHECKABLE / OPINION; a requirement that does not apply is NOT_APPLICABLE."""
+
+    reason_code: Literal[
+        "NONE", "INSUFFICIENT_EVIDENCE", "EVIDENCE_IN_FIGURE_OR_TABLE", "OFF_TOPIC_SOURCE",
+        "OPINION", "NOT_APPLICABLE", "OTHER",
+    ]  # fmt: skip
 
 
 class FigureOutput(VerifierOutput):

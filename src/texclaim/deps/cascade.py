@@ -32,8 +32,10 @@ SOURCES_DISAGREE = "SOURCES_DISAGREE"
 SELF = "@self"
 
 # R22 (a): claim kinds a person can set. These three are neutral for their own verdict.
+# The claim types of non-academic profiles (texclaim.profiles.TYPES) are kinds too: a detected
+# type is a proposal, a kind set by a person is binding (PLAN_V4 §6.2, one concept).
 KINDS = ("fact", "result", "assumption", "definition", "opinion", "forecast", "obligation",
-         "procedure")  # fmt: skip
+         "procedure", "number", "date", "quote", "entity")  # fmt: skip
 NEUTRAL_KINDS = {"assumption": "rests_on_assumption", "opinion": "rests_on_opinion",
                  "forecast": "rests_on_opinion"}  # fmt: skip
 
@@ -511,7 +513,10 @@ def compute(
     basis: dict[str, list[LinkIn]] = {}
     seen: set[tuple[str, str]] = set()
     prec = {"repeats": 0, "restates": 1, "derives": 2, BASIS: 3}
-    for ln in sorted(links, key=lambda x: (x.dependent, x.premise, prec.get(x.kind, 9))):
+    # the same pair twice (only in hand-made inputs): strongest kind, then a person's link,
+    # then the group, so the input order never matters
+    for ln in sorted(links, key=lambda x: (x.dependent, x.premise, prec.get(x.kind, 9),
+                                           not x.human, x.group or "")):  # fmt: skip
         if ln.dependent == ln.premise or ln.dependent not in cl or ln.premise not in cl:
             continue
         if ln.kind not in prec or (ln.dependent, ln.premise) in seen:

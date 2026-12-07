@@ -25,21 +25,22 @@ function NewProjectDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
   const [files, setFiles] = React.useState<File[]>([]);
   const [name, setName] = React.useState("");
   const [path, setPath] = React.useState("");
+  const [url, setUrl] = React.useState("");
   const [tab, setTab] = React.useState("upload");
 
   const create = useMutation({
-    mutationFn: () => (tab === "upload" ? api.createProject(files, name) : api.openLocal(path, name)),
+    mutationFn: () => (tab === "upload" ? api.createProject(files, name) : tab === "url" ? api.openUrl(url.trim(), name) : api.openLocal(path, name)),
     onSuccess: (p) => {
       toast.success(t("newProject.created"));
       qc.invalidateQueries({ queryKey: ["projects"] });
       onOpenChange(false);
-      setFiles([]); setName(""); setPath("");
+      setFiles([]); setName(""); setPath(""); setUrl("");
       nav(`/projects/${p.id}/settings`);
     },
     onError: (e: Error) => toast.error(friendlyError(e, t), { duration: 8000 }),
   });
 
-  const canSubmit = tab === "upload" ? files.length > 0 : path.trim().startsWith("/") || /^[A-Za-z]:\\/.test(path.trim());
+  const canSubmit = tab === "upload" ? files.length > 0 : tab === "url" ? /^https?:\/\/\S+$/i.test(url.trim()) : path.trim().startsWith("/") || /^[A-Za-z]:\\/.test(path.trim());
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl" closeLabel={t("app.close")}>
@@ -56,6 +57,7 @@ function NewProjectDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
             <TabsList className="w-full">
               <TabsTrigger value="upload" className="flex-1">{t("newProject.tabUpload")}</TabsTrigger>
               <TabsTrigger value="local" className="flex-1">{t("newProject.tabLocal")}</TabsTrigger>
+              <TabsTrigger value="url" className="flex-1" data-testid="tab-url">{t("newProject.tabUrl")}</TabsTrigger>
             </TabsList>
             <TabsContent value="upload" className="mt-3 space-y-2">
               <Dropzone files={files} onFiles={setFiles} />
@@ -66,11 +68,16 @@ function NewProjectDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
               <Input id="ppath" value={path} onChange={(e) => setPath(e.target.value)} placeholder="/home/me/papers/my-paper" className="font-mono" />
               <p className="text-xs text-muted-foreground">{t("newProject.localHint")}</p>
             </TabsContent>
+            <TabsContent value="url" className="mt-3 space-y-1.5">
+              <Label htmlFor="purl">{t("newProject.url")}</Label>
+              <Input id="purl" type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://news.example.org/2026/article" className="font-mono" />
+              <p className="text-xs text-muted-foreground">{t("newProject.urlHint")}</p>
+            </TabsContent>
           </Tabs>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>{t("app.cancel")}</Button>
             <Button type="submit" disabled={!canSubmit || create.isPending} data-testid="create-project">
-              {create.isPending ? <><Loader2 className="animate-spin" />{t("newProject.creating")}</> : tab === "upload" ? t("newProject.create") : t("newProject.open")}
+              {create.isPending ? <><Loader2 className="animate-spin" />{t("newProject.creating")}</> : tab === "upload" ? t("newProject.create") : tab === "url" ? t("newProject.fetch") : t("newProject.open")}
             </Button>
           </DialogFooter>
         </form>

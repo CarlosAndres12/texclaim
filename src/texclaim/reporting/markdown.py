@@ -284,8 +284,38 @@ def _note(text: str, es: bool) -> str:
     return text
 
 
-def labels(lang: str | None) -> dict:
-    return LABELS.get((lang or "en")[:2], LABELS["en"])
+def labels(lang: str | None, profile: str | None = None) -> dict:
+    """The report's words; compliance and contract profiles have their own verdict labels and
+    every non-academic profile says "summary" for the abstract role (texclaim.profiles)."""
+    base = LABELS.get((lang or "en")[:2], LABELS["en"])
+    if not profile or profile == "academic":
+        return base
+    from texclaim import profiles
+
+    es = base is LABELS["es"]
+    out = {**base, "_es": es, "profile": profile}
+    out["roles"] = {"abstract": "resumen" if es else "summary",
+                    "conclusion": "conclusiones" if es else "conclusions"}  # fmt: skip
+    out["concl"] = ("Coherencia del resumen y las conclusiones" if es
+                    else "Summary and conclusions consistency")  # fmt: skip
+    if words := profiles.verdict_words(profile, "es" if es else "en"):
+        out["verdicts"] = {k: v for k, v in words.items() if k != "NOT_APPLICABLE"}
+        out["labels"] = profiles.human_words(profile, "es" if es else "en")
+    return out
+
+
+PROFILE_NAMES = {
+    "en": {"_title": "Document profile", "academic": "academic", "report": "report",
+           "compliance": "compliance", "contract": "contract", "news": "news",
+           "statistics": "statistics"},
+    "es": {"_title": "Perfil del documento", "academic": "académico", "report": "informe",
+           "compliance": "cumplimiento", "contract": "contrato", "news": "noticia",
+           "statistics": "estadística"},
+}  # fmt: skip
+
+
+def _is_es(L: dict) -> bool:
+    return L.get("_es", L is LABELS["es"])
 
 
 def _when(iso: str | None) -> str:
@@ -304,7 +334,7 @@ def _quote(q: dict, key: str, version: str | None, L: dict) -> str:
         where += f" · {esc(q['section'])}"
     where += f" · {L['match']} {q['score']:g}"
     if version:
-        es = L is LABELS["es"]
+        es = _is_es(L)
         where += f" · {VERSIONS.get(version, (version, version))[1 if es else 0]}"
     if q.get("link"):
         where += f" · [{L['open']}]({q['link']})"
@@ -511,8 +541,8 @@ def _dependency_section(rep: dict, L: dict) -> list[str]:
 
 def render_markdown(rep: dict, lang: str | None = None) -> str:
     run, c = rep["run"], rep["run"]["counts"]
-    L = labels(lang or run.get("report_language"))
-    es = L is LABELS["es"]
+    L = labels(lang or run.get("report_language"), rep.get("profile"))
+    es = _is_es(L)
     cov = run["source_coverage"]
     lines = [
         f"# {L['title']}",
@@ -528,6 +558,9 @@ def render_markdown(rep: dict, lang: str | None = None) -> str:
         f"- {L['sources']}: {cov['full_text']} {L['full']} · {cov['abstract_only']} "
         f"{L['abstract_only']} · {cov['none']} {L['nosrc']}",
     ]
+    if L.get("profile"):
+        names = PROFILE_NAMES["es" if es else "en"]
+        lines.append(f"- {names['_title']}: {names.get(L['profile'], L['profile'])}")
     lines += [f"- {L['note']}: {esc(_note(n, es))}" for n in run["notes"]]
     ch = rep.get("changes")
     if ch:

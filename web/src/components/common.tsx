@@ -6,6 +6,7 @@ import { cn, VERDICT_COLOR, VERDICTS } from "@/lib/utils";
 import { friendlyError } from "@/lib/errors";
 import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/misc";
+import { useVerdictName } from "@/lib/profile";
 
 /** The proofreader's mark for each verdict: the glyph a reviewer would write in the margin. */
 export const VERDICT_MARK: Record<Verdict, string> = {
@@ -35,25 +36,26 @@ export function VerdictMark({ verdict, className, hatched = false }: { verdict: 
 
 export function VerdictBadge({ verdict, className, withHelp = false }: { verdict: Verdict; className?: string; withHelp?: boolean }) {
   const { t } = useTranslation();
+  const name = useVerdictName();
   const badge = (
     <span className={cn("inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap", className)} style={{ color: VERDICT_COLOR[verdict] }} data-verdict={verdict}>
       <VerdictMark verdict={verdict} />
-      {t(`verdict.${verdict}`)}
+      {name(verdict)}
     </span>
   );
   return withHelp ? <Tooltip content={t(`verdict.help.${verdict}`)}>{badge}</Tooltip> : badge;
 }
 
 export function VerdictBar({ counts, className }: { counts: Partial<Record<Verdict, number>>; className?: string }) {
-  const { t } = useTranslation();
+  const name = useVerdictName();
   const total = VERDICTS.reduce((s, v) => s + (counts[v] ?? 0), 0);
   if (!total) return <div className={cn("h-1.5 rounded-full bg-muted", className)} />;
   return (
     <div className={cn("flex h-1.5 w-full gap-px overflow-hidden rounded-full bg-muted", className)} role="img"
-      aria-label={VERDICTS.filter((v) => counts[v]).map((v) => `${t(`verdict.${v}`)}: ${counts[v]}`).join(", ")}>
+      aria-label={VERDICTS.filter((v) => counts[v]).map((v) => `${name(v)}: ${counts[v]}`).join(", ")}>
       {[...VERDICTS].reverse().map((v) =>
         counts[v] ? (
-          <Tooltip key={v} content={`${t(`verdict.${v}`)}: ${counts[v]}`}>
+          <Tooltip key={v} content={`${name(v)}: ${counts[v]}`}>
             <div style={{ width: `${((counts[v] ?? 0) / total) * 100}%`, background: VERDICT_COLOR[v] }} className="h-full transition-[width] duration-300" />
           </Tooltip>
         ) : null,
@@ -63,13 +65,13 @@ export function VerdictBar({ counts, className }: { counts: Partial<Record<Verdi
 }
 
 export function VerdictLegend({ counts }: { counts?: Partial<Record<Verdict, number>> }) {
-  const { t } = useTranslation();
+  const name = useVerdictName();
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
       {VERDICTS.map((v) => (
         <li key={v} className="flex items-center gap-1.5">
           <VerdictMark verdict={v} className="size-4 text-[11px]" />
-          {t(`verdict.${v}`)}
+          {name(v)}
           {counts && <span className="font-medium text-foreground tabular-nums">{counts[v] ?? 0}</span>}
         </li>
       ))}

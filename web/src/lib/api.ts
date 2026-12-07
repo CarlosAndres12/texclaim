@@ -100,6 +100,27 @@ export interface WebSettings {
   vision_model?: string | null;
   figures_enabled?: boolean | null;
   watch?: boolean;
+  /** what kind of document (null = auto: decided once on the first check, then kept) */
+  profile?: DocProfile | null;
+  /** claim types checked outside the academic profile (null = the profile's defaults) */
+  claim_types?: ClaimType[] | null;
+}
+
+export const DOC_PROFILES = ["academic", "report", "compliance", "contract", "news", "statistics"] as const;
+export type DocProfile = (typeof DOC_PROFILES)[number];
+export const CLAIM_TYPES = ["fact", "number", "date", "quote", "entity", "definition", "obligation", "procedure", "opinion"] as const;
+export type ClaimType = (typeof CLAIM_TYPES)[number];
+
+/** GET /api/projects/{id}/profile */
+export interface ProfileInfo {
+  profile: DocProfile | null;
+  how: "auto" | "set" | null;
+  reason: string | null;
+  setting: DocProfile | "auto";
+  effective: DocProfile | null;
+  label_set: "general" | "compliance" | "contract";
+  claim_types: ClaimType[];
+  default_types: ClaimType[];
 }
 
 /** A figure of the manuscript (PLAN_V4 §15.2) */
@@ -167,6 +188,8 @@ export interface Project {
   has_graph?: boolean;
   /** The model a run of this project would use: project setting > environment/.env > paper config > global config */
   effective_model?: string | null;
+  /** the document profile: the setting, else the decision stored on the first check */
+  profile?: DocProfile | null;
 }
 
 export interface Quote {
@@ -270,6 +293,8 @@ export interface ClaimRow {
   link_notes?: string[];
   /** set by you: fact, result, assumption, definition, opinion, forecast, obligation, procedure */
   kind?: ClaimKind | null;
+  /** outside the academic profile: the type texclaim detected (your kind replaces it) */
+  claim_type?: ClaimType | null;
   label?: string;
   /** the premises that cap this claim; `binding` ones decide its verdict */
   because?: { premise: string; kind: string; value: Verdict | null; cap: Verdict | null; binding: boolean }[];
@@ -283,7 +308,7 @@ export interface ClaimRow {
   recheck_person?: boolean;
 }
 
-export const CLAIM_KINDS = ["fact", "result", "assumption", "definition", "opinion", "forecast", "obligation", "procedure"] as const;
+export const CLAIM_KINDS = ["fact", "result", "assumption", "definition", "opinion", "forecast", "obligation", "procedure", "number", "date", "quote", "entity"] as const;
 export type ClaimKind = (typeof CLAIM_KINDS)[number];
 
 /** Re-checks the cascade offers after a change, with a cost estimate (PLAN_V4 R14). */
@@ -470,6 +495,7 @@ export interface IntegrityIssue {
 
 export interface Report {
   schema_version: number;
+  profile?: DocProfile;
   run: {
     run_id: string;
     status: string;
@@ -527,8 +553,9 @@ export interface SourceRow {
 
 export interface DocFile {
   path: string;
-  unit: "line" | "paragraph";
+  unit: "line" | "paragraph" | "page";
   lines: string[];
+  meta?: { title?: string; byline?: string; date?: string; url?: string; fetched_at?: string; two_column?: number[] };
 }
 
 export interface GraphNode {
@@ -634,6 +661,9 @@ export const api = {
   },
   openLocal: (path: string, name: string) =>
     req<Project>("/api/projects/local", json("POST", { path, name })),
+  openUrl: (url: string, name: string) =>
+    req<Project & { files: string[] }>("/api/projects/url", json("POST", { url, name })),
+  profile: (id: string) => req<ProfileInfo>(`/api/projects/${id}/profile`),
   rename: (id: string, name: string) => req<Project>(`/api/projects/${id}`, json("PATCH", { name })),
   deleteProject: (id: string) => req<{ ok: boolean }>(`/api/projects/${id}`, { method: "DELETE" }),
   files: (id: string) => req<{ path: string; size: number; kind: string }[]>(`/api/projects/${id}/files`),

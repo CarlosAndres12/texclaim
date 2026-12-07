@@ -184,8 +184,13 @@ def table_rows(mask: str, a: int, b: int) -> list[tuple[int, int]]:
     return [(s, e) for s, e in rows if mask[s:e].strip()]
 
 
-def split_sentences(seg: str, starters: frozenset[int] = frozenset()) -> list[tuple[int, int]]:
-    """Sentence ranges in a segmentation view (opaque spans are FILL characters)."""
+def split_sentences(
+    seg: str, starters: frozenset[int] = frozenset(), abbreviations: tuple[str, ...] = ()
+) -> list[tuple[int, int]]:
+    """Sentence ranges in a segmentation view (opaque spans are FILL characters).
+    `abbreviations` adds to ABBREVIATIONS (non-academic profiles: Spanish administrative and
+    legal abbreviations, texclaim.profiles)."""
+    abbrevs = [*ABBREVIATIONS, *abbreviations] if abbreviations else ABBREVIATIONS
     bounds = [0]
     low = seg.lower()
     for m in _BOUNDARY.finditer(seg):
@@ -203,7 +208,7 @@ def split_sentences(seg: str, starters: frozenset[int] = frozenset()) -> list[tu
             if any(
                 prefix.endswith(ab)
                 and (len(prefix) == len(ab) or not prefix[-len(ab) - 1].isalpha())
-                for ab in ABBREVIATIONS
+                for ab in abbrevs
             ):
                 continue
         bounds.append(k)
@@ -226,9 +231,15 @@ _MIN_ROW_WORDS = 2
 
 
 class _Extractor:
-    def __init__(self, sf: SourceFile, extra: set[str], internal: bool = False) -> None:
+    def __init__(
+        self, sf: SourceFile, extra: set[str], internal: bool = False, profile: str | None = None
+    ) -> None:
+        from texclaim.profiles import extra_abbreviations
+
         self.sf = sf
         self.internal = internal
+        self.profile = profile
+        self.abbreviations = extra_abbreviations(profile)
         self.text = sf.text
         self.mask = mask_comments(sf.text)
         self.lines = LineIndex(sf.text)
@@ -375,7 +386,7 @@ class _Extractor:
     def role(self, offset: int) -> str:
         if any(s <= offset < e for s, e in self.abstract):
             return "abstract"
-        return section_role(section_path(self.sf, offset))
+        return section_role(section_path(self.sf, offset), self.profile)
 
     def process(self, a: int, b: int, kind: str, single: bool = False, table: bool = False) -> None:
         mask = self.mask
@@ -428,7 +439,10 @@ class _Extractor:
             seg_spans += opaque_spans(piece.replace(FILL, " "))
             seg = fill(piece, seg_spans)
             starters = frozenset(c.start - a - ps for c in para_cites)
-            ranges = [(a + ps + s, a + ps + e) for s, e in split_sentences(seg, starters)]
+            ranges = [
+                (a + ps + s, a + ps + e)
+                for s, e in split_sentences(seg, starters, self.abbreviations)
+            ]
             unit_kind = kind if kind != "sentence" else ("item" if starts_item else "sentence")
             self.emit(ranges, unit_kind, para_cites, holes)
 
@@ -441,19 +455,26 @@ _ROLE_PATTERNS = (
 )  # fmt: skip
 
 
-def section_role(path: str) -> str:
-    """'abstract' or 'conclusion' from a section path like 'Results > Conclusions'."""
+def section_role(path: str, profile: str | None = None) -> str:
+    """'abstract' or 'conclusion' from a section path like 'Results > Conclusions'. Non-academic
+    profiles add their own titles ("Executive summary", "Recommendations"; texclaim.profiles)."""
+    from texclaim.profiles import role_patterns
+
+    patterns = (role_patterns(profile) or ()) + _ROLE_PATTERNS if profile else _ROLE_PATTERNS
     for part in (p.strip() for p in (path or "").split(">")):
-        for role, rx in _ROLE_PATTERNS:
+        for role, rx in patterns:
             if rx.search(part):
                 return role
     return ""
 
 
 def extract_claims(
-    sf: SourceFile, extra: set[str] | frozenset[str] = frozenset(), internal: bool = False
+    sf: SourceFile,
+    extra: set[str] | frozenset[str] = frozenset(),
+    internal: bool = False,
+    profile: str | None = None,
 ) -> ExtractResult:
-    ex = _Extractor(sf, set(extra), internal)
+    ex = _Extractor(sf, set(extra), internal, profile)
     start, end = 0, len(ex.mask)
     d = _DOC.search(ex.mask)
     if d:

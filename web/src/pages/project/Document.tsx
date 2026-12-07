@@ -89,6 +89,8 @@ export default function DocumentTab({ project }: { project: Project }) {
         <VerdictLegend counts={fileCounts} />
       </div>
       <p className="text-xs text-muted-foreground">{t("document.legend")}</p>
+      {file.meta?.url && <p className="text-xs text-muted-foreground" data-testid="document-fetched">{t("document.fetched", { url: file.meta.url, date: file.meta.fetched_at ?? "" })}</p>}
+      {file.meta?.two_column?.length ? <p className="text-xs text-partial">{t("document.twoColumn", { pages: file.meta.two_column.join(", ") })}</p> : null}
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
         <Card className="min-w-0 overflow-hidden">
           <div className="border-b bg-well px-4 py-2 font-mono text-xs text-muted-foreground">{file.path}</div>
@@ -104,9 +106,9 @@ export default function DocumentTab({ project }: { project: Project }) {
                   onClick={() => w && setOpenLine(n)} data-line={n} data-verdict={w}>
                   <span className="sticky left-0 flex items-start justify-between gap-1 border-r bg-card pr-3 pl-2 text-right text-xs leading-6 text-faint select-none" style={w ? { boxShadow: `inset 2px 0 0 ${VERDICT_COLOR[w]}` } : undefined}>
                     <span className="flex h-6 items-center">{w && <VerdictMark verdict={w} className="size-4 text-[11px]" />}</span>
-                    <span>{file.unit === "paragraph" ? `¶${n}` : n}</span>
+                    <span>{file.unit === "paragraph" ? `¶${n}` : file.unit === "page" ? t("document.page", { n }) : n}</span>
                   </span>
-                  <span className={cn("px-3 break-words whitespace-pre-wrap", file.unit === "paragraph" && "py-1.5 font-serif text-[15px]")}>
+                  <span className={cn("px-3 break-words whitespace-pre-wrap", file.unit !== "line" && "py-1.5 font-serif text-[15px]")}>
                     {text || " "}
                     {figuresAt.get(n)?.map((f) => (
                       <FigureThumb key={f.key} pid={project.id} fig={f} className="my-2 font-sans whitespace-normal" />

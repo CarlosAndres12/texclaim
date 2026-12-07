@@ -106,6 +106,15 @@ class FigureSettings(BaseModel):
 
 class Settings(BaseModel):
     main: str | None = None
+    # what kind of document this is (texclaim.profiles): auto decides once per project and
+    # stores the decision in .texclaim/profile.json
+    profile: Literal["auto", "academic", "report", "compliance", "contract", "news",
+                     "statistics"] = "auto"  # fmt: skip
+    # claim types checked in non-academic profiles; None = the profile's defaults
+    claim_types: list[
+        Literal["fact", "number", "date", "quote", "entity", "definition", "obligation",
+                "procedure", "opinion"]
+    ] | None = None  # fmt: skip
     model: str | None = None
     # the model that reads figures; None = the main model when it can read images; "none" = off
     vision_model: str | None = None

@@ -440,3 +440,17 @@ def test_fetch_creates_snapshot(sample_paper):
 
 def test_settings_default_order():
     assert load_settings(None).sources.order[0] == "local"
+
+
+@respx.mock
+async def test_spent_quota_is_not_slept_on():
+    # OpenAlex once the daily budget is spent: 429 with Retry-After 120 on every request
+    route = respx.get("https://quota.example/w").mock(
+        return_value=httpx.Response(429, headers={"Retry-After": "120"})
+    )
+    http, sleeps = make_http()
+    r = await http.get("https://quota.example/w")
+    assert r.status == 429 and route.call_count == 1 and not sleeps
+    with pytest.raises(HttpError, match="rate limited.*skipped"):
+        await http.get("https://quota.example/w")
+    assert route.call_count == 1  # the host is skipped for the rest of the run

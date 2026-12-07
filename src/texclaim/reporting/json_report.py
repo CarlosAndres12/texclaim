@@ -176,6 +176,15 @@ def build_report(
     cstate = ds.load_state(conn, paper, rows=crows, view=view, links=links.links)
     dr.apply(cstate, claims, units_by_claim, run["run_id"] if run else None, links.notes)
     findings = compute_findings(unit_list, claims, crows, units_by_claim)
+    from texclaim import profiles
+
+    profile = (profiles.stored(paper) or {}).get("profile") or profiles.ACADEMIC
+    if not profiles.is_academic(profile):  # the detected claim type (a person's kind wins)
+        for c in claims:
+            c["claim_type"] = profiles.classify(c["text"] or "", profile)
+        types = {c["key"]: c["claim_type"] for c in claims}
+        for u in unit_list:
+            u["claim_type"] = types.get(u["claim_key"])
 
     issues = []
     for i in conn.execute("SELECT * FROM integrity_issues"):
@@ -237,6 +246,7 @@ def build_report(
     }  # fmt: skip
     return {
         "schema_version": REPORT_SCHEMA_VERSION,
+        "profile": profile,
         "run": run_info,
         "findings": findings,
         "units": unit_list,

@@ -29,7 +29,7 @@ def collect(folder: Path, parsed, fmt) -> list[Figure]:
         if fmt.md_text is not None and fmt.original:
             base = Path(fmt.md_base) if fmt.md_base else (folder / fmt.original).parent
             return markdown_figures(fmt.md_text, fmt.original, base, folder,
-                                    paragraphs=fmt.kind == "docx")  # fmt: skip
+                                    paragraphs=fmt.unit_label != "line")  # fmt: skip
     except Exception as e:  # noqa: BLE001 - figures never stop a check
         log.warning("figure inventory failed: %s", e)
     return []

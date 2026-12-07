@@ -6,8 +6,12 @@ from pathlib import Path
 
 from texclaim import paths
 
-GITIGNORE = "*\n!.gitignore\n!config.toml\n!suppressions.toml\n!verdicts.json\n"
-COMMITTABLE = ("!verdicts.json",)  # added to .gitignore files written by older versions
+GITIGNORE = (
+    "*\n!.gitignore\n!config.toml\n!suppressions.toml\n!verdicts.json\n!profile.json\n"
+    "!fetched.json\n"
+)
+# added to .gitignore files written by older versions
+COMMITTABLE = ("!verdicts.json", "!profile.json", "!fetched.json")
 
 CONFIG_TEMPLATE = """\
 # texclaim paper config. Safe to commit: never put API keys here.

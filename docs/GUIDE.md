@@ -54,8 +54,10 @@ override them.
 
 ## 3. Create a project
 
-**New project** → drag a folder, a `.zip` or files (`.tex` + `.bib`, `.md`, `.docx`, and PDFs of
-cited works if you have them). Or open a local folder in place; reports are then written next to
+**New project** → drag a folder, a `.zip` or files (`.tex` + `.bib`, `.md`, `.docx`, `.odt`,
+`.rtf`, `.epub`, `.html`, `.txt`, and PDFs of cited works if you have them). A PDF uploaded on its
+own is the document to check (it needs a text layer). The *Web page* tab fetches an article from
+its address once and keeps a copy; local and private addresses are refused. Or open a local folder in place; reports are then written next to
 your manuscript.
 
 ## 4. Project settings
@@ -63,6 +65,8 @@ your manuscript.
 | Setting | Meaning |
 | --- | --- |
 | Model | Overrides the default model for this project |
+| Document profile | What kind of document this is: academic paper, report, policy or compliance, contract memo, news article, statistics brief. *Automatic* decides once on the first check and keeps it. It sets the summary and conclusion sections, the statements checked and the verdict names |
+| Statements to check | Outside academic papers: facts, numbers, dates, quotes, names, definitions, obligations, procedures, opinions (all but opinions by default) |
 | Claim length | `auto` (the model decides what each citation covers), 1 sentence, 2 sentences, or the whole paragraph |
 | Check uncited claims and conclusions | Uncited statements, the abstract and the conclusions are compared with your own results; pick sections or leave all unticked for the whole document |
 | Explanation language | Language of explanations and reports (auto follows the manuscript) |
@@ -212,6 +216,10 @@ Later runs check only what changed. **Re-check everything** asks before replacin
 | Not found | The whole source was read and does not address the claim |
 | Uncheckable | The available text cannot settle it (no PDF, abstract only, a primary measurement) |
 
+With the **compliance** profile the same verdicts read Compliant, Partial, Non-compliant, Gap (no
+evidence), Can't tell and N/A; with **contract**: Accurate, Overstated, Misstated, Not in contract.
+Opinions and forecasts that are checked come back as Uncheckable.
+
 Your verdicts are kept in `.texclaim/verdicts.json`, which `texclaim clean` keeps and which you
 can commit with the paper (the history goes to `verdicts.log.jsonl`, which is not committed). Set
 `TEXCLAIM_REVIEWER` (in Settings or with `texclaim config set`) to sign them. Your review
@@ -223,6 +231,8 @@ can commit with the paper (the history goes to `verdicts.log.jsonl`, which is no
 texclaim config show | set NAME=VALUE | set SECRET_NAME | unset NAME | test [--model M] [--openalex] [--asta]
 texclaim check PAPER [--model M] [--claim-scope auto|sentence|two|paragraph] [--internal-section S] [--dry-run]
 texclaim export PAPER --format html|docx
+texclaim check PAPER --profile compliance [--claim-types number,obligation] [--main policy.pdf|https://...]
+texclaim profile PAPER [academic|report|compliance|contract|news|statistics]
 texclaim claims PAPER [--mine] [--flagged] [--json]           # keys K-..., verdicts, rewritten text
 texclaim verdict K-3fa9c2e1b0|L88|main.tex:88 true|partly|false|not-supported|cant-tell|not-applicable|clear PAPER \
     [--source BIBKEY] [--note "why"] [--evidence report.pdf#4]

@@ -936,3 +936,70 @@ def test_figure_finding_shows_thumbnail(server, page: Page):
     expect(
         page.get_by_test_id("document-view").get_by_test_id("figure-thumb").first
     ).to_be_visible()
+
+
+def _wait_run(base: str, pid: str) -> None:
+    import httpx
+
+    for _ in range(300):
+        if httpx.get(f"{base}/api/projects/{pid}/runs/current").json().get("state") != "running":
+            return
+        time.sleep(0.2)
+
+
+def test_html_article_and_txt_memo_with_profiles(server, page: Page, tmp_path):
+    import httpx
+
+    # an HTML article uploaded through the dialog: decided as news on the first check
+    page.goto(server + "/?lang=en")
+    page.get_by_test_id("new-project").click()
+    page.get_by_label("Project name").fill("Bike news")
+    page.get_by_test_id("file-input").set_input_files([str(EXAMPLES / "news_en" / "article.html")])
+    page.get_by_test_id("create-project").click()
+    expect(page).to_have_url(re.compile(r"/settings"))
+    pid = page.url.split("/projects/")[1].split("/")[0]
+    expect(page.get_by_test_id("profile-state")).to_have_text("Decided on the first check")
+    httpx.put(f"{server}/api/projects/{pid}/settings", json={"model": "demo", "offline": True})
+    httpx.post(f"{server}/api/projects/{pid}/runs", json={}).raise_for_status()
+    _wait_run(server, pid)
+    page.goto(f"{server}/projects/{pid}/settings?lang=en")
+    expect(page.get_by_test_id("profile-state")).to_contain_text("an HTML article")
+    expect(page.get_by_role("combobox", name="Document profile")).to_contain_text("News article")
+    expect(page.get_by_test_id("claim-types")).to_be_visible()
+    page.goto(f"{server}/projects/{pid}/document?lang=en")
+    view = page.get_by_test_id("document-view")
+    expect(view).to_contain_text("Riverside's shared bike scheme")
+    expect(view).not_to_contain_text("Sign up for our morning newsletter")
+    expect(page.locator("main")).to_contain_text("Supported")  # the general labels
+
+    # a TXT memo: the person chooses the compliance profile; verdicts get its labels
+    memo = tmp_path / "retention_policy.txt"
+    shutil.copy(EXAMPLES / "policy_en" / "retention_policy.txt", memo)
+    page.goto(server + "/?lang=en")
+    page.get_by_test_id("new-project").click()
+    page.get_by_test_id("file-input").set_input_files([str(memo)])
+    page.get_by_test_id("create-project").click()
+    expect(page).to_have_url(re.compile(r"/settings"))
+    pid2 = page.url.split("/projects/")[1].split("/")[0]
+    page.get_by_role("combobox", name="Document profile").click()
+    page.get_by_role("option", name=re.compile("^Policy or compliance")).click()
+    expect(page.get_by_test_id("profile-state")).to_have_text("Chosen by you")
+    expect(page.get_by_test_id("save-settings")).to_contain_text("Saved")
+    assert httpx.get(f"{server}/api/projects/{pid2}").json()["settings"]["profile"] == "compliance"
+    httpx.put(f"{server}/api/projects/{pid2}/settings",
+              json={"profile": "compliance", "model": "demo", "offline": True})  # fmt: skip
+    httpx.post(f"{server}/api/projects/{pid2}/runs", json={}).raise_for_status()
+    _wait_run(server, pid2)
+    assert httpx.get(f"{server}/api/projects/{pid2}/profile").json()["label_set"] == "compliance"
+    page.goto(f"{server}/projects/{pid2}/document?lang=en")
+    main = page.locator("main")
+    expect(main).to_contain_text("Compliant")
+    expect(main).to_contain_text("Gap (no evidence)")
+    expect(main).not_to_contain_text("Supported")
+    # the verdict picker speaks the profile too, without "Can't tell"
+    page.goto(f"{server}/projects/{pid2}/findings?lang=en&all=1")
+    page.get_by_test_id("findings-list").locator("li button").first.click()
+    picker = page.get_by_test_id("verdict-picker")
+    expect(picker.get_by_test_id("verdict-true")).to_have_text("Compliant")
+    expect(picker.get_by_test_id("verdict-not-supported")).to_have_text("Gap (no evidence)")
+    expect(picker.get_by_test_id("verdict-cant-tell")).to_have_count(0)

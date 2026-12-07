@@ -1,8 +1,11 @@
-"""Input formats: LaTeX (native), Markdown and Word (converted to a shadow LaTeX tree).
+"""Input formats: LaTeX (native); Markdown, Word, ODT, RTF, EPUB, HTML, plain text and PDF
+(converted to Markdown, then to a shadow LaTeX tree).
 
-Markdown and Word manuscripts are converted with pandoc into `.texclaim/shadow/main.tex` (plus a
-generated .bib when needed) and parsed by the LaTeX parser unchanged. Claim locations are then
-mapped back to the original file: a line number for Markdown, a paragraph number for Word.
+Every other format becomes Markdown first (pandoc for Word/ODT/RTF/EPUB, the standard library for
+HTML and text, pypdf for PDF), then pandoc writes `.texclaim/shadow/main.tex` (plus a generated
+.bib when needed), which the LaTeX parser reads unchanged. Claim locations are then mapped back to
+the original file: a line number for Markdown and text, a paragraph number for Word, ODT, RTF,
+EPUB and HTML, a page number for PDF.
 """
 
 from __future__ import annotations
@@ -23,7 +26,22 @@ from texclaim.models import SourceFile
 
 MD_EXT = {".md", ".markdown", ".mdown", ".mkd"}
 DOCX_EXT = {".docx"}
-SKIP_NAMES = {"readme", "changelog", "license", "contributing", "notes", "todo"}
+ODT_EXT = {".odt"}
+RTF_EXT = {".rtf"}
+EPUB_EXT = {".epub"}
+HTML_EXT = {".html", ".htm", ".xhtml"}
+TXT_EXT = {".txt"}
+PDF_EXT = {".pdf"}
+# kind by extension, in the order a folder is searched (PDF only with --main: a folder's PDFs
+# are usually the cited works)
+KINDS = {"markdown": MD_EXT, "docx": DOCX_EXT, "odt": ODT_EXT, "rtf": RTF_EXT,
+         "epub": EPUB_EXT, "html": HTML_EXT, "txt": TXT_EXT, "pdf": PDF_EXT}  # fmt: skip
+KIND_NAMES = {"markdown": "Markdown", "docx": "Word", "odt": "OpenDocument", "rtf": "RTF",
+              "epub": "EPUB", "html": "HTML", "txt": "text", "pdf": "PDF"}  # fmt: skip
+PANDOC_READERS = {"odt": "odt", "rtf": "rtf", "epub": "epub"}
+MANUSCRIPT_EXT = set().union(*KINDS.values())
+SKIP_NAMES = {"readme", "changelog", "license", "contributing", "notes", "todo", "requirements",
+              "copying", "authors", "robots", "install", "history"}  # fmt: skip
 PREFERRED = {"main", "paper", "manuscript", "article", "draft", "articulo", "artículo"}
 SHADOW = "shadow"
 
@@ -87,7 +105,7 @@ def norm(s: str) -> str:
 
 @dataclass
 class Prepared:
-    kind: str  # latex | markdown | docx
+    kind: str  # latex | markdown | docx | odt | rtf | epub | html | txt | pdf
     original: str | None = None  # path of the original document, relative to the paper folder
     main: str | None = None  # LaTeX root to parse, relative to the paper folder
     located: Located | None = None
@@ -97,6 +115,10 @@ class Prepared:
     numeric_refs: bool = False  # citations came from a numbered/author-year reference list
     md_text: str | None = None  # the Markdown read (Word: converted), for the figure inventory
     md_base: str | None = None  # folder its image paths are relative to
+    has_bibliography: bool = False  # a .bib, a reference list or embedded references
+    units: list[str] = field(default_factory=list)  # the document's lines/paragraphs/pages
+    meta: dict = field(default_factory=dict)  # HTML: title, byline, date, article; PDF: pages
+    notices: list[str] = field(default_factory=list)  # e.g. two-column PDF pages
 
 
 def _candidates(paper: Path, exts: set[str]) -> list[Path]:
@@ -131,25 +153,37 @@ def _pick(paper: Path, files: list[Path], what: str) -> Path | None:
     raise ConfigError(f"several candidate {what} files, pass --main: {names}")
 
 
+def kind_of(path: Path) -> str:
+    ext = path.suffix.lower()
+    for kind, exts in KINDS.items():
+        if ext in exts:
+            return kind
+    return "latex"
+
+
 def detect(paper: Path, main: str | None) -> tuple[str, Path | None]:
     paper = paper.resolve()
     if main:
+        from texclaim.formats.fetch import archived_main, is_url
+
+        if is_url(main):  # a page fetched earlier (texclaim.formats.fetch.materialize)
+            have = archived_main(paper, main)
+            if have is None:
+                raise ConfigError(f"the page {main} has not been fetched yet; run a check")
+            main = have
         p = Path(main)
         p = p if p.is_absolute() else paper / p
-        ext = p.suffix.lower()
-        if ext in MD_EXT:
-            return "markdown", p
-        if ext in DOCX_EXT:
-            return "docx", p
-        return "latex", None
+        kind = kind_of(p)
+        return (kind, p) if kind != "latex" else ("latex", None)
     from texclaim.parser.root_finder import tex_files
 
     if tex_files(paper):
         return "latex", None
-    if md := _pick(paper, _candidates(paper, MD_EXT), "Markdown"):
-        return "markdown", md
-    if dx := _pick(paper, _candidates(paper, DOCX_EXT), "Word"):
-        return "docx", dx
+    for kind, exts in KINDS.items():
+        if kind == "pdf":
+            continue
+        if doc := _pick(paper, _candidates(paper, exts), KIND_NAMES[kind]):
+            return kind, doc
     return "latex", None  # find_root reports "no root .tex file"
 
 
@@ -157,7 +191,8 @@ def pandoc_bin() -> str:
     exe = shutil.which("pandoc")
     if not exe:
         raise ConfigError(
-            "pandoc is required for Markdown and Word manuscripts; install it from pandoc.org"
+            "pandoc is required for Markdown, Word, ODT, RTF, EPUB, HTML, text and PDF "
+            "manuscripts; install it from pandoc.org"
         )
     return exe
 
@@ -193,6 +228,13 @@ def docx_to_markdown(path: Path, media: Path | None = None) -> str:
     return re.sub(r"\\([\[\]@])", r"\1", md)
 
 
+def pandoc_to_markdown(path: Path, reader: str, media: Path | None = None) -> str:
+    """ODT, RTF or EPUB to Markdown."""
+    extra = [f"--extract-media={media}"] if media else []
+    md = _run([str(path), "-f", reader, "-t", "markdown", "-s", "--wrap=none", *extra])
+    return re.sub(r"\\([\[\]@])", r"\1", md)
+
+
 def _paragraphs(md: str) -> list[str]:
     """Paragraph blocks of a Markdown text (front matter dropped), one entry per block."""
     md = _FRONT.sub("", md)
@@ -223,9 +265,41 @@ def prepare(paper: Path, main: str | None) -> Prepared:
     shadow.mkdir(parents=True, exist_ok=True)
     raw = doc.read_bytes()
     rel = os.path.relpath(doc, paper)
+    meta: dict = {}
+    notices: list[str] = []
+    units: list[str] | None = None
     if kind == "docx":
         md = docx_to_markdown(doc, shadow)
         label = "paragraph"
+    elif kind in PANDOC_READERS:
+        md = pandoc_to_markdown(doc, PANDOC_READERS[kind], shadow)
+        label = "paragraph"
+    elif kind == "html":
+        from texclaim.formats.fetch import fetched_file
+        from texclaim.formats.html import html_to_markdown
+
+        conv = html_to_markdown(_decode(raw), doc.parent)
+        md, units, meta = conv.markdown, conv.units, conv.meta
+        if src := fetched_file(paper, rel):
+            meta.update(url=src["url"], fetched_at=src.get("fetched_at"), article=True)
+        label = "paragraph"
+    elif kind == "txt":
+        from texclaim.formats.text import txt_to_markdown
+
+        text = _decode(raw).replace("\r\n", "\n").replace("\r", "\n")
+        md = txt_to_markdown(text)
+        units = text.split("\n")
+        label = "line"
+    elif kind == "pdf":
+        from texclaim.formats.pdf import pdf_to_markdown
+
+        pm = pdf_to_markdown(doc)
+        md, units, label = pm.markdown, pm.pages, "page"
+        meta = {"pages": pm.n_pages, "two_column": pm.two_column}
+        if pm.two_column:
+            shown = ", ".join(str(p) for p in pm.two_column[:10])
+            notices.append(f"{len(pm.two_column)} page(s) of the PDF look like two columns "
+                           f"(page {shown}); their reading order is best effort")  # fmt: skip
     else:
         md = raw.decode("utf-8-sig", errors="replace")
         label = "line"
@@ -236,7 +310,8 @@ def prepare(paper: Path, main: str | None) -> Prepared:
         md, bibtex = converted  # line count is preserved
         (shadow / "references-list.bib").write_text(bibtex, encoding="utf-8")
         bib_paths.append("references-list.bib")
-    units = _paragraphs(md) if kind == "docx" else md.splitlines()
+    if units is None:
+        units = md.splitlines() if label == "line" else _paragraphs(md)
 
     shift = _title_shift(md)
     template = shadow / "template.latex"
@@ -277,7 +352,60 @@ def prepare(paper: Path, main: str | None) -> Prepared:
         numeric_refs=converted is not None,
         md_text=md,
         md_base=str(doc.parent),
+        has_bibliography=bool(bib_paths),
+        units=_shown(units, label),
+        meta=meta,
+        notices=notices,
     )
+
+
+def _decode(raw: bytes) -> str:
+    for enc in ("utf-8-sig", "cp1252"):
+        try:
+            return raw.decode(enc)
+        except UnicodeDecodeError:
+            continue
+    return raw.decode("latin-1")
+
+
+def _shown(units: list[str], label: str) -> list[str]:
+    """What the document view shows for each location unit (headings without their #)."""
+    if label == "line":
+        return units
+    return [re.sub(r"^#{1,6}\s+", "", u) for u in units]
+
+
+def parse(paper: Path, settings, *, write_profile: bool = True):
+    """(Prepared, ParseResult, profile): the manuscript converted and parsed with the project's
+    profile (decided once and stored, texclaim.profiles). Every reader of the manuscript (check,
+    stale marker, outline) goes through here, so they all split sentences the same way."""
+    from texclaim import profiles
+    from texclaim.parser import parse_manuscript
+
+    fmt = prepare(paper, settings.main)
+    profile = profiles.resolve(paper, settings.profile, fmt, write=write_profile)
+    parsed = parse_manuscript(
+        paper, fmt.main, settings.extra_cite_commands, internal=True,
+        profile=None if profiles.is_academic(profile) else profile,
+    )  # fmt: skip
+    if profile == "news":
+        news_roles(parsed.claims)
+    return fmt, parsed, profile
+
+
+def news_roles(claims) -> None:
+    """News: the lede (first body paragraph) is part of the summary, with the headline and the
+    standfirst; the closing paragraph is the conclusion."""
+    body = [c for c in claims if not c.role and c.unit_kind in ("sentence", "item")]
+    if not body:
+        return
+    body.sort(key=lambda c: (c.file_path, c.char_start))
+    first, last = body[0].para_norm, body[-1].para_norm
+    for c in body:
+        if c.para_norm == first:
+            c.role = "abstract"
+        elif c.para_norm == last:
+            c.role = "conclusion"
 
 
 def remap(prep: Prepared, parsed) -> None:

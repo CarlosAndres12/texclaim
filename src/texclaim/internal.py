@@ -42,8 +42,34 @@ _NOT_WORTHY = re.compile(
 )
 
 
-def heuristic_worthy(text: str) -> bool:
+# Non-academic documents (reports, policies, contracts, news, statistics; PLAN_V4 §6.2): amounts,
+# dates, changes, obligations, definitions, procedures, attributions, in English and Spanish.
+_DOC_WORTHY = re.compile(
+    r"\d|%|€|\$|£|\b(rose|fell|grew|declined|increased|decreased|reduced|doubled|halved|"
+    r"reached|exceeded|peaked|dropped|climbed|remained|accounted for|compared with|year[- ]on[- ]"
+    r"year|according to|reported|announced|approved|signed|appointed|must|shall|required|"
+    r"prohibited|responsible for|means|is defined as|refers to|procedure|process|step|"
+    r"always|never|all|every|none|only|first|largest|highest|lowest|record|"
+    r"se redujo|redujo|aument[oó]|creci[oó]|cay[oó]|baj[oó]|subi[oó]|alcanz[oó]|super[oó]|"
+    r"disminuy[oó]|se duplic[oó]|variaci[oó]n interanual|interanual|tasa|seg[uú]n|"
+    r"inform[oó]|anunci[oó]|aprob[oó]|firm[oó]|deber[aá]n?|debe|deben|obligatori\w*|prohib\w*|"
+    r"se entiende por|se define|procedimiento|plazo|siempre|nunca|todos|ninguno|s[oó]lo|"
+    r"primer\w*|mayor|menor|r[eé]cord|millones|mill[oó]n)\b",
+    re.I,
+)
+_DOC_NOT_WORTHY = re.compile(
+    r"^(this (report|document|policy|memo|section|brief|article) (is organi[sz]ed|describes|"
+    r"sets out)|the (rest|remainder) of|see (section|annex|appendix)|for more information|"
+    r"contact|click|subscribe|este (informe|documento) (se organiza|describe)|para m[aá]s "
+    r"informaci[oó]n|v[eé]ase)",
+    re.I,
+)
+
+
+def heuristic_worthy(text: str, profile: str | None = None) -> bool:
     t = text.strip()
+    if profile and profile != "academic":
+        return not _DOC_NOT_WORTHY.search(t) and bool(_DOC_WORTHY.search(t))
     if _NOT_WORTHY.search(t):
         return False
     return bool(_WORTHY.search(t))
@@ -139,26 +165,34 @@ def self_result(conn: sqlite3.Connection, doc: ExtractedDoc, language: str | Non
 
 
 # ---- screening ----------------------------------------------------------------------------
-def screen_key(text: str) -> str:
+def screen_key(text: str, profile: str | None = None) -> str:
+    """The academic key is unchanged; other profiles screen differently, so the profile is part
+    of their key."""
+    if profile and profile != "academic":
+        return hashlib.sha256(f"{SCREEN_VERSION}\0{profile}\0{text}".encode()).hexdigest()
     return hashlib.sha256(f"{SCREEN_VERSION}\0{text}".encode()).hexdigest()
 
 
-def cached_screen(conn: sqlite3.Connection, texts: list[str]) -> dict[str, bool]:
+def cached_screen(
+    conn: sqlite3.Connection, texts: list[str], profile: str | None = None
+) -> dict[str, bool]:
     out: dict[str, bool] = {}
     for t in texts:
         r = conn.execute(
-            "SELECT worthy FROM internal_screen WHERE text_hash=?", (screen_key(t),)
+            "SELECT worthy FROM internal_screen WHERE text_hash=?", (screen_key(t, profile),)
         ).fetchone()
         if r is not None:
             out[t] = bool(r["worthy"])
     return out
 
 
-def store_screen(conn: sqlite3.Connection, decisions: dict[str, bool], method: str) -> None:
+def store_screen(
+    conn: sqlite3.Connection, decisions: dict[str, bool], method: str, profile: str | None = None
+) -> None:
     with conn:
         conn.executemany(
             "INSERT OR REPLACE INTO internal_screen(text_hash, worthy, method) VALUES (?,?,?)",
-            [(screen_key(t), int(w), method) for t, w in decisions.items()],
+            [(screen_key(t, profile), int(w), method) for t, w in decisions.items()],
         )
 
 
@@ -169,10 +203,27 @@ should support. Skip roadmap sentences ("In Section 3 we..."), definitions, desc
 what will be done, and generic background. Reply with JSON only: {"worthy": [list of numbers]}."""
 
 
-def screen_messages(texts: list[str]) -> list[dict]:
+DOC_SCREEN_SYSTEM = """\
+You select statements in a {what} that make a checkable claim: a fact, an amount, a percentage, \
+a date, a change ("rose", "fell", "se redujo", "alcanzó", "variación interanual"), a comparison, a \
+quote or an attribution ("according to", "según datos del INE"), a named person or body and \
+their role, an obligation ("must", "shall", "deberá"), a definition, or the steps of a \
+procedure. Skip headings, navigation and contact text, sentences that only say what the \
+document will do, and opinions or forecasts that are labelled as such ("we believe", "is \
+expected to", "se prevé"). Statements may be in English or Spanish. Reply with JSON only: \
+{{"worthy": [list of numbers]}}."""
+DOC_WHAT = {"report": "report", "compliance": "policy or compliance document",
+            "contract": "contract summary or memo", "news": "news article",
+            "statistics": "statistics brief"}  # fmt: skip
+
+
+def screen_messages(texts: list[str], profile: str = "academic") -> list[dict]:
     body = "\n".join(f"{i}. {t}" for i, t in enumerate(texts, start=1))
+    system = SCREEN_SYSTEM
+    if profile and profile != "academic":
+        system = DOC_SCREEN_SYSTEM.format(what=DOC_WHAT.get(profile, "document"))
     return [
-        {"role": "system", "content": SCREEN_SYSTEM},
+        {"role": "system", "content": system},
         {"role": "user", "content": f"STATEMENTS\n{body}"},
     ]
 
@@ -194,15 +245,18 @@ async def screen(
     settings: InternalSettings,
     verifier=None,
     batch: int = 30,
+    profile: str | None = None,
 ) -> tuple[dict[str, bool], float]:
-    """Decisions for `texts` (cached, then model, then heuristics). Returns (decisions, cost)."""
+    """Decisions for `texts` (cached, then model, then heuristics). Returns (decisions, cost).
+    Outside the academic profile the document variant is used (its own cache key)."""
     texts = list(dict.fromkeys(texts))
+    doc = bool(profile) and profile != "academic"
     if settings.screening == "none":
         return {t: True for t in texts}, 0.0
-    decisions = cached_screen(conn, texts)
+    decisions = cached_screen(conn, texts, profile)
     todo = [t for t in texts if t not in decisions]
     # Cheap prefilter: sentences with no claim signal at all never reach the model
-    pre = {t: heuristic_worthy(t) for t in todo}
+    pre = {t: heuristic_worthy(t, profile) for t in todo}
     cost = 0.0
     use_llm = settings.screening in ("auto", "llm") and hasattr(verifier, "screen")
     if use_llm:
@@ -210,16 +264,16 @@ async def screen(
         llm: dict[str, bool] = {t: False for t in todo if not pre[t]}
         for i in range(0, len(candidates), batch):
             chunk = candidates[i : i + batch]
-            picked, c = await verifier.screen(chunk)
+            picked, c = await (verifier.screen(chunk, profile) if doc else verifier.screen(chunk))
             cost += c or 0.0
             if picked is None:  # unparsable: fall back to heuristics for this batch
                 llm.update({t: pre[t] for t in chunk})
             else:
                 llm.update({t: (j in picked) for j, t in enumerate(chunk, start=1)})
-        store_screen(conn, llm, "llm")
+        store_screen(conn, llm, "llm", profile)
         decisions.update(llm)
     else:
-        store_screen(conn, pre, "heuristic")
+        store_screen(conn, pre, "heuristic", profile)
         decisions.update(pre)
     return decisions, cost
 
@@ -228,18 +282,32 @@ _ROLE_RANK = {"conclusion": 0, "abstract": 1, "": 2}
 
 
 def select_units(
-    conn: sqlite3.Connection, units: list, settings: InternalSettings, verifier=None
+    conn: sqlite3.Connection,
+    units: list,
+    settings: InternalSettings,
+    verifier=None,
+    profile: str | None = None,
+    claim_types: list[str] | None = None,
 ) -> tuple[list, dict]:
-    """Keep cited units; keep internal units in the chosen sections that pass screening."""
+    """Keep cited units; keep internal units in the chosen sections that pass screening. Outside
+    the academic profile, internal units whose claim type is not checked are left out first
+    (texclaim.profiles.checked_types); a kind a person set always keeps its unit."""
     import asyncio
+
+    from texclaim.profiles import checked_types, is_academic
 
     internal = [u for u in units if getattr(u, "origin", "cited") == "internal"]
     if not internal:
         return units, {"candidates": 0, "kept": 0, "cost": 0.0}
     chosen = [u for u in internal if section_selected(u.section_path, u.role, settings.sections)]
+    if not is_academic(profile):
+        wanted = checked_types(profile, claim_types)
+        chosen = [u for u in chosen if u.claim_kind or (u.claim_type or "fact") in wanted]
     # Abstract and conclusion statements are always checked; the body is screened
     body = [u for u in chosen if not u.role]
-    decisions, cost = asyncio.run(screen(conn, [u.text_norm for u in body], settings, verifier))
+    decisions, cost = asyncio.run(
+        screen(conn, [u.text_norm for u in body], settings, verifier, profile=profile)
+    )
     kept = [u for u in chosen if u.role or decisions.get(u.text_norm)]
     kept.sort(key=lambda u: (_ROLE_RANK.get(u.role, 2), u.order))
     kept = kept[: settings.max_claims]

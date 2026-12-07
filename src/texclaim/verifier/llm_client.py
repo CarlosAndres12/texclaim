@@ -171,13 +171,15 @@ class LiteLLMVerifier:
             cost = 0.0
         return resp.choices[0].message.content or "", cost
 
-    async def screen(self, texts: list[str]) -> tuple[set[int] | None, float | None]:
+    async def screen(
+        self, texts: list[str], profile: str = "academic"
+    ) -> tuple[set[int] | None, float | None]:
         """Check-worthiness screening for internal claims (one batch)."""
         from texclaim.internal import parse_screen, screen_messages
 
         try:
             kw = self._kwargs()
-            kw.update(messages=screen_messages(texts), max_tokens=400)
+            kw.update(messages=screen_messages(texts, profile), max_tokens=400)
             resp = await self._complete(**kw)
         except Exception:  # noqa: BLE001 - screening falls back to heuristics
             return None, None

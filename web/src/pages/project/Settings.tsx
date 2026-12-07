@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Check, FileText, KeyRound, Loader2, Upload } from "lucide-react";
 import { registerFlusher, trackSave } from "@/lib/pending";
 import { friendlyError } from "@/lib/errors";
-import { api, type Project, type WebSettings } from "@/lib/api";
+import { api, CLAIM_TYPES, DOC_PROFILES, type ClaimType, type Project, type WebSettings } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -36,6 +36,39 @@ function Row({ label, hint, htmlFor, children }: { label: string; hint?: string;
       </div>
       <div className="min-w-0">{children}</div>
     </div>
+  );
+}
+
+function ProfileRows({ project, s, set }: { project: Project; s: WebSettings; set: <K extends keyof WebSettings>(k: K, v: WebSettings[K]) => void }) {
+  const { t } = useTranslation();
+  const { data: info } = useQuery({ queryKey: ["profile", project.id, s.profile ?? "auto"], queryFn: () => api.profile(project.id) });
+  const shown = s.profile ?? info?.profile ?? null;
+  const types: ClaimType[] = s.claim_types ?? info?.default_types ?? [];
+  const toggle = (k: ClaimType) => set("claim_types", types.includes(k) ? types.filter((x) => x !== k) : [...types, k]);
+  const state = s.profile ? t("profile.chosen") : info?.profile ? t("profile.decided", { reason: info.reason ?? info.profile }) : t("profile.pending");
+  return (
+    <>
+      <Row label={t("profile.title")} hint={t("profile.hint")} htmlFor="profile">
+        <div className="space-y-1.5">
+          <div className="w-72"><Select id="profile" ariaLabel={t("profile.title")} value={s.profile ?? "__auto"}
+            onValueChange={(v) => set("profile", v === "__auto" ? null : (v as WebSettings["profile"]))}
+            options={[{ value: "__auto", label: info?.profile ? `${t("profile.auto")} (${t(`profile.names.${info.profile}`)})` : t("profile.auto") },
+              ...DOC_PROFILES.map((p) => ({ value: p, label: t(`profile.names.${p}`), hint: t(`profile.descriptions.${p}`) }))]} /></div>
+          <p className="text-xs text-muted-foreground" data-testid="profile-state">{state}</p>
+        </div>
+      </Row>
+      {shown && shown !== "academic" && (
+        <Row label={t("profile.types")} hint={t("profile.typesHint")}>
+          <div className="grid gap-2 sm:grid-cols-2" data-testid="claim-types">
+            {CLAIM_TYPES.map((k) => (
+              <Label key={k} className="font-normal">
+                <Checkbox checked={types.includes(k)} onCheckedChange={() => toggle(k)} />{t(`profile.typeNames.${k}`)}
+              </Label>
+            ))}
+          </div>
+        </Row>
+      )}
+    </>
   );
 }
 
@@ -243,7 +276,7 @@ export default function SettingsTab({ project }: { project: Project }) {
     onSuccess: (value) => {
       setSaved(value);
       qc.setQueryData(["project", project.id], (p: Project | undefined) => (p ? { ...p, settings: value } : p));
-      if (value.model !== saved.model) qc.invalidateQueries({ queryKey: ["project", project.id] }); // header model badge
+      if (value.model !== saved.model || value.profile !== saved.profile) qc.invalidateQueries({ queryKey: ["project", project.id] }); // header model badge, verdict labels
       qc.invalidateQueries({ queryKey: ["outline", project.id] });
     },
     onError: (e: Error) => toast.error(friendlyError(e, t)),
@@ -297,6 +330,7 @@ export default function SettingsTab({ project }: { project: Project }) {
               {isCustom && <Input aria-label={t("settings.customModel")} placeholder="provider/model" className="font-mono" value={s.model ?? ""} onChange={(e) => set("model", e.target.value || null)} />}
             </div>
           </Row>
+          <ProfileRows project={project} s={s} set={set} />
           <Row label={t("settings.claimScope")} hint={t("settings.claimScopeHint")}>
             <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={t("settings.claimScope")}>
               {SCOPES.map((sc) => (

@@ -7,6 +7,7 @@ cached on disk for 30 days, and skipped entirely without a key or when offline.
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import logging
@@ -31,6 +32,7 @@ class AstaClient:
         self._id = 0
         self.calls = 0
         self.disabled = False
+        self.failures = 0  # calls in a row that failed or timed out
 
     # ---- cache ------------------------------------------------------------------------
     def _path(self, ref: str) -> Path:
@@ -63,11 +65,18 @@ class AstaClient:
             "Content-Type": "application/json",
         }
         try:
-            async with httpx.AsyncClient(timeout=self.timeout) as client:
-                r = await client.post(ENDPOINT, json=body, headers=headers)
-        except httpx.HTTPError as e:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(60.0, connect=10.0)) as client:
+                # an overall deadline: a server that never answers cannot block the run
+                r = await asyncio.wait_for(
+                    client.post(ENDPOINT, json=body, headers=headers), self.timeout
+                )
+        except (httpx.HTTPError, TimeoutError) as e:
             log.debug("asta %s failed: %s", tool, type(e).__name__)
+            self.failures += 1
+            if self.failures >= 2:
+                self.disabled = True  # not answering: stop asking for this run
             return None
+        self.failures = 0
         if r.status_code in (401, 403):
             self.disabled = True  # bad key: stop for this run
             return None

@@ -1,5 +1,6 @@
 {
   "schema_version": 2,
+  "profile": "academic",
   "run": {
     "run_id": "<RUN>",
     "started_at": "<TS>",

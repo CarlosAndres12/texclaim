@@ -30,6 +30,33 @@ errors of different kinds; a clean live run flags all of them and nothing else.
 | Conclusiones | Memory halved | Contradicted (11.2 vs 14.0 GB) |
 | Conclusiones | Gains hold equally on unseen hospitals, generalises to any institution | Contradicted (0.6 vs 2.7 points; one hospital) |
 
+## `policy_en/` (English plain-text policy; compliance profile)
+
+A data retention policy as a `.txt` file, with numbered clauses and a summary. Check it with
+`texclaim check examples/policy_en --profile compliance` (or open the folder in the web app and
+choose *Policy or compliance*). There are no citations: the summary is checked against the body.
+
+| Where | Statement | Expected |
+| --- | --- | --- |
+| Summary | Customer records deleted within 30 days | Non-compliant (3.1 says 60 days) |
+| Summary | Backups encrypted, kept no longer than 90 days | Compliant (3.2) |
+| Summary | Every employee trained once a year | Gap (only new employees, 4.1) |
+| Summary | Invoices kept seven years | Compliant (3.3) |
+| End | "We believe this policy strikes the right balance" | Not checked (opinion) |
+
+## `news_en/` (English HTML news article; news profile)
+
+A saved web page with a menu, newsletter box, related links and footer around the article (all
+removed). The profile is decided as news; the headline, standfirst and first paragraph are the
+summary, the closing paragraph the conclusion.
+
+| Where | Statement | Expected |
+| --- | --- | --- |
+| Headline | Scheme doubles its riders | Supported (540,000 to 1.2 million) |
+| Standfirst | Ridership rose 120% | Supported (about 122%) |
+| Standfirst | The scheme now covers every district | Contradicted (nine of eleven) |
+| Lede | 1.2 million trips, up from 540,000 | Supported |
+
 ## `latex/` (English, `\cite` + BibTeX)
 
 | Where | Statement | Expected |
