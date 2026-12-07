@@ -51,6 +51,8 @@ class CheckOptions:
     on_stage: Callable[[str], None] | None = None
     on_result: Callable | None = None
     on_plan: Callable[[int, int], None] | None = None  # (queued, reused)
+    # indexing of attached folders: (folder, texclaim.corpus.index.Progress)
+    on_index: Callable | None = None
 
 
 @dataclass
@@ -433,18 +435,23 @@ def _run_check_locked(folder, settings, verifier, opts, extractor, stop, handle_
     from texclaim.deps import recheck as rc
 
     prior = rc.snapshot(folder)
+    privacy_notes: list[str] = []
+    if settings.corpus.folders:  # who may read the folders (PLAN_V4 §6.8), before any work
+        from texclaim.corpus.privacy import check as privacy_check
+
+        privacy_notes = privacy_check(settings)
     prep = prepare(
         folder, settings, cache_dir=opts.cache_dir, openalex_key=opts.openalex_key,
-        extractor=extractor, on_stage=opts.on_stage,
+        extractor=extractor, on_stage=opts.on_stage, on_index=opts.on_index, keep_library=True,
     )  # fmt: skip
     conn = open_db(folder)
-    notices: list[str] = list(prep.notices)
+    notices: list[str] = privacy_notes + list(prep.notices)
     try:
         model = getattr(verifier, "model", None) or settings.model
         ctx = verifier.context_window() if hasattr(verifier, "context_window") else None
         units = load_units(conn, settings, ctx, paper=folder, profile=prep.profile)
         internal_stats = None
-        if settings.internal.enabled:
+        if settings.internal.enabled or any(u.bib_key == "@corpus" for u in units):
             from texclaim.internal import select_units
 
             units, internal_stats = select_units(
@@ -456,6 +463,8 @@ def _run_check_locked(folder, settings, verifier, opts, extractor, stop, handle_
                     f"internal checks: {internal_stats['kept']} of "
                     f"{internal_stats['candidates']} uncited statements selected for checking"
                 )
+        if prep.library is not None:
+            notices.extend(_corpus_phase(conn, units, prep, settings, verifier, opts))
         if settings.against:
             units, n_against = against_units(units, prep.profile, settings.claim_types)
             if prep.reference:
@@ -602,6 +611,55 @@ def _run_check_locked(folder, settings, verifier, opts, extractor, stop, handle_
         return outcome
     finally:
         conn.close()
+        if prep.library is not None:
+            prep.library.close()
+            prep.library = None
+
+
+def _corpus_phase(conn, units, prep, settings, verifier, opts) -> list[str]:
+    """Choose the folder passages of every `@corpus` unit (translated search terms when the
+    folder is in another language) and say what the folders hold."""
+    from texclaim.corpus import service as cs
+    from texclaim.corpus.units import assign
+
+    lib = prep.library
+    notes = []
+    cov = cs.coverage(lib)
+    if cov["documents"]:
+        n_ok = cov["documents"] - cov["unreadable_documents"]
+        notes.append(
+            f"folders: {n_ok} of {cov['documents']} documents read"
+            + (
+                f"; {cov['unreadable_documents']} could not be read (see Unreadable "
+                "documents in the report)"
+                if cov["unreadable_documents"]
+                else ""
+            )
+        )
+    if prep.corpus_matches is not None:
+        m = prep.corpus_matches
+        if m.matched:
+            notes.append(f"folders: {len(m.matched)} cited source(s) read from the folders")
+        if m.ties:
+            keys = ", ".join(t["key"] for t in m.ties[:5])
+            notes.append(
+                f"folders: {len(m.ties)} cited source(s) match several documents "
+                f"equally ({keys}); choose with `texclaim corpus match KEY DOCUMENT`"
+            )
+    if not any(u.bib_key == "@corpus" for u in units):
+        return notes
+    attributions = {r[0]: r[1] for r in conn.execute(
+        "SELECT claim_key, attribution FROM claims WHERE attribution != ''")}  # fmt: skip
+    cache = GlobalCache(paths.global_cache_dir(opts.cache_dir))
+    try:
+        st = assign(conn, units, lib, settings, verifier=None if opts.dry_run else verifier,
+                    cache=cache, attributions=attributions)  # fmt: skip
+    finally:
+        cache.close()
+    notes.append(f"folders: {st['units']} uncited statement(s) checked against the folders"
+                 + (f"; {st['empty']} have no passage there (not in the folder)"
+                    if st["empty"] else ""))  # fmt: skip
+    return notes
 
 
 def _vision(settings: Settings, verifier, units: list[Unit], opts: CheckOptions):

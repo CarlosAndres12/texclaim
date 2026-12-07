@@ -1,0 +1,17 @@
+{
+  "default_inbound": "deny",
+  "rules": [
+    {
+      "name": "block-rdp-from-internet",
+      "port": 3389,
+      "source": "internet",
+      "action": "deny"
+    },
+    {
+      "name": "allow-https-portal",
+      "port": 443,
+      "source": "internet",
+      "action": "allow"
+    }
+  ]
+}

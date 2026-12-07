@@ -1105,3 +1105,80 @@ def test_contract_checked_against_the_reference_document(server, page: Page, tmp
 
     with zipfile.ZipFile(path) as z:
         assert "11.2" in z.read("word/comments.xml").decode()
+
+
+def test_folder_of_documents_index_check_view_and_matrix(server, page: Page, tmp_path):
+    """Phase 27: attach a folder in Settings, index it from Sources (progress and coverage), run a
+    check with the demo model, open a document's per-document view, download the evidence
+    matrix."""
+    import httpx
+
+    from fixtures.make_pdfs import make_pdf, make_scanned_pdf
+
+    paper = tmp_path / "policy"
+    ev = paper / "evidence"
+    ev.mkdir(parents=True)
+    (paper / "policy.md").write_text(
+        "# Security policy\n\nBackups are tested every quarter by the IT team.\n\n"
+        "Encryption coverage was 87 percent of laptops in the 2023 audit.\n",
+        encoding="utf-8",
+    )
+    (ev / "backup-test-2024Q1.txt").write_text(
+        "Backup restore test, Q1 2024. The IT team restored the finance database from backup "
+        "on 14 March 2024. The test succeeded.\n", encoding="utf-8")  # fmt: skip
+    (ev / "audit-2023-v1.pdf").write_bytes(make_pdf(["Audit 2023 draft. Encryption coverage "
+                                                     "was 61 percent of laptops."]))  # fmt: skip
+    (ev / "audit-2023-v2.pdf").write_bytes(make_pdf(["Audit 2023. Encryption coverage was 87 "
+                                                     "percent of laptops."]))  # fmt: skip
+    (ev / "scan.pdf").write_bytes(make_scanned_pdf(1))
+    for i in range(30):  # enough files for several progress events
+        (ev / f"note-{i:02d}.txt").write_text(f"Unrelated note {i} about the canteen menu.")
+    pid = httpx.post(f"{server}/api/projects/local", json={"path": str(paper)}).json()["id"]
+    httpx.put(f"{server}/api/projects/{pid}/settings",
+              json={"model": "demo", "offline": True, "profile": "compliance"})  # fmt: skip
+
+    page.goto(f"{server}/projects/{pid}/settings?lang=en")
+    page.get_by_test_id("folder-path").fill("evidence")
+    page.get_by_test_id("folder-add").click()
+    expect(page.get_by_test_id("folder-settings")).to_contain_text("evidence")
+    expect(page.get_by_test_id("save-settings")).to_contain_text("Saved")
+    assert httpx.get(f"{server}/api/projects/{pid}").json()["settings"]["corpus_folders"] == [
+        {"path": "evidence", "privacy": "public"}
+    ]
+
+    page.goto(f"{server}/projects/{pid}/sources?lang=en")
+    panel = page.get_by_test_id("folder-panel")
+    expect(panel).to_contain_text("not indexed yet")
+    panel.get_by_test_id("index-folders").click()
+    expect(panel.get_by_test_id("folder-coverage")).to_contain_text(
+        "1 of 34 documents could not be read", timeout=30_000
+    )
+    expect(panel.get_by_test_id("index-location")).to_contain_text("text extracted")
+    events = httpx.get(f"{server}/api/projects/{pid}/runs/current").json()["log"]
+    assert any(e["type"] == "index" for e in events)
+    expect(panel.get_by_test_id("doc-evidence/audit-2023-v1.pdf")).to_contain_text("superseded")
+    panel.get_by_test_id("folder-unreadable").locator("summary").click()
+    expect(panel.get_by_test_id("folder-unreadable")).to_contain_text("scan.pdf")
+
+    httpx.post(f"{server}/api/projects/{pid}/runs", json={}).raise_for_status()
+    _wait_run(server, pid)
+    page.goto(f"{server}/projects/{pid}/sources?lang=en")
+    panel = page.get_by_test_id("folder-panel")
+    rep = httpx.get(f"{server}/api/projects/{pid}/report").json()
+    consulted = rep["corpus"]["documents"][0]["ref"]  # a document a (demo) check quoted
+    quote = next(q["text"] for u in rep["units"] for q in u["quotes"]
+                 if (q.get("doc") or {}).get("ref") == consulted)  # fmt: skip
+    panel.get_by_test_id(f"view-doc-{consulted}").click()
+    view = page.get_by_test_id("document-view")
+    expect(view).to_contain_text("quote this document")
+    expect(view).to_contain_text(" ".join(quote.split())[:40])
+    page.keyboard.press("Escape")
+
+    page.goto(f"{server}/projects/{pid}?lang=en")
+    with page.expect_download() as dl:
+        page.get_by_test_id("download-matrix").click()
+    path = tmp_path / "matrix.xlsx"
+    dl.value.save_as(path)
+    assert dl.value.suggested_filename.endswith("_evidence_matrix.xlsx")
+    with zipfile.ZipFile(path) as z:
+        assert consulted in z.read("xl/worksheets/sheet1.xml").decode()

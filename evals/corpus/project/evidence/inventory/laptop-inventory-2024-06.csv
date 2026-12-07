@@ -1,0 +1,9 @@
+asset,user,model,encrypted,last_seen
+LT-0101,reception-1,Latitude 5440,yes,2024-06-12
+LT-0102,nurse-station-2,Latitude 5440,yes,2024-06-11
+LT-0103,dr.alvarez,XPS 13,yes,2024-06-12
+LT-0104,lab-3,ThinkPad T14,yes,2024-06-10
+LT-0105,billing-1,ThinkPad T14,yes,2024-06-12
+LT-0106,it-spare,Latitude 5440,yes,2024-05-28
+LT-0107,imaging-legacy,Latitude 7490,no,2024-06-07
+LT-0108,dr.chen,XPS 13,yes,2024-06-12

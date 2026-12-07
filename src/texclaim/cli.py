@@ -42,6 +42,10 @@ cascade_app = typer.Typer(
     no_args_is_help=True,
 )
 app.add_typer(cascade_app, name="cascade")
+from texclaim.corpus.cli import corpus_app, doc_app  # noqa: E402
+
+app.add_typer(corpus_app, name="corpus")
+app.add_typer(doc_app, name="doc")
 
 FolderArg = Annotated[Path, typer.Argument(help="Paper folder (default: current directory).")]
 
@@ -189,6 +193,29 @@ def check(
             "statement is checked against it.",
         ),
     ] = None,
+    corpus: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--corpus",
+            help="A folder of documents (evidence) to check the statements against; repeat for "
+            "several. Indexed first (incremental).",
+        ),
+    ] = None,
+    corpus_privacy: Annotated[
+        str | None,
+        typer.Option(
+            "--corpus-privacy",
+            help="confidential (only allowed providers read it; no web fetching) | public",
+        ),
+    ] = None,
+    allow_tool_cli: Annotated[
+        bool,
+        typer.Option(
+            "--allow-tool-cli",
+            help="Let cli:codex or cli:agy (which cannot turn their tools off) read folder "
+            "passages.",
+        ),
+    ] = False,
     fetch_links: Annotated[
         bool | None,
         typer.Option(
@@ -285,6 +312,7 @@ def check(
         (report_language, (None, "en", "es"), "--report-language"),
         (claim_scope, (None, "auto", "sentence", "two", "paragraph"), "--claim-scope"),
         (profile, (None, *PROFILE_CHOICES), "--profile"),
+        (corpus_privacy, (None, "confidential", "public"), "--corpus-privacy"),
     ):
         if opt not in allowed:
             raise _fail(f"invalid value for {name}: {opt}")
@@ -310,8 +338,22 @@ def check(
                 "against": against,
                 "links.web_fetch": None if fetch_links is None else (
                     "on" if fetch_links else "off"),
+                "corpus.folders": [{"path": d, "privacy": corpus_privacy or "public"}
+                                   for d in corpus] if corpus else None,
+                "privacy.tool_cli_consent": True if allow_tool_cli else None,
             },
         )  # fmt: skip
+        if corpus_privacy and not corpus:
+            settings = settings.model_copy(update={"corpus": settings.corpus.model_copy(update={
+                "folders": [f.model_copy(update={"privacy": corpus_privacy})
+                            for f in settings.corpus.folders]})})  # fmt: skip
+        privacy_notes: list[str] = []
+        if settings.corpus.folders:  # said before any passage leaves the machine
+            from texclaim.corpus.privacy import check as privacy_check
+
+            privacy_notes = privacy_check(settings)
+            for n in privacy_notes:
+                typer.echo(f"warning: {n}", err=True)
         verifier = None if dry_run else make_verifier(settings, api_key)
     except ConfigError as e:
         raise _fail(str(e)) from e
@@ -326,12 +368,16 @@ def check(
             if status_ctx:
                 status_ctx.update(name)
 
+        def on_index(folder_name: str, p) -> None:
+            if status_ctx:
+                status_ctx.update(f"indexing {folder_name}: {p.done}/{p.total}")
+
         opts = CheckOptions(
             force=force and first, recheck=recheck if first else None, resume=resume,
             only_files=only_file or [], only_keys=only_key or [],
             since=_since_pairs(since) if since else None,
             concurrency=settings.budget.concurrency, max_cost=cost_cap,
-            dry_run=dry_run, cache_dir=cache_dir, on_stage=on_stage,
+            dry_run=dry_run, cache_dir=cache_dir, on_stage=on_stage, on_index=on_index,
             openalex_key=openalex_api_key or resolve_secret("openalex_api_key"),
         )  # fmt: skip
         try:
@@ -350,7 +396,8 @@ def check(
             where = f"{d.file}:{d.line} " if d.file and d.line else ""
             typer.echo(f"{d.severity}: {where}{d.code}: {d.detail}", err=True)
         for n in outcome.notices:
-            typer.echo(f"notice: {n}", err=True)
+            if n not in privacy_notes:
+                typer.echo(f"notice: {n}", err=True)
         if dry_run:
             _dry_run_output(outcome, settings, verifier)
             return 0, 0.0
@@ -1449,7 +1496,11 @@ def sources_export(
 def export_report(
     folder: FolderArg = Path("."),
     fmt: Annotated[
-        str, typer.Option("--format", help="html | docx | pdf | docx-comments")
+        str,
+        typer.Option(
+            "--format",
+            help="html | docx | pdf | docx-comments | matrix (evidence matrix, XLSX) | matrix-csv",
+        ),
     ] = "html",
     pdf: Annotated[
         Path | None,
@@ -1465,8 +1516,18 @@ def export_report(
     md = folder / REPORT_MD
     if not md.exists():
         raise _fail(f"{md} not found; run `texclaim check` first")
-    if fmt not in ("html", "docx", "pdf", "docx-comments"):
-        raise _fail("--format must be html, docx, pdf or docx-comments")
+    if fmt not in ("html", "docx", "pdf", "docx-comments", "matrix", "matrix-csv"):
+        raise _fail("--format must be html, docx, pdf, docx-comments, matrix or matrix-csv")
+    if fmt in ("matrix", "matrix-csv"):
+        from texclaim.corpus.report import matrix_csv, matrix_xlsx
+        from texclaim.reporting import review
+
+        rep = review.apply(json.loads((folder / REPORT_JSON).read_text(encoding="utf-8")), folder)
+        lang = (rep.get("run") or {}).get("report_language") or "en"
+        out = folder / ("texclaim_evidence_matrix." + ("xlsx" if fmt == "matrix" else "csv"))
+        out.write_bytes(matrix_xlsx(rep, lang) if fmt == "matrix" else matrix_csv(rep, lang))
+        typer.echo(str(out))
+        return
     if fmt == "docx-comments":
         from texclaim.reporting import review
         from texclaim.reporting.docx_comments import export_comments_docx

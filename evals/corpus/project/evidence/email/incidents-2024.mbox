@@ -1,0 +1,20 @@
+From security@harbor-clinics.example Mon, 08 Jan 2024 16:00:00 +0000
+From: Security Desk <security@harbor-clinics.example>
+Date: Mon, 08 Jan 2024 16:00:00 +0000
+Subject: Incident 2024-001: lost laptop
+
+A laptop (LT-0042) was lost on 8 January 2024 on a train. The device was encrypted and remotely wiped; no patient data was exposed. Not reportable.
+
+From security@harbor-clinics.example Mon, 19 Feb 2024 07:40:00 +0000
+From: Security Desk <security@harbor-clinics.example>
+Date: Mon, 19 Feb 2024 07:40:00 +0000
+Subject: Incident 2024-002: ransomware blocked
+
+On 19 February 2024 the endpoint protection blocked a ransomware attempt on a reception PC before any file was encrypted. The PC was reimaged.
+
+From security@harbor-clinics.example Tue, 05 Mar 2024 18:20:00 +0000
+From: Security Desk <security@harbor-clinics.example>
+Date: Tue, 05 Mar 2024 18:20:00 +0000
+Subject: Incident 2024-003: misdirected email
+
+An email with the lab results of 3 patients was sent to the wrong clinic on 3 March 2024. The DPO reported the breach to the data protection authority on 5 March 2024, within the 72-hour deadline.

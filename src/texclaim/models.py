@@ -76,6 +76,10 @@ class Unit:
     context_hash: str = ""
     # why the source cannot be used (a figure that was not rendered), shown with UNCHECKABLE
     source_note: str = ""
+    # `@corpus` units (phase 27): the passages chosen from the attached folders, and the
+    # multi-document evidence built from them (texclaim.corpus.retrieve)
+    corpus_chunks: list[str] | None = None
+    corpus_evidence: object = None
 
     @property
     def is_figure(self) -> bool:
@@ -155,6 +159,15 @@ class DocOutput(VerifierOutput):
 
     reason_code: Literal[
         "NONE", "INSUFFICIENT_EVIDENCE", "EVIDENCE_IN_FIGURE_OR_TABLE", "OFF_TOPIC_SOURCE",
+        "OPINION", "NOT_APPLICABLE", "OTHER",
+    ]  # fmt: skip
+
+
+class CorpusOutput(VerifierOutput):
+    """The answer for a statement checked against a folder of documents (CORPUS_SYSTEM)."""
+
+    reason_code: Literal[
+        "NONE", "INSUFFICIENT_EVIDENCE", "EVIDENCE_IN_FIGURE_OR_TABLE", "SOURCES_CONFLICT",
         "OPINION", "NOT_APPLICABLE", "OTHER",
     ]  # fmt: skip
 

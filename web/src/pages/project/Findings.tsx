@@ -38,7 +38,13 @@ function QuoteCard({ q, active, onShow, canShow, self = false }: { q: Quote; act
     <figure className={cn("scroll-mt-20 rounded-md p-3 transition-colors", active ? "bg-well" : "")}>
       <blockquote className="quote text-[15px] leading-relaxed"><span className={cn(active && "mark")}>“{cleanQuote(q.text)}”</span></blockquote>
       <figcaption className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-        {self ? (q.page_label && <span>{q.page_label}</span>) : (<>
+        {q.doc ? (<>
+          <span className="font-mono text-[11px] text-ink-2" data-testid="quote-doc">{q.doc.ref}</span>
+          {q.timestamp ? <span>{q.timestamp}</span> : q.cell ? <span>{q.cell}</span>
+            : q.page_label && String(q.page_label).startsWith("slide") ? <span>{t("folder.slide", { n: String(q.page_label).split(" ").pop() })}</span>
+            : q.page != null && <span>{t("findings.page", { page: q.page })}</span>}
+          {q.doc.date && <span>{t("folder.dated", { date: q.doc.date })}</span>}
+        </>) : self ? (q.page_label && <span>{q.page_label}</span>) : (<>
           {q.page != null && <span>{t("findings.page", { page: q.page })}{q.page_label && String(q.page_label) !== String(q.page) ? ` (${t("findings.printed", { label: q.page_label })})` : ""}</span>}
           {q.section && <span className="truncate">{q.section}</span>}
         </>)}

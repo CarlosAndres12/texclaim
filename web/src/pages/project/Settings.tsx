@@ -113,6 +113,59 @@ function FilesCard({ project }: { project: Project }) {
 
 const PROVIDERS = ["local", "cache", "openalex_content", "oa_locations", "arxiv", "asta", "abstract"];
 
+function FolderRows({ s, set }: { s: WebSettings; set: <K extends keyof WebSettings>(k: K, v: WebSettings[K]) => void }) {
+  const { t } = useTranslation();
+  const [path, setPath] = React.useState("");
+  const folders = s.corpus_folders ?? [];
+  const add = () => {
+    const p = path.trim();
+    if (!p || folders.some((f) => f.path === p)) return;
+    set("corpus_folders", [...folders, { path: p, privacy: "public" }]);
+    setPath("");
+  };
+  const update = (i: number, privacy: "confidential" | "public") =>
+    set("corpus_folders", folders.map((f, j) => (j === i ? { ...f, privacy } : f)));
+  const remove = (i: number) => {
+    const next = folders.filter((_, j) => j !== i);
+    set("corpus_folders", next.length ? next : null);
+  };
+  return (
+    <>
+      <Row label={t("folder.settings")} hint={t("folder.settingsHint")} htmlFor="folder-path">
+        <div className="space-y-2" data-testid="folder-settings">
+          {folders.map((f, i) => (
+            <div key={f.path} className="flex flex-wrap items-center gap-2">
+              <span className="min-w-0 flex-1 truncate font-mono text-sm">{f.path}</span>
+              <div className="w-44"><Select ariaLabel={t("folder.privacy")} value={f.privacy} onValueChange={(v) => update(i, v as "confidential" | "public")}
+                options={(["public", "confidential"] as const).map((v) => ({ value: v, label: t(`folder.privacyNames.${v}`), hint: t(`folder.privacyHints.${v}`) }))} /></div>
+              <Button variant="ghost" size="sm" onClick={() => remove(i)}>{t("folder.remove")}</Button>
+            </div>
+          ))}
+          <div className="flex gap-2">
+            <Input id="folder-path" className="font-mono" placeholder={t("folder.pathPlaceholder")} value={path}
+              onChange={(e) => setPath(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") add(); }} data-testid="folder-path" />
+            <Button variant="outline" onClick={add} disabled={!path.trim()} data-testid="folder-add">{t("folder.add")}</Button>
+          </div>
+          <p className="text-xs text-muted-foreground">{t("folder.storesText")}</p>
+        </div>
+      </Row>
+      {folders.length > 0 && (
+        <>
+          <Row label={t("folder.uncited")} hint={t("folder.uncitedHint")}>
+            <Switch checked={s.corpus_uncited ?? true} onCheckedChange={(v) => set("corpus_uncited", v ? null : false)} aria-label={t("folder.uncited")} />
+          </Row>
+          <Row label={t("folder.allowed")} hint={t("folder.allowedHint")}>
+            <ListField value={s.allowed_providers} placeholder="llamacpp/*, ollama/*, demo" onChange={(v) => set("allowed_providers", v)} label={t("folder.allowed")} />
+          </Row>
+          <Row label={t("folder.toolCli")} hint={t("folder.toolCliHint")}>
+            <Switch checked={!!s.tool_cli_consent} onCheckedChange={(v) => set("tool_cli_consent", v || null)} aria-label={t("folder.toolCli")} data-testid="tool-cli-consent" />
+          </Row>
+        </>
+      )}
+    </>
+  );
+}
+
 function NumberField({ value, placeholder, onChange, min = 0, max, step = 1, label }: {
   value: number | null | undefined; placeholder: number | string; onChange: (v: number | null) => void;
   min?: number; max?: number; step?: number; label: string;
@@ -376,6 +429,7 @@ export default function SettingsTab({ project }: { project: Project }) {
           <Row label={t("settings.offline")} hint={t("settings.offlineHint", { model: s.model || project.effective_model || health?.default_model || "—" })}>
             <Switch checked={s.offline} onCheckedChange={(v) => set("offline", v)} aria-label={t("settings.offline")} data-testid="offline-switch" />
           </Row>
+          <FolderRows s={s} set={set} />
           <Row label={t("figures.enabled")} hint={t("figures.enabledHint")}>
             <Switch checked={s.figures_enabled ?? true} onCheckedChange={(v) => set("figures_enabled", v ? null : false)} aria-label={t("figures.enabled")} data-testid="figures-toggle" />
           </Row>

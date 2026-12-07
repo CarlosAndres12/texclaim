@@ -77,6 +77,53 @@ others use the usual words).
   `UNDEFINED_TERM`, `AMOUNT_NOT_IN_SOURCE`, `DATE_NOT_IN_SOURCE`, `ARITHMETIC_MISMATCH`,
   `DATE_ARITHMETIC`, `BROKEN_LINK`, `BROKEN_ANCHOR`. They never change a verdict.
 
+### A folder of documents (evidence)
+
+`texclaim check memo/ --corpus evidence/` (repeatable; or `[corpus] folders = ["evidence"]` in
+`config.toml`, or the project setting `corpus_folders`) checks the statements against a folder
+of documents: PDF (scans are listed as unreadable, no OCR), Word, ODT, RTF, EPUB, HTML,
+Markdown, text, CSV/TSV/XLSX (rows as text), PowerPoint, email (`.eml`, `.mbox`; `.msg` needs
+`pip install 'texclaim[msg]'`), zip archives, transcripts (`.vtt`, `.srt`, speaker-labelled
+text), YAML/JSON/TOML and source files.
+
+- The folder is read into an index in the global cache (`<cache>/corpora/<id>/corpus.db`). **It
+  stores the documents' extracted text**; `texclaim corpus forget DIR` deletes it. Re-indexing
+  reads only new or changed files. `texclaim corpus index|status|search DIR` work without a model.
+- Uncited statements get a check with `bib_key` `@corpus` (origin internal): up to 6 documents ×
+  3 passages; superseded and excluded documents are never shown to the model. Cited works found
+  in the folder (DOI, link file name, key = file name, title) are read from it (provider
+  `folder`). Several equally good matches are a tie: `texclaim corpus match KEY DOC` settles it,
+  **only when the user decides**.
+- Not found in the folders is reason `NOT_IN_CORPUS`; it fails only with `--fail-on
+  not_in_corpus`. Conflicting documents give reason `SOURCES_CONFLICT`.
+- Precedence: dates, versions and stages come from file names (`audit-2023-final.pdf` supersedes
+  `audit-2023-draft.pdf`; amendments prevail over the agreement but do not replace it). Change it
+  **only when the user decides**: `texclaim doc set DOC paper/ --date 2024-03 --authoritative
+  --exclude --supersedes OTHER`, or `PUT /api/projects/{id}/corpus/documents`
+  (`{"document": "evidence/x.pdf", "changes": {"exclude": true}}`; null removes a value).
+  `texclaim doc list|show` (what a document supports or contradicts).
+- **Privacy**: a folder is `public` (default; a warning names hosted models before passages are
+  sent) or `confidential` (`--corpus-privacy confidential`): then only models matching
+  `privacy.allowed_providers` (`TEXCLAIM_ALLOWED_PROVIDERS`, default `llamacpp/*`, `ollama/*`,
+  `ollama_chat/*`, `demo`; `cli:*` counts as hosted) may read it, for every model call
+  (verification, screening, translation, link checks, figures), and linked web pages are not
+  fetched. `cli:codex` and `cli:agy` cannot turn their tools off and are refused for folders
+  unless `--allow-tool-cli` (setting `tool_cli_consent`). **Ask the user** before choosing a
+  hosted model for a folder, and before `--allow-tool-cli`.
+- Reports: `corpus` (folders, index location, `coverage`, `documents` consulted with their
+  counts and precedence, `unreadable`, `ties`), quotes with `doc` (folder, path, ref,
+  `file_sha256`, date, `indexed_at`) and `timestamp` / `cell` when relevant, `evidence_changed`
+  on checks whose document changed since. `texclaim export paper/ --format matrix` (or
+  `matrix-csv`) writes the evidence matrix: claim, verdict, document, location, quote, reviewer,
+  date.
+- API: `GET /api/projects/{id}/corpus`, `POST .../corpus/index` (job of kind `index`; follow
+  `/events`: `index` events with `done`, `total`, `path`), `PUT .../corpus/documents`, `PUT
+  .../corpus/matches` (`{"key": "smith2020", "document": "evidence/x.pdf"}`), `GET
+  .../corpus/search?q=`, `GET .../corpus/view?document=` (per-document view), `POST
+  .../corpus/forget` (`{"path": "evidence"}`), `GET .../matrix.xlsx|csv`. Project settings:
+  `corpus_folders` (`[{"path": "evidence", "privacy": "public"}]`), `corpus_uncited`,
+  `allowed_providers`, `tool_cli_consent`. MCP: read-only `corpus_search`.
+
 ## 2. Choose a model (one of three ways)
 
 | Way | Model string | Needs |
@@ -108,7 +155,8 @@ texclaim config path                                     # which .env file is us
 
 Settable names: `TEXCLAIM_MODEL`, `TEXCLAIM_CONTACT_EMAIL`, `TEXCLAIM_REPORT_LANGUAGE`
 (auto|en|es), `TEXCLAIM_CLAIM_SCOPE` (auto|sentence|two|paragraph), `TEXCLAIM_MAX_USD` (0-1000),
-`TEXCLAIM_REVIEWER` (name recorded on the user's verdicts), `TEXCLAIM_VISION_MODEL` (the model
+`TEXCLAIM_REVIEWER` (name recorded on the user's verdicts), `TEXCLAIM_ALLOWED_PROVIDERS`
+(comma-separated models that may read confidential folders), `TEXCLAIM_VISION_MODEL` (the model
 that reads figures; default the main model when it reads images; `none` turns figure checks off),
 `AZURE_API_BASE`, `AZURE_API_VERSION`, `OLLAMA_API_BASE`, `LLAMACPP_API_BASE`, `LLAMACPP_PARALLEL`,
 `LLAMACPP_CONTEXT`, `LLAMACPP_MAX_OUTPUT`, `LLAMACPP_VISION` (auto|yes|no),
@@ -278,5 +326,8 @@ written to `texclaim_corrections.bib`. Show them to the user; never apply them t
 | Markdown/Word/ODT/RTF/EPUB not read | install pandoc |
 | PDF "no text layer" | the PDF is a scan; export the document as text or Word instead |
 | Wrong summary sections or labels | the profile; `texclaim profile paper/ report` |
+| Folder check refused: model not allowed | the folder is confidential; use a local model or add the model to `TEXCLAIM_ALLOWED_PROVIDERS` (ask the user) |
+| Folder check refused: `cli:codex`/`cli:agy` | ask the user; `--allow-tool-cli` or choose `cli:claude` / `cli:pi` |
+| Many folder documents unreadable | scans and images need OCR first; `.msg` needs `texclaim[msg]`; see `texclaim corpus status DIR --unreadable` |
 | Figure checks say `NO_VISION_MODEL` | `texclaim config set TEXCLAIM_VISION_MODEL=cli:claude` (or another model that reads images) |
 | `FIGURE_NOT_RENDERED` | install the tool the reason names (`pdflatex`, `rsvg-convert`, `dot`, `mmdc`, …) or fix the LaTeX error it quotes |

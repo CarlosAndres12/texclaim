@@ -281,6 +281,48 @@ informes y no cambian los veredictos.
 `texclaim export ARTICULO --format docx-comments`) escribe una copia en Word del manuscrito con un
 comentario en cada hallazgo abierto y cada comprobación del documento. Su archivo no se modifica.
 
+### Una carpeta de documentos
+
+Cuando la evidencia es una carpeta de archivos (una auditoría, políticas, correos,
+transcripciones de reuniones, hojas de cálculo, presentaciones), adjúntela en **Configuración →
+Carpetas de documentos**: escriba la ruta de la carpeta (una carpeta de este equipo o una
+subcarpeta del proyecto) y pulse **Adjuntar**. Elija su privacidad:
+
+- **Pública**: cualquier modelo puede leer pasajes. Antes de que lo haga un modelo alojado,
+  texclaim le avisa.
+- **Confidencial**: solo los *proveedores permitidos* pueden leerla (por defecto, modelos locales
+  y la demo; las CLI de agentes cuentan como alojadas), en todas las peticiones de texclaim, y no
+  se descargan páginas web enlazadas.
+
+Codex y Antigravity no pueden desactivar sus herramientas, así que nunca leen pasajes de las
+carpetas salvo que active *Permitir que Codex o Antigravity lean pasajes de las carpetas*.
+
+**Fuentes → Carpeta de documentos** muestra cada carpeta, dónde está su índice (texclaim guarda
+allí el texto extraído de los documentos; *texclaim corpus forget* lo borra), cuántos documentos
+se leyeron y un aviso cuando alguno no se pudo leer (los PDF escaneados y las imágenes necesitan
+OCR antes). *Indexar las carpetas* las lee ahora con un contador de progreso; una verificación
+también lo hace, y después solo se leen los archivos nuevos o cambiados.
+
+Cada afirmación sin cita se contrasta con los mejores pasajes de hasta seis documentos. Las
+fuentes citadas que están en la carpeta (por DOI, nombre de archivo o título) se leen de ella;
+cuando varios documentos coinciden igual de bien, elija el correcto en el panel. Los documentos
+sustituidos se dejan fuera: `auditoria-2023-final.pdf` sustituye a `auditoria-2023-borrador.pdf`,
+la versión 2 a la versión 1, y una enmienda prevalece sobre el contrato que modifica. Si texclaim
+se equivocó, corrija la fecha de un documento o use **Preferir** o **Excluir**; la siguiente
+verificación usa su elección, y las verificaciones que citaron un documento excluido o cambiado
+se marcan como *la evidencia cambió*.
+
+El botón del ojo muestra **qué respalda o contradice un documento**. Las citas indican de qué
+archivo, página, diapositiva, celda u hora de la grabación proceden. Una afirmación que las
+carpetas no resuelven queda como *No encontrada* con el motivo "no está en la carpeta"; no cuenta
+como fallo salvo que lo pida (`--fail-on not_in_corpus`). **Resumen → Descargas → Matriz de
+evidencia** da una fila por cita: afirmación, veredicto, documento, ubicación, cita, revisor y
+fecha, para Excel o en CSV.
+
+En la línea de comandos: `texclaim check memo/ --corpus evidencias/`, `texclaim corpus
+index|status|search|forget CARPETA`, `texclaim doc list|show|set`, `texclaim export memo/ --format
+matrix`.
+
 ## 6. Veredictos
 
 | Veredicto | Significado |
@@ -336,3 +378,8 @@ de línea de comandos, la API de un proveedor o un modelo local (Ollama, llama.c
 confidenciales use un modelo local. *No consultar fuentes ni bibliografía en internet*
 (`--offline`) solo detiene las consultas de fuentes y bibliografía; no mantiene su texto en este
 equipo.
+
+Una carpeta de documentos marcada como **Confidencial** solo la leen los modelos de *Proveedores
+permitidos* (por defecto, modelos locales), y texclaim no descarga entonces ninguna página web
+enlazada. El índice de la carpeta en la caché de texclaim contiene el texto extraído de los
+documentos; bórrelo con `texclaim corpus forget CARPETA`.

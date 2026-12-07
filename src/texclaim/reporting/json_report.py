@@ -44,6 +44,10 @@ FIXES = {
     "example cli:claude or cli:codex) and run again",
     "FIGURE_UNREADABLE": "the value cannot be read reliably from the figure; check by hand, or "
     "give the data in the figure's source (pgfplots coordinates or a table)",
+    "NOT_IN_CORPUS": "the attached folders do not say this; add the document that does, or "
+    "check by hand",
+    "SOURCES_CONFLICT": "documents in the folder disagree; the verdict follows the preferred one "
+    "(see the analysis)",
     "NONE": "",
 }
 
@@ -211,6 +215,9 @@ def build_report(
                                (ref["text_sha256"],)).fetchone()[0]  # fmt: skip
         reference = {"name": ref["source_version"], "file": settings.against,
                      "pages": n_pages}  # fmt: skip
+    from texclaim.corpus.report import build as corpus_build
+
+    corpus = corpus_build(paper, settings, unit_list, claims, cache.root if cache else None)
     order = {"error": 0, "warning": 1, "info": 2}
     issues.sort(key=lambda i: (order[i["severity"]], i["code"], i["file"] or "", i["line"] or 0))
 
@@ -275,6 +282,7 @@ def build_report(
         "integrity": issues,
         "sources": sources,
         **({"reference_document": reference} if reference else {}),
+        **({"corpus": corpus} if corpus else {}),
         "pdf_dir": settings.pdf_dirs[0] if settings.pdf_dirs else "papers",
         "list_uncited": list_uncited,
     }
@@ -348,6 +356,11 @@ def fail_matches(report: dict, fail_on: list[str]) -> list[str]:
         elif kind == "unit":
             verdict = f.get("effective_verdict") or f["verdict"]
             human = f.get("verdict_source") == "human"
+            if (verdict == "NOT_FOUND" and f.get("reason_code") == "NOT_IN_CORPUS"
+                    and not human):  # fmt: skip
+                if "not_in_corpus" in wanted:  # "not in the folder" is not "not found"
+                    hit.append(f["id"])
+                continue
             if verdict.lower() in wanted or (
                 f["needs_review"] and not human and "needs_review" in wanted
             ):

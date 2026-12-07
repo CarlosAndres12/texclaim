@@ -82,6 +82,17 @@ TOOLS = [
         "not found, needs review). Optional origin filter: cited | internal.",
         "inputSchema": {"type": "object", "properties": {"origin": {"type": "string"}}},
     },
+    {
+        "name": "corpus_search",
+        "description": "Search the project's attached folders of documents (read-only, no model "
+        "call): passages with document, page and text. Indexes are built by `texclaim check "
+        "--corpus` or `texclaim corpus index`.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"query": {"type": "string"}, "limit": {"type": "integer"}},
+            "required": ["query"],
+        },
+    },
 ]
 
 
@@ -221,6 +232,27 @@ class GraphTools:
                 }
             )
         return out
+
+    def corpus_search(self, query: str, limit: int = 10) -> list[dict]:
+        """Read-only: never indexes, never writes; a folder without an index is skipped."""
+        from texclaim.config import load_settings
+        from texclaim.corpus.cli import search
+        from texclaim.corpus.service import open_library, ref_of, with_recorded_folders
+
+        settings = with_recorded_folders(self.folder, load_settings(self.folder))
+        if not settings.corpus.folders:
+            raise ValueError("no folder of documents is attached to this project")
+        limit = min(max(int(limit), 1), 50)
+        out = []
+        with open_library(self.folder, settings) as lib:
+            for f in lib.folders:
+                for h in search(f.corpus, query, limit):
+                    out.append({"document": ref_of(f.path, h["path"]), "page": h["page"],
+                                "page_label": h["page_label"], "chunk_id": h["chunk_id"],
+                                "score": h["score"], "text": h["text"],
+                                "used": lib.used(ref_of(f.path, h["path"]))})  # fmt: skip
+        out.sort(key=lambda h: (-h["score"], h["chunk_id"]))
+        return out[:limit]
 
 
 def handle(tools: GraphTools, msg: dict) -> dict | None:

@@ -15,6 +15,7 @@ import { Skeleton, Tooltip } from "@/components/ui/misc";
 import { EmptyState, ErrorState, PageHeader, VerdictMark } from "@/components/common";
 import { PdfViewer } from "@/components/PdfViewer";
 import { useReport } from "./hooks";
+import { FolderPanel } from "./Folder";
 
 const STATUS_TONE: Record<string, string> = {
   FULL_TEXT: "text-foreground border-input bg-well",
@@ -196,7 +197,13 @@ export default function SourcesTab({ project }: { project: Project }) {
 
   if (isLoading) return <Skeleton className="h-96" />;
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
-  if (!data?.length) return <EmptyState icon={<BookMarked />} title={project.summary ? t("sources.noCitations") : t("sources.empty")} />;
+  const folders = <FolderPanel project={project} report={report ?? null} />;
+  if (!data?.length) return (
+    <div className="space-y-4">
+      {folders}
+      <EmptyState icon={<BookMarked />} title={project.summary ? t("sources.noCitations") : t("sources.empty")} />
+    </div>
+  );
 
   const q = filter.toLowerCase();
   const rows = data.filter((r) => !q || `${r.bib_key} ${r.title ?? ""} ${r.authors.join(" ")}`.toLowerCase().includes(q));
@@ -206,6 +213,7 @@ export default function SourcesTab({ project }: { project: Project }) {
     <div className="space-y-4">
       <PageHeader title={t("sources.title")} description={t("sources.subtitle")}
         actions={<Button variant="outline" asChild><a href={urls.sourcesZip(project.id)} download><FileArchive />{t("sources.downloadAll")}</a></Button>} />
+      {folders}
       <IntegrityPanel issues={report?.integrity} onKey={(k) => setFilter(k)} offline={!!project.settings.offline} />
       {!!report?.bib_corrections?.length && <CorrectionsPanel project={project} items={report.bib_corrections} onKey={(k) => setFilter(k)} />}
       <div className="relative max-w-sm">

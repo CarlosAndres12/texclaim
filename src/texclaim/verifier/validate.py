@@ -128,6 +128,11 @@ def finalize(
         loc = ev.locate(m.block, m.start, m.end)
         verified.append({**loc, "text": m.block.text[m.start : m.end], "score": round(m.score, 1)})
     verdict, reason = out.verdict, out.reason_code
+    if verdict == "NOT_FOUND" and ev.scope == "corpus":  # not in these passages of the folder
+        if not out.what_source_says:
+            return Finalized(verdict, "NOT_IN_CORPUS", verified,
+                             problems=["what_source_says is required for NOT_FOUND"])  # fmt: skip
+        return Finalized(verdict, "NOT_IN_CORPUS", verified)
     if verdict == "NOT_FOUND" and ev.scope != "full_text":
         return Finalized("UNCHECKABLE", "INSUFFICIENT_EVIDENCE", verified)
     if verdict in CLAIM_VERDICTS and not verified and not figure:

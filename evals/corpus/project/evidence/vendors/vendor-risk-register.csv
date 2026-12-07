@@ -1,0 +1,7 @@
+vendor,service,criticality,last_assessment
+VaultLine,backup,critical,2024-02-20
+Bastion Labs,penetration testing,high,2024-01-15
+MediCloud,EHR hosting,critical,2023-12-01
+ScanCo,imaging maintenance,critical,2022-11-03
+PrintPro,printers,low,2021-05-10
+LabLink,laboratory interfaces,high,2024-03-30

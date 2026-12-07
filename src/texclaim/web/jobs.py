@@ -104,6 +104,52 @@ class JobManager:
         t.start()
         return job
 
+    def start_index(self, project: Project) -> Job:
+        """Index the project's folders of documents (kind "index"; `index` events with done,
+        total and the file read; Stop ends it, what was read is kept)."""
+        with self._lock:
+            j = self.jobs.get(project.id)
+            if j and j.state == "running":
+                raise RuntimeError("a run is already in progress for this project")
+            job = Job(project.id, kind="index")
+            self.jobs[project.id] = job
+        t = threading.Thread(target=self._run_index, args=(project, job), daemon=True,
+                             name="texclaim-index")  # fmt: skip
+        t.start()
+        return job
+
+    def _run_index(self, project: Project, job: Job) -> None:
+        from texclaim.config import ConfigError, load_settings
+        from texclaim.corpus.service import coverage, open_library
+
+        try:
+            settings = load_settings(project.path, cli=project.settings.overrides())
+            job.emit("start", kind="index", model=None, dry_run=False)
+            job.emit("stage", name="index folders")
+
+            def on_progress(folder_name: str, p) -> None:
+                job.total, job.done = p.total, p.done
+                if p.done == p.total or p.done % 5 == 0:
+                    job.emit("index", folder=folder_name, done=p.done, total=p.total,
+                             path=p.path, status=p.status)  # fmt: skip
+
+            lib = open_library(project.path, settings, index=True, on_progress=on_progress,
+                               stop=job.stop.is_set)  # fmt: skip
+            try:
+                cov = coverage(lib)
+            finally:
+                lib.close()
+            stopped = job.stop.is_set()
+            job.state = "cancelled" if stopped else "done"
+            job.emit("done", kind="index", status="interrupted" if stopped else "completed",
+                     dry_run=False, **cov)  # fmt: skip
+        except ConfigError as e:
+            job.state, job.error = "failed", str(e)
+            job.emit("error", message=str(e))
+        except Exception as e:  # noqa: BLE001
+            job.state, job.error = "failed", f"{type(e).__name__}: {e}"
+            job.emit("error", message=job.error, trace=traceback.format_exc()[-2000:])
+
     def cancel(self, pid: str) -> bool:
         j = self.jobs.get(pid)
         if not j or j.state != "running":
@@ -137,6 +183,11 @@ class JobManager:
             def on_stage(name: str) -> None:
                 job.emit("stage", name=name)
 
+            def on_index(folder_name: str, p) -> None:
+                if p.done == p.total or p.done % 10 == 0:
+                    job.emit("index", folder=folder_name, done=p.done, total=p.total,
+                             path=p.path, status=p.status)  # fmt: skip
+
             def on_plan(queued: int, reused: int) -> None:
                 job.total = queued
                 job.emit("plan", queued=queued, reused=reused)
@@ -152,7 +203,7 @@ class JobManager:
 
             opts = CheckOptions(
                 force=force, dry_run=dry_run, recheck=recheck, max_cost=max_cost,
-                on_stage=on_stage, on_result=on_result,
+                on_stage=on_stage, on_result=on_result, on_index=on_index,
                 on_plan=on_plan, openalex_key=resolve_secret("openalex_api_key"),
                 concurrency=settings.budget.concurrency,
             )  # fmt: skip

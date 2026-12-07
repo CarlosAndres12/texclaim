@@ -86,6 +86,27 @@ LABELS: dict[str, dict] = {
         "fig_list": "{n} figure(s) referred to: {ok} rendered, {bad} not rendered.",
         "fig_status": {"FULL_TEXT": "rendered", "FIGURE_NOT_RENDERED": "not rendered",
                        "UNUSED": "not referred to"},
+        "folders": "Folders", "folder_line": "{path} ({privacy}): {docs} documents, index at "
+        "`{index}` (it stores the documents' extracted text)",
+        "coverage_warning": "{bad} of {total} documents in the folders could not be read; "
+        "statements were checked without them (see Unreadable documents).",
+        "corpus_findings": "Statements checked against the folders",
+        "consulted": "Documents consulted",
+        "consulted_intro": "Folder documents the checks quoted, and what their checks found.",
+        "consulted_cols": "| document | date | used | checks | supports | partly | contradicts "
+        "| not found |",
+        "unreadable": "Unreadable documents",
+        "unreadable_none": "Every document in the folders was read.",
+        "ties": "Cited sources that match several folder documents",
+        "ties_intro": "Choose one with `texclaim corpus match KEY DOCUMENT`; your choice is "
+        "remembered.",
+        "privacy": {"confidential": "confidential", "public": "public"},
+        "yes": "yes", "no": "no", "superseded": "superseded by {ref}", "excluded": "excluded",
+        "changed": "evidence changed: {why}", "dated": "dated", "indexed": "indexed",
+        "slide": "slide", "status_words": {"scanned": "a scan, no text (OCR is not supported)",
+                                           "unsupported": "cannot be read",
+                                           "too_large": "larger than 50 MB", "empty": "no text",
+                                           "error": "could not be read"},
     },
     "es": {
         "title": "Informe de texclaim", "findings": "Hallazgos", "none": "Sin hallazgos.",
@@ -171,6 +192,28 @@ LABELS: dict[str, dict] = {
         "fig_list": "{n} figura(s) citadas en el texto: {ok} generadas, {bad} sin generar.",
         "fig_status": {"FULL_TEXT": "generada", "FIGURE_NOT_RENDERED": "sin generar",
                        "UNUSED": "no citada en el texto"},
+        "folders": "Carpetas", "folder_line": "{path} ({privacy}): {docs} documentos, índice en "
+        "`{index}` (guarda el texto extraído de los documentos)",
+        "coverage_warning": "{bad} de {total} documentos de las carpetas no se pudieron leer; "
+        "las afirmaciones se verificaron sin ellos (vea Documentos ilegibles).",
+        "corpus_findings": "Afirmaciones verificadas con las carpetas",
+        "consulted": "Documentos consultados",
+        "consulted_intro": "Documentos de las carpetas citados por las verificaciones y lo que "
+        "estas encontraron.",
+        "consulted_cols": "| documento | fecha | se usa | verificaciones | respalda | en parte | "
+        "contradice | no encontrado |",
+        "unreadable": "Documentos ilegibles",
+        "unreadable_none": "Se leyeron todos los documentos de las carpetas.",
+        "ties": "Fuentes citadas que coinciden con varios documentos de las carpetas",
+        "ties_intro": "Elija uno con `texclaim corpus match CLAVE DOCUMENTO`; su elección se "
+        "recuerda.",
+        "privacy": {"confidential": "confidencial", "public": "pública"},
+        "yes": "sí", "no": "no", "superseded": "sustituido por {ref}", "excluded": "excluido",
+        "changed": "la evidencia cambió: {why}", "dated": "fecha", "indexed": "indexado",
+        "slide": "diapositiva",
+        "status_words": {"scanned": "un escaneo sin texto (no hay OCR)",
+                         "unsupported": "no se puede leer", "too_large": "mayor de 50 MB",
+                         "empty": "sin texto", "error": "no se pudo leer"},
     },
 }  # fmt: skip
 
@@ -329,8 +372,33 @@ def _when(iso: str | None) -> str:
     return (iso.replace("T", " ")[:16] + " UTC") if iso else "-"
 
 
+def doc_where(q: dict, L: dict) -> str:
+    """A folder quote's provenance: document, page / slide / sheet cell / timestamp, date, file
+    SHA-256, index time."""
+    d = q["doc"]
+    parts = [f"`{esc(d.get('ref') or d.get('path'))}`"]
+    lab = q.get("page_label")
+    if q.get("timestamp"):
+        parts.append(q["timestamp"])
+    elif q.get("cell"):
+        parts.append(esc(q["cell"]))
+    elif lab and str(lab).startswith("slide"):
+        parts.append(f"{L.get('slide', 'slide')} {str(lab).split()[-1]}")
+    else:
+        parts.append(f"p. {lab or q.get('page')}")
+    if d.get("date"):
+        parts.append(f"{L.get('dated', 'dated')} {d['date']}")
+    if d.get("file_sha256"):
+        parts.append(f"sha256 {d['file_sha256'][:12]}")
+    if d.get("indexed_at"):
+        parts.append(f"{L.get('indexed', 'indexed')} {d['indexed_at'][:10]}")
+    return " · ".join(parts)
+
+
 def _quote(q: dict, key: str, version: str | None, L: dict) -> str:
     text = esc(q["text"].replace("\n", " "))
+    if q.get("doc"):  # a folder document (phase 27)
+        return f'**{L["evidence"]}:** "{text}"  \n{doc_where(q, L)}'
     if key == L["manuscript"]:  # internal evidence: pages are the manuscript's sections
         where = f"{key}" + (f" · {q['page_label']}" if q.get("page_label") else "")
         return f'**{L["evidence"]}:** "{text}"  \n{where}'
@@ -451,8 +519,72 @@ def _finding(f: dict, L: dict) -> str:
         out += ["", f"**{L['review']}:** {st}{note}"]
     scope = L["scopes"].get(f["evidence_scope"], f["evidence_scope"])
     conf = L["conf"].get(f["confidence"] or "", f["confidence"] or "-")
+    if f.get("evidence_changed"):
+        ch = f["evidence_changed"]
+        said = L.get("changed", "evidence changed: {why}").format(why=esc(ch["why"]))
+        out += ["", f"**{said}** (`{esc(ch['ref'])}`)"]
     out += ["", f"*{L['confidence']}: {conf} · {L['scope']}: {scope} · {L['model']}: {f['model']}*"]
     return "\n".join(out) + "\n"
+
+
+def _folder_summary(rep: dict, L: dict) -> list[str]:
+    c = rep.get("corpus")
+    if not c:
+        return []
+    out = []
+    for f in c.get("folders", []):
+        if not f.get("indexed"):
+            out.append(f"- {L['folders']}: {esc(f['path'])}: " + esc(f.get("error") or "-"))
+            continue
+        out.append("- " + L["folders"] + ": " + L["folder_line"].format(
+            path=esc(f["path"]), privacy=L["privacy"].get(f.get("privacy"), f.get("privacy")),
+            docs=f.get("documents", 0), index=esc(f.get("index", ""))))  # fmt: skip
+    cov = c.get("coverage") or {}
+    if cov.get("unreadable_documents"):
+        out.append(
+            "- **"
+            + L["coverage_warning"].format(bad=cov["unreadable_documents"], total=cov["documents"])
+            + "**"
+        )
+    return out
+
+
+def _folder_sections(rep: dict, L: dict) -> list[str]:
+    c = rep.get("corpus")
+    if not c:
+        return []
+    out = ["", f"## {L['consulted']}", "", L["consulted_intro"], ""]
+    if c.get("documents"):
+        out += [L["consulted_cols"], "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+        for d in c["documents"]:
+            used = L["yes"]
+            if d.get("superseded_by"):
+                used = L["superseded"].format(ref=esc(d["superseded_by"]))
+            elif d.get("exclude"):
+                used = L["excluded"]
+            out.append(f"| `{esc(d['ref'])}` | {d.get('date') or ''} | {used} | {d['checks']} | "
+                       f"{d['supports']} | {d['partial']} | {d['contradicts']} | "
+                       f"{d['not_found']} |")  # fmt: skip
+    else:
+        out.append(L["nothing"])
+    out += ["", f"## {L['unreadable']}", ""]
+    if c.get("unreadable"):
+        for x in c["unreadable"]:
+            why = L["status_words"].get(x["status"], x["status"])
+            detail = (
+                f" ({esc(x['reason'])})"
+                if x.get("reason") and x["status"] in ("error", "empty", "unsupported")
+                else ""
+            )
+            out.append(f"- `{esc(x['ref'])}`: {why}{detail}")
+    else:
+        out.append(L["unreadable_none"])
+    if c.get("ties"):
+        out += ["", f"## {L['ties']}", "", L["ties_intro"], ""]
+        for t in c["ties"]:
+            cands = ", ".join(f"`{esc(x)}`" for x in t["candidates"])
+            out.append(f"- `{esc(t['key'])}`: {cands}")
+    return out
 
 
 def fig_name(fig: dict, L: dict) -> str:
@@ -568,6 +700,7 @@ def render_markdown(rep: dict, lang: str | None = None) -> str:
     if L.get("profile"):
         names = PROFILE_NAMES["es" if es else "en"]
         lines.append(f"- {names['_title']}: {names.get(L['profile'], L['profile'])}")
+    lines += _folder_summary(rep, L)
     lines += [f"- {L['note']}: {esc(_note(n, es))}" for n in run["notes"]]
     ch = rep.get("changes")
     if ch:
@@ -588,6 +721,8 @@ def render_markdown(rep: dict, lang: str | None = None) -> str:
     shown = [f for f in shown if not f.get("figure")]
     against = [f for f in shown if f.get("bib_key") == "@doc"]
     shown = [f for f in shown if f.get("bib_key") != "@doc"]
+    on_folders = [f for f in shown if f.get("bib_key") == "@corpus"]
+    shown = [f for f in shown if f.get("bib_key") != "@corpus"]
     cited = [f for f in shown if f.get("claim_origin") == "cited" or f["kind"] == "claim"]
     concl = [f for f in shown if f.get("claim_origin") != "cited" and f["kind"] != "claim"
              and f.get("role")]  # fmt: skip
@@ -597,9 +732,13 @@ def render_markdown(rep: dict, lang: str | None = None) -> str:
     if ref:
         lines += ["", f"## {L['against'].format(name=esc(ref['name']))}", ""]
         lines += [_finding(f, L) for f in against] or [L["none"] + "\n"]
+    if rep.get("corpus"):
+        lines += ["", f"## {L['corpus_findings']}", ""]
+        lines += [_finding(f, L) for f in on_folders] or [L["none"] + "\n"]
     lines += ["", f"## {L['findings']}", ""]
     lines += [_finding(f, L) for f in cited] or [L["none"] + "\n"]
-    if concl or other or any(u.get("claim_origin") == "internal" and u["bib_key"] != "@doc"
+    if concl or other or any(u.get("claim_origin") == "internal"
+                             and u["bib_key"] not in ("@doc", "@corpus")
                              for u in rep["units"]):  # fmt: skip
         lines += [f"## {L['concl']}", ""]
         lines += [_finding(f, L) for f in concl] or [L["none"] + "\n"]
@@ -669,6 +808,7 @@ def render_markdown(rep: dict, lang: str | None = None) -> str:
     if fixes:
         keys = ", ".join(f"`{show_key(c['bib_key'])}`" for c in fixes)
         lines += ["", L["corrections"].format(n=len(fixes), keys=keys, file=CORRECTIONS_BIB)]
+    lines += _folder_sections(rep, L)
     lines += ["", f"## {L['manifest']}", "", L["cols"], "| --- | --- | --- | --- | --- | --- |"]
     for s in rep["sources"]:
         link = f"[{L['open']}]({s['link']})" if s["link"] else ""

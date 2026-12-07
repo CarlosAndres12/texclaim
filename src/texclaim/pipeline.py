@@ -38,14 +38,19 @@ class Prepared:
     # the reference document of `check --against`: {"file", "name", "text_sha256", "pages"}
     reference: dict | None = None
     fmt: object = None  # texclaim.formats.Prepared
+    # the attached folders of documents, opened and indexed (texclaim.corpus.service.Library);
+    # kept open only with prepare(keep_library=True), closed by the caller
+    library: object = None
+    corpus_matches: object = None  # texclaim.corpus.match.MatchResult
 
 
 def inventory_only(parsed: ParseResult) -> None:
     """Uncited statements stay in the claim inventory without a `@self` unit."""
     for c in parsed.claims:
         if c.origin == "internal":
-            c.origin = "uncited"
             c.citations = [k for k in c.citations if k.bib_key != "@self"]
+            if not c.citations:  # a `@corpus` unit keeps the statement checked (phase 27)
+                c.origin = "uncited"
 
 
 def write_self_spans(conn, self_result: SourceResult | None, spans: list) -> None:
@@ -70,9 +75,16 @@ def prepare(
     openalex_key: str | None = None,
     extractor=None,
     on_stage: Callable[[str], None] | None = None,
+    on_index: Callable | None = None,
+    keep_library: bool = False,
 ) -> Prepared:
+    """`on_index(folder, progress)` follows the indexing of attached folders of documents."""
     folder = folder.resolve()
     stage = on_stage or (lambda _name: None)
+    if settings.corpus.folders:  # no linked page is fetched while a confidential folder is on
+        from texclaim.corpus.privacy import without_fetching
+
+        settings = without_fetching(settings)
     stage("parse")
     if is_url(settings.main):  # a web page as the manuscript: fetched once, archived copy kept
         try:
@@ -89,6 +101,11 @@ def prepare(
         ag.attach(parsed.claims)
     elif not settings.internal.enabled:
         inventory_only(parsed)
+    use_corpus = bool(settings.corpus.folders) and not against and settings.corpus.uncited
+    if use_corpus:  # uncited statements are checked against the folders (phase 27)
+        from texclaim.corpus.units import attach as corpus_attach
+
+        corpus_attach(parsed.claims)
     formats.remap(fmt, parsed)
     notices = list(fmt.notices)
     from texclaim import profiles
@@ -102,7 +119,18 @@ def prepare(
     cache = GlobalCache(paths.global_cache_dir(cache_dir))
     figures: list = []
     reference: dict | None = None
+    library = None
+    matches = None
+    if not settings.corpus.folders:
+        from texclaim.corpus.match import save_state
+
+        save_state(folder, None)
     try:
+        if settings.corpus.folders:
+            from texclaim.corpus.service import open_library
+
+            stage("index folders")
+            library = open_library(folder, settings, cache_dir, index=True, on_progress=on_index)
         if settings.figures.enabled:
             from texclaim.figures.service import prepare_figures
 
@@ -162,6 +190,15 @@ def prepare(
                 r = results[k]
                 r.text_sha256 = store_doc(conn, doc)
                 r.language = r.language or detect_language(doc.full_text[:5000])
+            if library is not None:  # cited works, links and footnotes found in the folders
+                from texclaim.corpus.match import match_sources, save_state
+
+                matches = match_sources(library, folder, results, bibdb, fmt.links, conn)
+                save_state(folder, matches, [f.model_dump() for f in settings.corpus.folders])
+                if use_corpus:
+                    from texclaim.corpus.units import source_result
+
+                    results["@corpus"] = source_result(settings)
             if ref_doc is not None:
                 from texclaim import against as ag
 
@@ -199,12 +236,20 @@ def prepare(
             write_self_spans(conn, results.get("@self"), spans)
             results.pop("@self", None)  # the manuscript is not a cited work
             results.pop("@doc", None)  # nor is the reference document
+            results.pop("@corpus", None)  # nor are the folders
             for k in fig_results:  # nor are the figures
                 results.pop(k, None)
             gc_sources(conn)
         finally:
             conn.close()
+    except BaseException:
+        if library is not None:
+            library.close()
+        raise
     finally:
         cache.close()
+    if library is not None and not keep_library:
+        library.close()
+        library = None
     return Prepared(parsed, bibdb, results, budget, figures, profile, notices, list(fmt.links),
-                    reference, fmt)  # fmt: skip
+                    reference, fmt, library, matches)  # fmt: skip

@@ -69,8 +69,10 @@ function useRunEvents(pid: string, watching = false): RunState {
         qc.invalidateQueries({ queryKey: ["watch", pid] });
         qc.invalidateQueries({ queryKey: ["links-estimate", pid] });
         qc.invalidateQueries({ queryKey: ["cascade-preview", pid] });
+        qc.invalidateQueries({ queryKey: ["corpus", pid] });
       }
-      if (e.type === "done" && e.kind === "links") toast.success(t("checkLinks.done", { verified: e.verified, calls: e.calls }));
+      if (e.type === "done" && e.kind === "index") toast.success(t("folder.indexed", { documents: e.documents ?? 0, unreadable: e.unreadable_documents ?? 0 }));
+      else if (e.type === "done" && e.kind === "links") toast.success(t("checkLinks.done", { verified: e.verified, calls: e.calls }));
       else if (e.type === "done") toast.success(e.dry_run ? t("run.estimateDone") : t("run.done"));
       if (e.type === "error") toast.error(friendlyError(e.message ?? t("run.failed"), t));
     };

@@ -1,0 +1,3 @@
+Disaster recovery test 2023
+
+The 2023 test restored the EHR database in 6 hours, missing the 4-hour objective. Backups were then kept for 30 days.

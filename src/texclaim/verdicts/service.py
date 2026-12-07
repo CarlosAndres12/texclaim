@@ -83,12 +83,35 @@ def set_verdict(
         raise SelectorError(
             f"{claim.key} does not cite {source} (it cites: {', '.join(claim.bib_keys) or '-'})"
         )
+    evidence = with_document_sha(folder, evidence)
     prev, rec = store.set_verdict(
         folder, claim.info(), label, source=source, note=note, evidence=evidence
     )
     rebuild_reports(folder)
     return {"claim": claim.key, "target": store.target(claim.key, source), "previous": prev,
             "record": rec}  # fmt: skip
+
+
+def with_document_sha(folder: Path, evidence: str | dict | None) -> str | dict | None:
+    """Evidence naming a document of an attached folder records the file's SHA-256, so the
+    verdict is flagged `evidence_changed` when that file changes (PLAN_V4 §3.1)."""
+    ev = store.parse_evidence(evidence)
+    if not ev or ev.get("sha"):
+        return evidence
+    try:
+        from texclaim.config import load_settings
+        from texclaim.corpus.service import open_library, with_recorded_folders
+
+        settings = with_recorded_folders(folder, load_settings(folder))
+        if not settings.corpus.folders:
+            return evidence
+        with open_library(folder, settings) as lib:
+            got = lib.rows.get(ev["doc"])
+            if got is not None:
+                return {**ev, "sha": got[1]["file_sha256"]}
+    except Exception:  # noqa: BLE001 - evidence is kept as given
+        pass
+    return evidence
 
 
 def set_kind(folder: Path, selector: str, kind: str) -> dict:

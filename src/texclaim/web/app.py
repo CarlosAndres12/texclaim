@@ -411,6 +411,8 @@ def create_app(
                     "project (PDF, Word, Markdown, text, HTML, spreadsheet)",
                 )
             ws.against = ref.relative_to(p.path.resolve()).as_posix()
+        if ws.corpus_folders is not None:
+            ws.corpus_folders = _corpus_folders(p, ws.corpus_folders) or None
         if ws.watch and not p.external:
             raise HTTPException(400, "re-checking when files change needs a local folder project")
         p.settings = ws
@@ -862,6 +864,173 @@ def create_app(
             raise HTTPException(409, str(e)) from e
         return job.snapshot()
 
+    # ---- folders of documents (phase 27) -----------------------------------------------------
+    def corpus_settings(p: Project):
+        from texclaim.config import load_settings
+        from texclaim.corpus.service import with_recorded_folders
+
+        return with_recorded_folders(p.path, load_settings(p.path, cli=p.settings.overrides()))
+
+    def library(p: Project):
+        from texclaim.config import ConfigError
+        from texclaim.corpus.service import open_library
+
+        settings = corpus_settings(p)
+        if not settings.corpus.folders:
+            raise HTTPException(404, "no folder of documents is attached to this project")
+        try:
+            return settings, open_library(p.path, settings)
+        except ConfigError as e:
+            raise HTTPException(400, str(e)) from e
+
+    @app.get("/api/projects/{pid}/corpus")
+    def get_corpus(pid: str) -> dict:
+        """The attached folders: index location (it stores extracted text), coverage, the
+        documents with date, version and precedence, unreadable files, ties to settle."""
+        from texclaim.corpus import privacy
+        from texclaim.corpus.match import load_state
+        from texclaim.corpus.service import coverage, documents_json, folders_json
+
+        p = project(pid)
+        settings = corpus_settings(p)
+        out = {"folders": [], "documents": [], "coverage": {}, "ties": [], "stores_text": True,
+               "allowed_providers": settings.privacy.allowed_providers,
+               "tool_cli_consent": settings.privacy.tool_cli_consent}  # fmt: skip
+        if not settings.corpus.folders:
+            return out
+        try:
+            _s, lib = library(p)
+        except HTTPException as e:
+            return {**out, "error": e.detail,
+                    "folders": [f.model_dump() for f in settings.corpus.folders]}  # fmt: skip
+        try:
+            out.update(folders=folders_json(lib, settings) + [
+                {"path": m, "indexed": False} for m in lib.missing],
+                documents=documents_json(lib), coverage=coverage(lib),
+                ties=load_state(p.path).get("ties", []))  # fmt: skip
+        finally:
+            lib.close()
+        try:
+            out["privacy_notice"] = privacy.check(settings)
+        except Exception as e:  # noqa: BLE001 - shown, the run refuses later
+            out["privacy_error"] = str(e)
+        return out
+
+    @app.post("/api/projects/{pid}/corpus/index")
+    def index_corpus(pid: str) -> dict:
+        """Index the attached folders now, as a background job (kind "index"; follow /events:
+        `index` events carry done, total and the file read)."""
+        p = project(pid)
+        if not corpus_settings(p).corpus.folders:
+            raise HTTPException(400, "no folder of documents is attached to this project")
+        try:
+            return jobs.start_index(p).snapshot()
+        except RuntimeError as e:
+            raise HTTPException(409, str(e)) from e
+
+    @app.put("/api/projects/{pid}/corpus/documents")
+    def put_document(pid: str, body: Annotated[dict, Body()]) -> dict:
+        """{"document": "evidence/x.pdf", "changes": {"date": "2024-03", "version": null,
+        "authoritative": true, "exclude": false, "supersedes": ["evidence/old.pdf"]}}; null
+        removes your value. Only when the user decides it."""
+        from texclaim.config import ConfigError
+        from texclaim.corpus.service import set_document
+
+        p = project(pid)
+        _s, lib = library(p)
+        try:
+            rec = set_document(p.path, lib, str(body.get("document") or ""),
+                               dict(body.get("changes") or {}))  # fmt: skip
+        except ConfigError as e:
+            raise HTTPException(400, str(e)) from e
+        finally:
+            lib.close()
+        return {"document": body.get("document"), "record": rec}
+
+    @app.put("/api/projects/{pid}/corpus/matches")
+    def put_match(pid: str, body: Annotated[dict, Body()]) -> dict:
+        """{"key": "smith2020", "document": "evidence/x.pdf"} (null forgets the choice)."""
+        from texclaim.config import ConfigError
+        from texclaim.corpus.match import set_match
+
+        p = project(pid)
+        _s, lib = library(p)
+        try:
+            set_match(p.path, lib, str(body.get("key") or ""), body.get("document") or None)
+        except ConfigError as e:
+            raise HTTPException(400, str(e)) from e
+        finally:
+            lib.close()
+        return {"key": body.get("key"), "document": body.get("document")}
+
+    @app.get("/api/projects/{pid}/corpus/search")
+    def search_corpus(pid: str, q: str, limit: int = 20) -> list[dict]:
+        from texclaim.corpus.cli import search
+        from texclaim.corpus.service import ref_of
+
+        p = project(pid)
+        _s, lib = library(p)
+        try:
+            out = []
+            for f in lib.folders:
+                for h in search(f.corpus, q, min(max(limit, 1), 100)):
+                    out.append({**h, "ref": ref_of(f.path, h["path"]), "folder": f.path})
+        finally:
+            lib.close()
+        out.sort(key=lambda h: (-h["score"], h["chunk_id"]))
+        return out[:limit]
+
+    @app.get("/api/projects/{pid}/corpus/view")
+    def document_view(pid: str, document: str) -> dict:
+        """What one document supports, partly supports or contradicts (from the last report)."""
+        from texclaim.corpus.report import document_view as view
+
+        r = report(project(pid))
+        if r is None:
+            raise HTTPException(404, "no report yet; run a check first")
+        return view(r, document)
+
+    @app.post("/api/projects/{pid}/corpus/forget")
+    def forget_corpus(pid: str, body: Annotated[dict, Body()]) -> dict:
+        """{"path": "evidence"}: delete that folder's index (its extracted text)."""
+        from texclaim.corpus.index import forget
+        from texclaim.corpus.service import folder_root
+
+        p = project(pid)
+        path = str(body.get("path") or "")
+        if path not in {f.path for f in corpus_settings(p).corpus.folders}:
+            raise HTTPException(404, "no such attached folder")
+        j = jobs.current(pid)
+        if j and j.state == "running":
+            raise HTTPException(409, "a run is in progress for this project")
+        return {"deleted": forget(folder_root(p.path, path))}
+
+    @app.get("/api/projects/{pid}/matrix.{fmt}")
+    def download_matrix(pid: str, fmt: str) -> Response:
+        """The evidence matrix: claim, verdict, document, location, quote, reviewer, date."""
+        from texclaim.corpus.report import matrix_csv, matrix_xlsx
+
+        p = project(pid)
+        r = report(p)
+        if r is None:
+            raise HTTPException(404, "no report yet; run a check first")
+        lang = (r.get("run") or {}).get("report_language") or "en"
+        name = f"{_slug(p.name)}_evidence_matrix.{fmt}"
+        if fmt == "xlsx":
+            body, media = (
+                matrix_xlsx(r, lang),
+                ("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+            )
+        elif fmt == "csv":
+            body, media = matrix_csv(r, lang), "text/csv; charset=utf-8"
+        else:
+            raise HTTPException(400, "format must be xlsx or csv")
+        return Response(
+            body,
+            media_type=media,
+            headers={"Content-Disposition": f'attachment; filename="{name}"'},
+        )
+
     @app.get("/api/projects/{pid}/corrections.bib")
     def download_corrections(pid: str) -> Response:
         """Suggested .bib corrections from the last check; the user's .bib is never changed."""
@@ -1113,6 +1282,30 @@ NO_MANUSCRIPT = (
     "a Markdown (.md), Word (.docx), OpenDocument (.odt), RTF, EPUB, HTML or text (.txt) file, "
     "or a PDF with a text layer on its own."
 )
+
+
+def _corpus_folders(p: Project, folders: list) -> list[dict]:
+    """Validate the attached folders: an existing directory (absolute, or relative to the
+    project), not the project folder itself, privacy confidential or public."""
+    out = []
+    for f in folders or []:
+        if isinstance(f, str):
+            f = {"path": f}
+        path = str((f or {}).get("path") or "").strip()
+        if not path:
+            continue
+        privacy = (f or {}).get("privacy") or "public"
+        if privacy not in ("confidential", "public"):
+            raise HTTPException(400, "privacy must be confidential or public")
+        root = Path(path).expanduser()
+        root = (root if root.is_absolute() else p.path / root).resolve()
+        if not root.is_dir():
+            raise HTTPException(400, f"folder not found: {path}")
+        if root == p.path.resolve():
+            raise HTTPException(400, "the folder of documents cannot be the project folder "
+                                "itself; use a subfolder")  # fmt: skip
+        out.append({"path": path, "privacy": privacy})
+    return out
 
 
 def _single_pdf(folder: Path, stored: list[str]) -> str | None:

@@ -1,0 +1,13 @@
+From: Identity Team <iam@harbor-clinics.example>
+To: all-managers@harbor-clinics.example
+Date: Tue, 30 Apr 2024 17:05:00 +0000
+Subject: MFA rollout complete
+Message-ID: <56602207@harbor-clinics.example>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+Multi-factor authentication is now enforced for all 412 staff accounts on ema=
+il and VPN, as of today, 30 April 2024. The only exceptions are 6 service acc=
+ounts used by the laboratory analysers, which are restricted to the internal =
+network.

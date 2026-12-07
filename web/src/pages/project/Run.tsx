@@ -134,6 +134,8 @@ export default function RunTab({ project }: { project: Project }) {
                   </div>
                 ) : e.type === "stage" ? (
                   <span className="font-medium">{t(`run.stage.${e.name}`, { defaultValue: String(e.name) })}</span>
+                ) : e.type === "index" ? (
+                  <span className="min-w-0 flex-1 truncate text-muted-foreground" data-testid="index-event">{t("folder.indexing", { folder: String(e.folder), done: e.done, total: e.total })} <span className="font-mono text-[11px]">{String(e.path ?? "")}</span></span>
                 ) : e.type === "notice" ? (
                   <span className="text-muted-foreground">{translateNotice(String(e.message), t)}</span>
                 ) : e.type === "plan" ? (

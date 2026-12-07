@@ -1,0 +1,3 @@
+SIEM deployment status, June 2024
+
+60% of log sources have been onboarded. Completion is planned for September 2024.
