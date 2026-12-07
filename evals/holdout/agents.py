@@ -186,8 +186,11 @@ def with_retries(fn, tries: int = 3):
         try:
             return fn()
         except QuotaError as e:
-            print(f"{time.strftime('%H:%M:%S')} {e}; waiting {e.wait + 30:.0f} s", flush=True)
-            time.sleep(e.wait + 30)
+            # "Resets in" can name the end of the whole window while quota frees earlier:
+            # wait at most 15 minutes, then try again.
+            wait = min(e.wait + 30, 900)
+            print(f"{time.strftime('%H:%M:%S')} {e}; waiting {wait:.0f} s", flush=True)
+            time.sleep(wait)
         except OutputLimitError:
             raise
         except (AgentError, ValueError) as e:
