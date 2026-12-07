@@ -71,8 +71,11 @@ def folder_id(root: Path) -> str:
     return hashlib.sha256(str(root.resolve()).encode()).hexdigest()[:16]
 
 
-def index_dir(root: Path, cache_dir: Path | None = None) -> Path:
-    return paths.global_cache_dir(cache_dir) / "corpora" / folder_id(root)
+def index_dir(root: Path, cache_dir: Path | None = None, scope: str = "") -> Path:
+    """`scope` "pages": the index of a multi-document project's own documents (phase 30), kept
+    apart from an index of the whole folder."""
+    name = folder_id(root) + (f"-{scope}" if scope else "")
+    return paths.global_cache_dir(cache_dir) / "corpora" / name
 
 
 def require_fts5() -> None:
@@ -165,9 +168,20 @@ def _work(args: tuple[str, str, str | None]) -> tuple[str, str, list[readers.Rea
 class Corpus:
     """One folder's index. Open with `Corpus.open(root)`; `index()` brings it up to date."""
 
-    def __init__(self, root: Path, cache_dir: Path | None = None, *, create: bool = True) -> None:
+    def __init__(
+        self,
+        root: Path,
+        cache_dir: Path | None = None,
+        *,
+        create: bool = True,
+        files: list[str] | None = None,
+        scope: str = "",
+    ) -> None:
+        """`files` (with a `scope`): index only these files of the folder (the documents of a
+        multi-document project)."""
         self.root = root.resolve()
-        self.dir = index_dir(self.root, cache_dir)
+        self.files = set(files) if files is not None else None
+        self.dir = index_dir(self.root, cache_dir, scope)
         self.db_path = self.dir / "corpus.db"
         if not create and not self.db_path.exists():
             raise ConfigError(f"{self.root} has not been indexed; run `texclaim corpus index`")
@@ -214,6 +228,8 @@ class Corpus:
         st = IndexStats()
         rv = reader_version()
         files = walk(self.root)
+        if self.files is not None:
+            files = [f for f in files if f[0] in self.files]
         st.files = len(files)
         known = {r["path"]: r for r in self.conn.execute("SELECT * FROM files")}
         present = {rel for rel, *_ in files}
@@ -546,14 +562,16 @@ def _first_line(doc) -> str:
 
 
 def forget(root: Path, cache_dir: Path | None = None) -> bool:
-    """Delete a folder's index (the extracted text). Returns whether there was one."""
+    """Delete a folder's index (the extracted text), and the index of its documents when it is a
+    multi-document project. Returns whether there was one."""
     import shutil
 
-    d = index_dir(root, cache_dir)
-    if not d.exists():
-        return False
-    shutil.rmtree(d)
-    return True
+    found = False
+    for d in (index_dir(root, cache_dir), index_dir(root, cache_dir, "pages")):
+        if d.exists():
+            shutil.rmtree(d)
+            found = True
+    return found
 
 
 def open_corpus(root: Path, cache_dir: Path | None = None, create: bool = True) -> Corpus:

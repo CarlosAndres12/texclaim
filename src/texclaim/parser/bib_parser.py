@@ -211,6 +211,31 @@ def parse_bib_files(paper: Path, root_rel: str, resources: list[BibResource]) ->
     return db
 
 
+def parse_project_bibs(paper: Path, parsed) -> BibDatabase:
+    """The bibliography of a parsed manuscript; for a multi-document project, every document's
+    bibliography resolved against its own root and joined (the first definition of a key wins)."""
+    sets = getattr(parsed, "bib_sets", None)
+    if not sets:
+        return parse_bib_files(paper, parsed.root, parsed.bib_resources)
+    out = BibDatabase()
+    seen: set[str] = set()
+    for root, resources in sets:
+        db = parse_bib_files(paper, root, resources)
+        for f in db.files:
+            if f.path not in seen:
+                seen.add(f.path)
+                out.files.append(f)
+        for k, e in db.entries.items():
+            out.entries.setdefault(k, e)
+        for k, v in db.duplicates.items():
+            out.duplicates.setdefault(k, v)
+        for k, v in db.malformed.items():
+            out.malformed.setdefault(k, v)
+        out.diagnostics.extend(db.diagnostics)
+    _resolve_crossrefs(out)
+    return out
+
+
 def _resolve_crossrefs(db: BibDatabase) -> None:
     for e in db.entries.values():
         parent = db.entries.get(e.raw_fields.get("crossref", ""))

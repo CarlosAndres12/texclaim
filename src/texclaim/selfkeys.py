@@ -67,7 +67,7 @@ def paragraphs(page_text: str) -> list[str]:
 
 
 def layout(conn: sqlite3.Connection, sha: str) -> SelfLayout | None:
-    from texclaim.internal import top_section
+    from texclaim.internal import DOC_SEP, self_title
 
     rows = conn.execute(
         "SELECT page_index, page_label, text FROM source_pages WHERE text_sha256=?"
@@ -78,12 +78,16 @@ def layout(conn: sqlite3.Connection, sha: str) -> SelfLayout | None:
         return None
     out = SelfLayout(sha, {}, {}, {})
     roles = conn.execute(
-        "SELECT DISTINCT section_path, role FROM claims WHERE role IN ('abstract','conclusion')"
+        "SELECT DISTINCT section_path, role, document FROM claims"
+        " WHERE role IN ('abstract','conclusion')"
     ).fetchall()
-    summary_titles = {top_section(r["section_path"] or "", r["role"])[:40] for r in roles}
+    summary_titles = set()
+    for r in roles:
+        t = self_title(r["section_path"] or "", r["role"], r["document"] or "")
+        summary_titles.add(t if r["document"] else t[:40])
     for r in rows:
         i, text = r["page_index"], r["text"]
-        head = text.split("\n", 1)[0].strip()
+        head = text.split("\n", 1)[0].strip().split(DOC_SEP, 1)[-1]
         title = (r["page_label"] or head).strip()
         out.titles[i] = title
         out.hashes[i] = hashlib.sha256(text.encode()).hexdigest()
@@ -140,18 +144,22 @@ def choose(
     query: str,
     passage_budget: int,
 ) -> SelfChoice:
-    wanted = {i for i in lay.titles if i not in lay.summary}
+    from texclaim.internal import page_document
+
+    doc = page_document(own_title)  # a multi-document project: only the statement's document
+    mine = {i for i, t in lay.titles.items() if page_document(t) == doc}
+    wanted = {i for i in mine if i not in lay.summary}
     for t in [own_title, *premise_titles]:
         i = lay.page_of(t)
         if i is not None:
             wanted.add(i)
     if not wanted:
-        wanted = set(lay.titles)
+        wanted = set(mine or lay.titles)
     pages = sorted(wanted)
     words = set(content_tokens(claim_text, 3))
     scored = sorted(
         ((len(words & w), pos) for pos, (_h, w, _t) in lay.paras.items()
-         if pos[0] not in wanted and len(words & w) >= MIN_SHARED),
+         if pos[0] not in wanted and pos[0] in mine and len(words & w) >= MIN_SHARED),
         key=lambda x: (-x[0], x[1]),
     )  # fmt: skip
     paras = sorted(pos for _n, pos in scored[:SUMMARY_PARAGRAPHS])

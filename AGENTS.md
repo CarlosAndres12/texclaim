@@ -182,6 +182,42 @@ text such as `[00:02:09] BECKER: ...`), linked documents and folder documents.
   `.texclaim/verdicts.json` (`attributions`, `speakers`) and used by the next check. Read them
   with `texclaim attribution list P [--json]` or `GET /api/projects/{id}/attributions`.
 
+### Several documents in one project (multi-document)
+
+A project may hold several manuscripts: a website's pages, a set of policies, a report series,
+chapters in separate files. `texclaim check site/ --all` (or `--document FILE`, repeatable, glob
+patterns allowed; or `documents = "all"` in `config.toml`; or the project setting `documents`)
+checks **every document as a manuscript**: each statement against its own document (`@self`)
+and, as `@corpus`, against the best passages of the other documents (the folder retrieval above,
+never their full text; a statement no other document talks about gets no model call). The
+choice is stored in `.texclaim/documents.json` (kept by `texclaim clean`, committable);
+`texclaim documents DIR [all|FILE...] [--clear] [--json]` shows or changes it; `--main FILE`
+checks one document. The web app opens a folder (or upload) with several manuscripts this way.
+
+- Documents: Markdown, Word, ODT, RTF, EPUB, HTML, text and LaTeX roots (a `\documentclass`
+  and `\begin{document}`); PDFs only when named; attached folders, the `--against` file, the PDF
+  folders and README-like files never. Fewer than two documents found: one manuscript, keys
+  unchanged.
+- Claim keys stay `K-<hash>[#n]` (ordinals per document); a text an earlier document already
+  holds gets the later document's tag: `K-<hash>@<tag>[#n]`.
+- Dependency links may cross documents (copies are `repeats`; a `@corpus` quote holding another
+  document's statement gives an evidence link; a number with its unit plus two shared words is a
+  cue); between documents the sentence that names the other document rests on it, else the later
+  document on the earlier. The cascade follows active links across documents.
+- **Contradictions across documents** are found in code when reports are written: findings of
+  kind `contradiction`, code `CROSS_DOC_CONTRADICTION`, with `file`/`line`/`claim_key`/`document`
+  and `other` (the second location), `values` (`unit`, `here`, `there`), `detail`. They never
+  change a verdict and fail only with `--fail-on contradiction`.
+- Reports: `documents` (`documents[]` rows with `statements`, `checks`, `findings`,
+  `contradictions`; `contradictions`; `cross_document_links`), `document` on units, claims and
+  findings, `other_location` on `@corpus` units whose quote holds another document's statement,
+  `cross_document`/`dependent_document`/`premise_document` on links. Without folders of its own,
+  a `@corpus` Not found is no finding ("not in the other documents" is normal).
+- Deferred: figures and the manuscript's own tables are not checked in a multi-document project.
+- API: `GET /api/projects/{id}/documents` (`choice`, `documents`, `found`, `multi`, `rows`,
+  `contradictions`, `cross_document_links`); project setting `documents` (`["all"]`, a list, or
+  null for one manuscript; also written to `.texclaim/documents.json`).
+
 ## 2. Choose a model (one of three ways)
 
 | Way | Model string | Needs |
@@ -256,7 +292,8 @@ checks are off), `links_verify` (model|off: blind link checks, default model), `
 `profile` (academic|report|compliance|contract|news|statistics; null = auto, decided once),
 `claim_types` (checked statement types outside academic; null = all but opinion),
 `against` (a file of the project every statement is checked against; null = off), `web_fetch`
-(auto|on|off: fetch linked web pages), `link_folders` (`{"https://intranet/docs/": "/abs/folder"}`).
+(auto|on|off: fetch linked web pages), `link_folders` (`{"https://intranet/docs/": "/abs/folder"}`),
+`documents` (`["all"]` or a list: a multi-document project; null = one manuscript).
 `null` means the default.
 
 Other endpoints: `POST /api/projects` (multipart `files`, `name`; a lone PDF becomes the
@@ -321,6 +358,8 @@ texclaim check paper/                      # LaTeX, Markdown, Word, ODT, RTF, EP
 texclaim check memo/ --main policy.pdf --profile compliance   # a PDF with a text layer, compliance labels
 texclaim check news/ --main https://example.org/story        # a web page (archived copy)
 texclaim profile paper/                    # show (or set: `texclaim profile paper/ report`) the profile
+texclaim check site/ --all                 # every document a manuscript, the others its folder (remembered)
+texclaim documents site/ [all|FILE...] [--clear]   # show or set the documents of the project
 texclaim check paper/ --model cli:claude --claim-scope two --internal-section Results
 texclaim export paper/ --format docx       # or html; pdf = compiled PDF copy with margin notes
 texclaim export memo/ --format docx-comments   # Word copy of the manuscript with a comment per finding

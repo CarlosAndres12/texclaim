@@ -256,7 +256,10 @@ def create_app(
         if pdf:  # only a PDF: it is the manuscript (a folder's PDFs are usually cited works)
             p.settings.main = pdf
             store.save(p)
-        problem = _manuscript_problem(p.path, p.settings.main)
+        if not p.settings.main and _several(p.path):  # several manuscripts: check them all
+            _set_documents(p, ["all"])
+            store.save(p)
+        problem = None if p.settings.documents else _manuscript_problem(p.path, p.settings.main)
         if problem:
             store.delete(p.id)
             raise HTTPException(400, problem)
@@ -297,10 +300,15 @@ def create_app(
             raise HTTPException(
                 400, "Enter the full path of an existing folder, for example /home/me/paper."
             )
-        problem = _manuscript_problem(path)
+        several = _several(path)
+        problem = None if several else _manuscript_problem(path)
         if problem:
             raise HTTPException(400, problem)
-        return store.create(body.get("name") or path.name, folder=path).to_json()
+        p = store.create(body.get("name") or path.name, folder=path)
+        if several:  # several manuscripts in the folder: a multi-document project (phase 30)
+            _set_documents(p, ["all"])
+            store.save(p)
+        return p.to_json()
 
     @app.get("/api/projects/{pid}/profile")
     def get_profile(pid: str) -> dict:
@@ -413,6 +421,13 @@ def create_app(
             ws.against = ref.relative_to(p.path.resolve()).as_posix()
         if ws.corpus_folders is not None:
             ws.corpus_folders = _corpus_folders(p, ws.corpus_folders) or None
+        if "documents" in body and (ws.documents or None) != (p.settings.documents or None):
+            from texclaim.config import ConfigError
+
+            try:
+                _set_documents(p, ws.documents or None, ws)
+            except ConfigError as e:
+                raise HTTPException(400, str(e)) from e
         if ws.watch and not p.external:
             raise HTTPException(400, "re-checking when files change needs a local folder project")
         p.settings = ws
@@ -437,6 +452,34 @@ def create_app(
         if job and job.state == "running":
             return {"files_changed": [], "claims_changed": 0, "claims_removed": 0, "running": True}
         return stale(p.path)
+
+    @app.get("/api/projects/{pid}/documents")
+    def get_documents(pid: str) -> dict:
+        """Multi-document projects (phase 30): the documents checked as manuscripts, the
+        manuscript documents found in the folder, the choice, and each document's counts from
+        the last report."""
+        from texclaim import documents
+        from texclaim.config import ConfigError, load_settings
+
+        p = project(pid)
+        try:
+            settings = load_settings(p.path, cli=p.settings.overrides())
+            chosen = documents.choice(p.path, settings)
+            docs = documents.expand(p.path, chosen, settings) if chosen else []
+            found = documents.discover(p.path, settings)
+        except ConfigError as e:
+            raise HTTPException(400, str(e)) from e
+        r = report(p) or {}
+        rows = (r.get("documents") or {}).get("documents") or []
+        return {
+            "choice": chosen,
+            "documents": docs,
+            "found": found,
+            "multi": len(docs) >= 2,
+            "rows": rows,
+            "contradictions": (r.get("documents") or {}).get("contradictions", 0),
+            "cross_document_links": (r.get("documents") or {}).get("cross_document_links", 0),
+        }
 
     @app.get("/api/projects/{pid}/outline")
     def outline(pid: str) -> dict:
@@ -1373,6 +1416,39 @@ def _url_name(url: str) -> str:
     return (tail[-1] if tail else parts.hostname or "article")[:80]
 
 
+def _several(folder: Path) -> bool:
+    """Whether the folder holds several manuscript documents and no single one is the main file
+    (phase 30: such a project checks them all)."""
+    from texclaim import documents, formats
+    from texclaim.config import ConfigError
+    from texclaim.parser.root_finder import find_root
+
+    try:
+        kind, _doc = formats.detect(folder, None)
+        if kind == "latex":
+            find_root(folder, None)
+        return False
+    except ConfigError as e:
+        if "several candidate" not in str(e):
+            return False
+    try:
+        return len(documents.discover(folder)) >= 2
+    except ConfigError:
+        return False
+
+
+def _set_documents(p: Project, value: list[str] | None, ws=None) -> None:
+    """The documents of a project, in its web settings and in .texclaim/documents.json (so the
+    CLI, rebuilt reports and the stale marker read the same documents)."""
+    from texclaim import documents
+
+    value = [str(x) for x in value] if value else None
+    if value:
+        documents.expand(p.path, value)
+    (ws or p.settings).documents = value
+    documents.save_choice(p.path, value)
+
+
 def _manuscript_problem(folder: Path, main: str | None = None) -> str | None:
     from texclaim import formats
     from texclaim.config import ConfigError
@@ -1401,7 +1477,8 @@ def _manuscript_problem(folder: Path, main: str | None = None) -> str | None:
             return (
                 "Several possible main files: "
                 + msg.split(":", 1)[-1].strip()
-                + ". Upload one manuscript per project, or set the main file in Settings."
+                + ". Check them all as one project (Settings → Documents), or set the main file "
+                "in Settings."
             )
         return msg
     return None
@@ -1457,6 +1534,9 @@ def _summary(r: dict) -> dict:
             )
         ),
         "units": len(r["units"]),
+        "contradictions": sum(
+            1 for f in r["findings"] if f.get("kind") == "contradiction" and not f.get("suppressed")
+        ),
         "claims": run["counts"]["claims"],
         "cost": run["llm_cost_usd"],
         "models": run["models"],
@@ -1502,16 +1582,24 @@ def _outline(p: Project) -> dict:
         top = (c.section_path or "").split(" > ")[0] or ("Abstract" if c.role == "abstract" else "")
         if not top:
             top = "Front matter"
+        if c.document:  # a multi-document project: sections of each document
+            top = f"{c.document} \u203a {top}"
         s = sections.setdefault(top, {"title": top, "cited": 0, "internal": 0, "role": c.role})
         s["cited" if c.origin == "cited" else "internal"] += 1
         if c.role:
             roles[c.role] += 1
     keys = sorted({k.bib_key for c in parsed.claims for k in c.citations
                    if not k.bib_key.startswith("@")})  # fmt: skip
+    multi = fmt.kind == "multi"
     return {
         "kind": fmt.kind,
         "profile": profile,
-        "main": fmt.original or parsed.root,
+        "main": None if multi else (fmt.original or parsed.root),
+        "documents": [
+            {"document": d.document, "kind": d.kind, "unit_label": d.unit_label} for d in fmt.docs
+        ]
+        if multi
+        else [],
         "unit_label": fmt.unit_label,
         "sections": list(sections.values()),
         "roles": dict(roles),
@@ -1526,11 +1614,26 @@ def _outline(p: Project) -> dict:
 
 
 def _document(p: Project) -> dict:
-    """Manuscript text for the document view: one entry per file, with lines or paragraphs."""
+    """Manuscript text for the document view: one entry per file, with lines or paragraphs (in a
+    multi-document project, every document's files)."""
+    from texclaim import documents
+    from texclaim.config import load_settings
+
+    settings = load_settings(p.path, cli=p.settings.overrides())
+    docs = documents.resolve(p.path, settings)
+    if docs:
+        files = []
+        for d in docs:
+            files += _document_files(p, d)["files"]
+        return {"kind": "multi", "files": files, "documents": docs}
+    return _document_files(p, p.settings.main)
+
+
+def _document_files(p: Project, main: str | None) -> dict:
     from texclaim import formats
     from texclaim.parser.root_finder import find_root
 
-    kind, doc = formats.detect(p.path, p.settings.main)
+    kind, doc = formats.detect(p.path, main)
     files = []
     if kind == "docx" and doc is not None:
         md = formats.docx_to_markdown(doc)
@@ -1539,7 +1642,7 @@ def _document(p: Project) -> dict:
             "lines": [re.sub(r"^#{1,6}\s+", "", p) for p in formats._paragraphs(md)],
         })  # fmt: skip
     elif kind in ("odt", "rtf", "epub", "html", "txt", "pdf") and doc is not None:
-        prep = formats.prepare(p.path, p.settings.main)  # the same units the locations use
+        prep = formats.prepare(p.path, main)  # the same units the locations use
         files.append({
             "path": doc.relative_to(p.path).as_posix(), "unit": prep.unit_label,
             "lines": prep.units, "meta": prep.meta,
@@ -1553,7 +1656,7 @@ def _document(p: Project) -> dict:
     else:
         from texclaim.parser.latex_graph import build_graph
 
-        root = find_root(p.path, p.settings.main)
+        root = find_root(p.path, main)
         for f in build_graph(p.path, root).files:
             files.append({"path": f.path, "unit": "line", "lines": f.text.splitlines()})
     return {"kind": kind, "files": files}

@@ -14,7 +14,7 @@ from texclaim.db.source_store import gc_sources
 from texclaim.db.state_store import open_db
 from texclaim.formats.fetch import FetchError, is_url, materialize
 from texclaim.parser import ParseResult
-from texclaim.parser.bib_parser import BibDatabase, parse_bib_files
+from texclaim.parser.bib_parser import BibDatabase, parse_project_bibs
 from texclaim.snapshot import write_snapshot
 from texclaim.sources.budget import RunBudget
 from texclaim.sources.catalog import resolve_sources
@@ -94,6 +94,8 @@ def prepare(
     # Uncited sentences are always extracted: they are the claim inventory (verdicts can be set
     # on them). Without internal checks they get no `@self` unit, so nothing new is checked.
     fmt, parsed, profile = formats.parse(folder, settings)
+    # a multi-document project (phase 30): the other documents are each one's folder
+    pages = [f.document for f in fmt.docs] if fmt.kind == "multi" else []
     against = settings.against
     if against:  # every statement is checked against the reference document
         from texclaim import against as ag
@@ -101,7 +103,8 @@ def prepare(
         ag.attach(parsed.claims)
     elif not settings.internal.enabled:
         inventory_only(parsed)
-    use_corpus = bool(settings.corpus.folders) and not against and settings.corpus.uncited
+    folders_or_pages = bool(settings.corpus.folders) or bool(pages)
+    use_corpus = folders_or_pages and not against and settings.corpus.uncited
     if use_corpus:  # uncited statements are checked against the folders (phase 27)
         from texclaim.corpus.units import attach as corpus_attach
 
@@ -115,29 +118,30 @@ def prepare(
 
         for c in parsed.claims:
             c.attribution = attribution(c.text_norm)
-    bibdb = parse_bib_files(folder, parsed.root, parsed.bib_resources)
+    bibdb = parse_project_bibs(folder, parsed)
     cache = GlobalCache(paths.global_cache_dir(cache_dir))
     figures: list = []
     reference: dict | None = None
     library = None
     matches = None
-    if not settings.corpus.folders:
+    if not settings.corpus.folders and not pages:
         from texclaim.corpus.match import save_state
 
         save_state(folder, None)
     try:
-        if settings.corpus.folders:
+        if settings.corpus.folders or pages:
             from texclaim.corpus.service import open_library
 
             stage("index folders")
-            library = open_library(folder, settings, cache_dir, index=True, on_progress=on_index)
-        if settings.figures.enabled:
+            library = open_library(folder, settings, cache_dir, index=True, on_progress=on_index,
+                                   pages=pages)  # fmt: skip
+        if settings.figures.enabled and not pages:  # one manuscript only (phase 30 deferred)
             from texclaim.figures.service import prepare_figures
 
             stage("figures")
             figures = prepare_figures(folder, parsed, fmt, cache.root)
         tables: list = []
-        if settings.tables.enabled and not profiles.is_academic(profile):
+        if settings.tables.enabled and not profiles.is_academic(profile) and not pages:
             from texclaim.tables import manuscript as mt
 
             tables = mt.inventory(parsed, fmt.kind == "latex")

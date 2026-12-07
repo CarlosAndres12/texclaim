@@ -187,6 +187,13 @@ def build_report(
         units_by_claim.setdefault(r["claim_pk"], []).append(units[r["unit_key"]])
     unit_list = list(units.values())
     figures = _figures(conn, unit_list)
+    from texclaim import documents as mdocs
+    from texclaim.reporting import crossdoc
+
+    doc_of = mdocs.of_claims(conn)  # multi-document projects (phase 30); {} otherwise
+    if doc_of:
+        for u in unit_list:
+            u["document"] = doc_of.get(u["claim_key"] or "", "")
 
     crows = vw.claim_rows(conn)
     view = vw.human_view(paper, crows)
@@ -196,9 +203,31 @@ def build_report(
     for c in claims:
         c["premises"], c["dependents"] = links.for_claim(c["key"])
         c["link_notes"] = links.notes.get(c["key"], [])
+        if doc_of:
+            c["document"] = doc_of.get(c["key"], "")
+    cross_links = crossdoc.link_documents(links.links, doc_of) if doc_of else 0
     cstate = ds.load_state(conn, paper, rows=crows, view=view, links=links.links)
     dr.apply(cstate, claims, units_by_claim, run["run_id"] if run else None, links.notes)
-    findings = compute_findings(unit_list, claims, crows, units_by_claim)
+    pages_only = False
+    if doc_of:
+        from texclaim.corpus.service import with_recorded_folders
+
+        crossdoc.other_locations(unit_list, claims)
+        pages_only = not with_recorded_folders(paper, settings).corpus.folders
+    findings = compute_findings(unit_list, claims, crows, units_by_claim, pages_only=pages_only)
+    docs_section = None
+    if doc_of:
+        findings += crossdoc.contradictions(conn)
+        for f in findings:
+            if not f.get("document"):
+                f["document"] = doc_of.get(f.get("claim_key") or "", "")
+        docs = mdocs.in_db(conn)
+        docs_section = {
+            "documents": crossdoc.documents_section(docs, unit_list, claims, findings),
+            "contradictions": sum(1 for f in findings if f.get("kind") == "contradiction"),
+            "cross_document_links": cross_links,
+            "folder": "the other documents of the project (best passages)",
+        }  # fmt: skip
     from texclaim import profiles
 
     profile = (profiles.stored(paper) or {}).get("profile") or profiles.ACADEMIC
@@ -287,6 +316,7 @@ def build_report(
             "links": {st: sum(1 for x in links.links if x["status"] == st)
                       for st in ("active", "suggested", "rejected")},
             "cascade": dr.summary(cstate),
+            **({"documents": len(docs_section["documents"])} if docs_section else {}),
         },
         "source_coverage": cov,
         "notes": list(notes or []) + (["\\includeonly is ignored: every included file was checked"]
@@ -308,6 +338,7 @@ def build_report(
         **({"reference_document": reference} if reference else {}),
         **({"corpus": corpus} if corpus else {}),
         **({"attributions": att_section} if att_section else {}),
+        **({"documents": docs_section} if docs_section else {}),
         "pdf_dir": settings.pdf_dirs[0] if settings.pdf_dirs else "papers",
         "list_uncited": list_uncited,
     }
@@ -360,11 +391,19 @@ def compute_findings(
     claims: list[dict],
     crows: list[vw.ClaimRow],
     units_by_claim: dict[int, list[dict]],
+    *,
+    pages_only: bool = False,
 ) -> list[dict]:
     """Unit findings from each unit's own verdict (source-scope human, else the model's; claim
-    scope also on `@self`/`@corpus` units), claim flags over cited units, and `human` findings."""
+    scope also on `@self`/`@corpus` units), claim flags over cited units, and `human` findings.
+    `pages_only`: a multi-document project whose `@corpus` checks read only the other documents
+    of the project; there "not in the other documents" is normal and no finding."""
     findings: list[dict] = []
     covered = covered_self(units_by_claim)
+    if pages_only:
+        covered |= {id(u) for u in units if u["bib_key"] == "@corpus"
+                    and u["verdict_source"] == "model"
+                    and u["effective_verdict"] in ("NOT_FOUND", "UNCHECKABLE")}  # fmt: skip
     flagged = [u for u in units if u["effective_verdict"] in FLAGGED and id(u) not in covered]
     for u in sorted(flagged, key=lambda u: FLAG_ORDER[u["effective_verdict"]]):
         findings.append({**u, "kind": "unit"})
@@ -422,6 +461,9 @@ def fail_matches(report: dict, fail_on: list[str]) -> list[str]:
                 hit.append(f["id"])
         elif kind == "cascade":
             if "cascade" in wanted or f["code"] in wanted:
+                hit.append(f["id"])
+        elif kind == "contradiction":  # across documents (phase 30)
+            if "contradiction" in wanted or f["code"].lower() in wanted:
                 hit.append(f["id"])
         elif kind == "unit":
             verdict = f.get("effective_verdict") or f["verdict"]

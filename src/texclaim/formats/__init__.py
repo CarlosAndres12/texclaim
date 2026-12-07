@@ -123,6 +123,9 @@ class Prepared:
     # links and source footnotes turned into citations (non-academic profiles, PLAN_V4 §6.4)
     links: list = field(default_factory=list)  # texclaim.formats.citations.Link
     cite_links: bool = False  # whether the conversion turned links into citations
+    # multi-document projects (phase 30): kind "multi" holds one Prepared per document
+    docs: list = field(default_factory=list)
+    document: str = ""  # the document this Prepared converted, in a multi-document project
 
 
 def _candidates(paper: Path, exts: set[str], exclude: tuple[Path, ...] = ()) -> list[Path]:
@@ -159,7 +162,9 @@ def _pick(paper: Path, files: list[Path], what: str) -> Path | None:
     if len(top) == 1:
         return top[0]
     names = ", ".join(str(f.relative_to(paper)) for f in top)
-    raise ConfigError(f"several candidate {what} files, pass --main: {names}")
+    raise ConfigError(
+        f"several candidate {what} files, pass --main (or --all to check them all): {names}"
+    )
 
 
 def kind_of(path: Path) -> str:
@@ -275,9 +280,12 @@ def prepare(
     cite_links: bool = False,
     exclude: tuple[str, ...] | list[str] = (),
     folders: dict[str, str] | None = None,
+    shadow_name: str | None = None,
 ) -> Prepared:
     """The manuscript converted to a shadow LaTeX tree. `cite_links` (non-academic profiles
-    only): links and source footnotes become citations (texclaim.formats.citations)."""
+    only): links and source footnotes become citations (texclaim.formats.citations).
+    `shadow_name`: a subfolder of the shadow tree (one per document of a multi-document
+    project)."""
     paper = paper.resolve()
     kind, doc = detect(paper, main, exclude)
     if kind == "latex" or doc is None:
@@ -285,6 +293,8 @@ def prepare(
     if not doc.is_file():
         raise ConfigError(f"main file not found: {doc}")
     shadow = paths.paper_state_dir(paper) / SHADOW
+    if shadow_name:
+        shadow = shadow / "docs" / shadow_name
     shadow.mkdir(parents=True, exist_ok=True)
     raw = doc.read_bytes()
     rel = os.path.relpath(doc, paper)
@@ -438,7 +448,7 @@ def parse(paper: Path, settings, *, write_profile: bool = True):
     profile (decided once and stored, texclaim.profiles). Every reader of the manuscript (check,
     stale marker, outline) goes through here, so they all split sentences the same way. Outside
     the academic profile, links and source footnotes become citations (PLAN_V4 §6.4)."""
-    from texclaim import profiles
+    from texclaim import documents, profiles
     from texclaim.parser import parse_manuscript
 
     against = getattr(settings, "against", None)
@@ -448,13 +458,19 @@ def parse(paper: Path, settings, *, write_profile: bool = True):
         exclude.append(f.path)
     links_cfg = getattr(settings, "links", None)
     folders = dict(getattr(links_cfg, "folders", None) or {})
+    docs = documents.resolve(paper, settings) if hasattr(settings, "documents") else None
+    if docs:  # several manuscripts in one project (phase 30)
+        return parse_multi(paper, settings, docs, exclude, folders, write_profile)
+    main = settings.main or (
+        documents.single_main(paper, settings) if hasattr(settings, "documents") else None
+    )
     known = profiles.peek(paper, settings.profile)
     cite = known is not None and not profiles.is_academic(known)
-    fmt = prepare(paper, settings.main, cite_links=cite, exclude=exclude, folders=folders)
+    fmt = prepare(paper, main, cite_links=cite, exclude=exclude, folders=folders)
     profile = profiles.resolve(paper, settings.profile, fmt, write=write_profile,
                                against=against)  # fmt: skip
     if not profiles.is_academic(profile) and not cite and fmt.kind != "latex":
-        fmt = prepare(paper, settings.main, cite_links=True, exclude=exclude, folders=folders)
+        fmt = prepare(paper, main, cite_links=True, exclude=exclude, folders=folders)
     parsed = parse_manuscript(
         paper, fmt.main, settings.extra_cite_commands, internal=True,
         profile=None if profiles.is_academic(profile) else profile,
@@ -462,6 +478,67 @@ def parse(paper: Path, settings, *, write_profile: bool = True):
     if profile == "news":
         news_roles(parsed.claims)
     return fmt, parsed, profile
+
+
+def parse_multi(paper: Path, settings, docs: list[str], exclude, folders, write_profile):
+    """(Prepared of kind "multi", the merged ParseResult, profile) for a multi-document project:
+    every document converted (its own shadow folder) and parsed as a manuscript, its claims
+    pointed at the original document and tagged with it, then joined in document order. One
+    profile for the project, decided from the first academic-looking document (LaTeX, a
+    bibliography), else the first document."""
+    from texclaim import documents, profiles
+    from texclaim.parser import ParseResult, parse_manuscript
+
+    against = getattr(settings, "against", None)
+    known = profiles.peek(paper, settings.profile)
+    cite = known is not None and not profiles.is_academic(known)
+
+    def convert(d: str, links: bool) -> Prepared:
+        f = prepare(paper, d, cite_links=links, exclude=exclude, folders=folders,
+                    shadow_name=documents.slug(d))  # fmt: skip
+        f.document = d
+        if f.kind == "latex":
+            f.original = d
+        return f
+
+    preps = [convert(d, cite) for d in docs]
+    lead = next((f for f in preps if f.kind == "latex" or f.has_bibliography), preps[0])
+    profile = profiles.resolve(paper, settings.profile, lead, write=write_profile,
+                               against=against)  # fmt: skip
+    academic = profiles.is_academic(profile)
+    if not academic and not cite:
+        preps = [convert(f.document, True) if f.kind != "latex" else f for f in preps]
+    merged = ParseResult(root=preps[0].main or docs[0], files=[], claims=[], diagnostics=[],
+                         bib_resources=[])  # fmt: skip
+    seen_files: set[str] = set()
+    for f in preps:
+        pr = parse_manuscript(paper, f.main, settings.extra_cite_commands, internal=True,
+                              profile=None if academic else profile)  # fmt: skip
+        if profile == "news":
+            news_roles(pr.claims)
+        remap(f, pr)
+        for c in pr.claims:
+            c.document = f.document
+        merged.claims.extend(pr.claims)
+        merged.diagnostics.extend(pr.diagnostics)
+        merged.bib_resources.extend(pr.bib_resources)
+        merged.bib_sets.append((pr.root, list(pr.bib_resources)))
+        merged.nocite_keys.extend(pr.nocite_keys)
+        merged.includeonly = merged.includeonly or pr.includeonly
+        for sf in pr.files:
+            if sf.path not in seen_files:
+                seen_files.add(sf.path)
+                merged.files.append(sf)
+    multi = Prepared(
+        kind="multi",
+        has_bibliography=any(f.has_bibliography for f in preps),
+        notices=[f"{f.document}: {n}" for f in preps for n in f.notices],
+        links=[x for f in preps for x in f.links],
+        cite_links=any(f.cite_links for f in preps),
+        docs=preps,
+        unit_label="line",
+    )
+    return multi, merged, profile
 
 
 def news_roles(claims) -> None:
@@ -480,8 +557,9 @@ def news_roles(claims) -> None:
 
 
 def remap(prep: Prepared, parsed) -> None:
-    """Point claims and diagnostics of a converted manuscript at the original document."""
-    if prep.kind == "latex" or prep.located is None:
+    """Point claims and diagnostics of a converted manuscript at the original document (a
+    multi-document project's documents were pointed when they were parsed)."""
+    if prep.kind in ("latex", "multi") or prep.located is None:
         return
     loc = prep.located
     last = 1

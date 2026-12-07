@@ -103,6 +103,7 @@ def assign(
         sel = select(
             lib, u.text_norm, extra=" ".join(x for x in (named, terms.get(u.claim_hash, "")) if x),
             documents=cs.documents, passages=cs.passages, budget_tokens=cs.passage_budget_tokens,
+            exclude={u.document} if u.document else None,
         )  # fmt: skip
         u.corpus_chunks = [p.chunk_id for p in sel.picks]
         u.strategy = "passages"

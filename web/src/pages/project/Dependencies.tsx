@@ -207,6 +207,7 @@ export default function DependenciesTab({ project }: { project: Project }) {
   const [scope, setScope] = React.useState<Scope>("linked");
   const [flaggedOnly, setFlaggedOnly] = React.useState(false);
   const [showRejected, setShowRejected] = React.useState(false);
+  const [crossOnly, setCrossOnly] = React.useState(params.get("cross") === "1");
   const [query, setQuery] = React.useState("");
   const selected = params.get("c");
   const select = React.useCallback((key: string | null) => setParams((p) => {
@@ -219,10 +220,12 @@ export default function DependenciesTab({ project }: { project: Project }) {
   const byKey = React.useMemo(() => Object.fromEntries(claims.map((c) => [c.key, c])), [claims]);
   const labels = React.useMemo(() => Object.fromEntries(claims.map((c) => [c.key, c.label ?? `L${c.line}`])), [claims]);
   const rejectedCount = React.useMemo(() => links.filter((l) => shownOf(l) === "rejected").length, [links]);
+  const crossCount = React.useMemo(() => links.filter((l) => l.cross_document && shownOf(l) !== "rejected").length, [links]);
 
   // the links drawn, and the claims shown
   const { keys, drawn, premisesOf, dependentsOf } = React.useMemo(() => {
-    const drawn = links.filter((l) => l.dependent !== l.premise && byKey[l.dependent] && byKey[l.premise] && (showRejected || shownOf(l) !== "rejected"));
+    const drawn = links.filter((l) => l.dependent !== l.premise && byKey[l.dependent] && byKey[l.premise] && (showRejected || shownOf(l) !== "rejected")
+      && (!crossOnly || !!l.cross_document));
     // chains follow the links that are not rejected by you
     const premisesOf = new Map<string, string[]>(), dependentsOf = new Map<string, string[]>();
     for (const l of drawn) {
@@ -244,7 +247,7 @@ export default function DependenciesTab({ project }: { project: Project }) {
     }
     const keys = claims.filter((c) => shown.has(c.key)).map((c) => c.key); // document order
     return { keys, drawn: drawn.filter((l) => shown.has(l.premise) && shown.has(l.dependent)), premisesOf, dependentsOf };
-  }, [claims, links, byKey, scope, flaggedOnly, showRejected]);
+  }, [claims, links, byKey, scope, flaggedOnly, showRejected, crossOnly]);
 
   const hasNodes = keys.length > 0; // the canvas exists
   // packed to the shape of the view (rounded, so a small resize does not lay it out again)
@@ -421,6 +424,9 @@ export default function DependenciesTab({ project }: { project: Project }) {
             ))}
           </div>
           <Label className="text-xs font-normal" title={t("deps.flaggedHint")}><Switch checked={flaggedOnly} onCheckedChange={setFlaggedOnly} data-testid="deps-flagged" />{t("deps.flagged")}</Label>
+          {(crossOnly || crossCount > 0) && (
+            <Label className="text-xs font-normal"><Switch checked={crossOnly} onCheckedChange={setCrossOnly} data-testid="deps-cross" />{t("multi.crossOnly")} <span className="text-muted-foreground tabular-nums">{crossCount}</span></Label>
+          )}
           {rejectedCount > 0 && (
             <Label className="text-xs font-normal"><Switch checked={showRejected} onCheckedChange={setShowRejected} data-testid="deps-rejected" />{t("deps.showRejected")} <span className="text-muted-foreground tabular-nums">{rejectedCount}</span></Label>
           )}
@@ -437,6 +443,7 @@ export default function DependenciesTab({ project }: { project: Project }) {
           <span>{t("deps.stats", { claims: keys.length, links: drawn.length })}</span>
           <span>{t("deps.counts", { active: counts.active, suggested: counts.suggested, notConfirmed: counts["not-confirmed"] })}</span>
           {cycles > 0 && <span className="text-pencil" data-testid="deps-cycles">{t("deps.cycles", { count: cycles })}</span>}
+          {crossCount > 0 && <span data-testid="deps-cross-count">{t("multi.crossLinks", { count: drawn.filter((l) => l.cross_document).length })}</span>}
         </div>
         {keys.length === 0 ? (
           <EmptyState title={t("deps.noMatch")} className="m-4 border-input" />
@@ -461,7 +468,7 @@ export default function DependenciesTab({ project }: { project: Project }) {
                       && ((chain.up.has(e.premise) && chain.up.has(e.dependent)) || (chain.down.has(e.premise) && chain.down.has(e.dependent)));
                     const mode = chain ? (inChain ? "chain" : "dim") : dimSearch && !(matchSet.has(e.premise) || matchSet.has(e.dependent)) ? "dim" : "normal";
                     return (
-                      <g key={e.id} data-testid="dep-edge" data-id={e.id} data-premise={e.premise} data-dependent={e.dependent} data-kind={l.kind}
+                      <g key={e.id} data-testid="dep-edge" data-id={e.id} data-premise={e.premise} data-dependent={e.dependent} data-kind={l.kind} data-cross={l.cross_document ? "1" : undefined}
                         data-shown={shownOf(l)} data-chain={inChain ? "1" : undefined} data-back={e.back ? "1" : undefined} data-cycle={e.cycle ? "1" : undefined}>
                         <EdgePath d={edgeD(e, layout, portAt.get(e.id))} kind={l.kind} shown={shownOf(l)} mode={mode} />
                       </g>

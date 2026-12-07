@@ -18,6 +18,7 @@ import { PdfViewer } from "@/components/PdfViewer";
 import { VerdictPicker } from "@/components/VerdictPicker";
 import { DependencyPanel } from "@/components/DependencyPanel";
 import { FigureThumb, useFigureName } from "@/components/FigureThumb";
+import { Contradictions, DocumentFilter, reportDocuments, useDocumentParam } from "@/components/Documents";
 import { isNotFound, useReport } from "./hooks";
 import { useVerdictName } from "@/lib/profile";
 
@@ -266,6 +267,14 @@ function Detail({ u, project, fileKind, index, total, onPrev, onNext }: {
             </div>
           )}
           {u.what_source_says && <Field label={t("findings.whatSourceSays")}>{u.what_source_says}</Field>}
+          {u.other_location?.line && (
+            <Field label={t("multi.otherDoc")}>
+              <Link data-testid="other-location" className="font-mono text-xs hover:underline"
+                to={`/projects/${project.id}/document?line=${u.other_location.line}&file=${encodeURIComponent(u.other_location.file)}`}>
+                {u.other_location.file}:{u.other_location.line}
+              </Link>
+            </Field>
+          )}
           {u.analysis && <Field label={t("findings.analysis")}>{u.analysis}</Field>}
           {u.suggested_fix && (
             <Field label={t("findings.suggestedFix")}>
@@ -331,6 +340,8 @@ export default function FindingsTab({ project }: { project: Project }) {
   const [origin, setOrigin] = React.useState<Origin>((params.get("origin") as Origin) || "all");
   const [flaggedOnly, setFlaggedOnly] = React.useState(params.get("all") !== "1");
   const [showDismissed, setShowDismissed] = React.useState(false);
+  const [doc, setDoc] = useDocumentParam();
+  const docs = reportDocuments(report);
 
   const kinds = React.useMemo(() => Object.fromEntries((sources ?? []).map((s) => [s.bib_key, s.file_kind])), [sources]);
   const flaggedIds = React.useMemo(() => new Set((report?.findings ?? []).filter((f) => f.kind === "unit").map((f) => f.id)), [report]);
@@ -342,11 +353,12 @@ export default function FindingsTab({ project }: { project: Project }) {
     return report.units
       .filter((u) => !u.suppressed || (showDismissed && u.review?.status === "dismissed"))
       .filter((u) => !flaggedOnly || flaggedIds.has(u.id))
+      .filter((u) => !doc || u.document === doc)
       .filter((u) => !verdicts.size || verdicts.has(shownVerdict(u)))
       .filter((u) => origin === "all" || (origin === "figures" ? !!u.figure : origin === "cited" ? u.claim_origin !== "internal" && !u.figure : origin === "internal" ? u.claim_origin === "internal" && !u.role && !u.figure : u.claim_origin === "internal" && !!u.role && !u.figure))
       .filter((u) => !q || `${u.claim_text} ${u.bib_key} ${u.file} ${u.section ?? ""}`.toLowerCase().includes(q))
       .sort((a, b) => order(shownVerdict(a)) - order(shownVerdict(b)) || a.file.localeCompare(b.file) || a.line - b.line);
-  }, [report, query, verdicts, origin, flaggedOnly, flaggedIds, showDismissed]);
+  }, [report, query, verdicts, origin, flaggedOnly, flaggedIds, showDismissed, doc]);
   const isNew = React.useMemo(() => new Set(report?.changes?.new ?? []), [report]);
 
   const selectedId = params.get("f");
@@ -376,6 +388,8 @@ export default function FindingsTab({ project }: { project: Project }) {
   const toggle = (v: Verdict) => setVerdicts((s) => { const n = new Set(s); if (n.has(v)) n.delete(v); else n.add(v); return n; });
 
   return (
+    <div className="space-y-4">
+    <Contradictions pid={project.id} findings={report.findings} doc={doc} />
     <div className="grid gap-4 lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)]">
       <Card className="flex min-h-0 flex-col lg:h-[calc(100vh-230px)]">
         <div className="space-y-3 border-b p-4">
@@ -383,6 +397,7 @@ export default function FindingsTab({ project }: { project: Project }) {
             <Search className="absolute top-2.5 left-3 size-4 text-muted-foreground" />
             <Input placeholder={t("findings.search")} value={query} onChange={(e) => setQuery(e.target.value)} className="pl-9" aria-label={t("findings.search")} data-testid="findings-search" />
           </div>
+          <DocumentFilter docs={docs} value={doc} onChange={setDoc} />
           <div className="flex flex-wrap gap-x-3.5 gap-y-1 border-b" role="group" aria-label={t("findings.origin")}>
             {(["all", "cited", "internal", "conclusions", ...(report.units.some((u) => u.figure) ? ["figures"] : [])] as Origin[]).map((o) => (
               <button key={o} onClick={() => setOrigin(o)} aria-pressed={origin === o} data-testid={`origin-${o}`}
@@ -436,6 +451,7 @@ export default function FindingsTab({ project }: { project: Project }) {
       ) : (
         <Alert variant="info"><FileSearch /><p>{t("findings.noSelection")}</p></Alert>
       )}
+    </div>
     </div>
   );
 }

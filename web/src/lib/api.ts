@@ -113,6 +113,8 @@ export interface WebSettings {
   corpus_uncited?: boolean | null;
   allowed_providers?: string[] | null;
   tool_cli_consent?: boolean | null;
+  /** multi-document projects (phase 30): ["all"] or a list of documents; null = one manuscript */
+  documents?: string[] | null;
 }
 
 export const DOC_PROFILES = ["academic", "report", "compliance", "contract", "news", "statistics"] as const;
@@ -328,6 +330,10 @@ export interface Unit {
   effective_verdict?: Verdict;
   human_verdict?: HumanVerdict | null;
   verdict_source?: "human" | "model";
+  /** multi-document projects: the statement's document, and for a check against the other
+   * documents the statement of another document its quote holds */
+  document?: string;
+  other_location?: DocLocation | null;
   /** A `@self` Not found that this outside source (table, folder, cited work) covers: no finding */
   covered_by?: string | null;
   /** set when the unit checks a statement against a figure of the manuscript */
@@ -493,6 +499,8 @@ export interface ClaimRow {
   role: "" | "abstract" | "conclusion";
   origin: "cited" | "internal" | "uncited";
   unit_kind: string;
+  /** multi-document projects: the document the statement belongs to */
+  document?: string;
   keys: string[];
   units: string[];
   own_verdict: Verdict | null;
@@ -631,6 +639,10 @@ export interface ClaimLink {
   human?: "added" | "confirmed" | "kind";
   dependent_at: { file?: string; line?: number; text?: string };
   premise_at: { file?: string; line?: number; text?: string };
+  /** multi-document projects: the link joins statements of two documents */
+  cross_document?: boolean;
+  dependent_document?: string;
+  premise_document?: string;
 }
 
 export interface LinkChange {
@@ -685,14 +697,41 @@ export interface Changes {
   resolved: { claim_text: string; bib_key: string; file: string; line: number; verdict_before: Verdict; verdict_now: Verdict | null; how: "verdict" | "rewritten" }[];
 }
 
+export interface DocLocation { document: string; file: string; line: number | null; claim_key: string | null; claim_text?: string; claim_latex?: string }
+
 export interface Finding extends Partial<Unit> {
   id: string;
-  kind: "unit" | "claim" | "human" | "cascade";
+  kind: "unit" | "claim" | "human" | "cascade" | "contradiction";
   file: string;
   line: number;
   claim_latex: string;
   detail?: string;
   flag?: string;
+  /** kind contradiction (phase 30): two documents state different values for one thing */
+  code?: string;
+  other?: DocLocation;
+  values?: { unit: string; here: string[]; there: string[] };
+}
+
+/** One document of a multi-document project, with its counts (report `documents`). */
+export interface DocumentRow {
+  document: string;
+  statements: number;
+  checked: number;
+  checks: number;
+  findings: number;
+  finding_verdicts: Partial<Record<Verdict, number>>;
+  contradictions: number;
+}
+
+export interface DocumentsInfo {
+  choice: string[] | null;
+  documents: string[];
+  found: string[];
+  multi: boolean;
+  rows: DocumentRow[];
+  contradictions: number;
+  cross_document_links: number;
 }
 
 export interface IntegrityIssue {
@@ -737,14 +776,17 @@ export interface Report {
   links?: ClaimLink[];
   link_orphans?: { target: string; dependent: string; premise: string; status: string }[];
   figures?: FigureInfo[];
+  documents?: { documents: DocumentRow[]; contradictions: number; cross_document_links: number } | null;
   corpus?: (Omit<CorpusInfo, "allowed_providers" | "tool_cli_consent" | "stores_text"> & {
     unreadable: { path: string; ref: string; status: string; reason: string }[];
   }) | null;
 }
 
 export interface Outline {
-  kind: "latex" | "markdown" | "docx";
-  main: string;
+  kind: "latex" | "markdown" | "docx" | "multi";
+  main: string | null;
+  /** multi-document projects: the documents checked as manuscripts */
+  documents?: { document: string; kind: string; unit_label: string }[];
   unit_label: "line" | "paragraph";
   sections: { title: string; cited: number; internal: number; role: string }[];
   roles: Record<string, number>;
@@ -897,6 +939,7 @@ export const api = {
   saveSettings: (id: string, s: Partial<WebSettings>) =>
     req<WebSettings>(`/api/projects/${id}/settings`, json("PUT", s)),
   outline: (id: string) => req<Outline>(`/api/projects/${id}/outline`),
+  documents: (id: string) => req<DocumentsInfo>(`/api/projects/${id}/documents`),
   startRun: (id: string, opts: { force?: boolean; dry_run?: boolean; recheck?: "cascaded" } = {}) =>
     req<JobSnapshot>(`/api/projects/${id}/runs`, json("POST", opts)),
   currentRun: (id: string) =>

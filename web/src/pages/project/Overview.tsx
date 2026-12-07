@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ArrowRight, FileArchive, FileCode2, FileJson, FileSearch, FileText, FileType2, ListChecks, MessageSquareText, Play, Table2 } from "lucide-react";
-import type { IntegrityIssue, Project, Verdict } from "@/lib/api";
+import type { IntegrityIssue, Project, Report, Verdict } from "@/lib/api";
 import { api, shownVerdict, urls } from "@/lib/api";
 import { Select } from "@/components/ui/select";
 import { cleanClaim, displayKey, formatCost, formatDate, VERDICT_COLOR, VERDICTS } from "@/lib/utils";
@@ -27,7 +27,11 @@ function Structure({ pid }: { pid: string }) {
   return (
     <div className="space-y-3">
       <p className="text-xs leading-relaxed text-muted-foreground">
-        <span className="font-mono text-ink-2">{data.main}</span> · <span data-testid="manuscript-kind" data-kind={data.kind}>{data.kind === "latex" ? "LaTeX" : data.kind === "markdown" ? "Markdown" : data.kind === "docx" ? "Word" : data.kind}</span>
+        {data.kind === "multi" ? (
+          <span data-testid="manuscript-kind" data-kind="multi">{t("multi.count", { count: data.documents?.length ?? 0 })}</span>
+        ) : (<>
+          <span className="font-mono text-ink-2">{data.main}</span> · <span data-testid="manuscript-kind" data-kind={data.kind}>{data.kind === "latex" ? "LaTeX" : data.kind === "markdown" ? "Markdown" : data.kind === "docx" ? "Word" : data.kind}</span>
+        </>)}
         {" · "}{t("overview.sectionsCount", { count: data.sections.length })} · {t("overview.citedClaims", { count: data.cited_claims })} · {t("overview.candidates", { count: data.internal_candidates })}
       </p>
       <ul className="space-y-1">
@@ -111,6 +115,41 @@ function ReferenceDoc({ project }: { project: Project }) {
 }
 
 /** The deterministic document checks (clause numbers, amounts, dates, terms, arithmetic, links). */
+/** Multi-document projects (phase 30): every document with its counts; a row opens the
+ * findings of that document. */
+function DocumentsCard({ project, report }: { project: Project; report: Report }) {
+  const { t } = useTranslation();
+  const ds = report.documents;
+  if (!ds?.documents.length) return null;
+  return (
+    <Card className="min-w-0 self-start" data-testid="documents-card">
+      <CardHeader className="border-b pb-4">
+        <CardTitle>{t("multi.title")}</CardTitle>
+        <p className="text-xs text-muted-foreground">{t("multi.intro")}</p>
+        <p className="flex flex-wrap gap-x-3 text-xs text-ink-2 tabular-nums">
+          <span data-testid="documents-contradictions">{t("multi.contraCount", { count: ds.contradictions })}</span>
+          <span>{t("multi.crossLinks", { count: ds.cross_document_links })}</span>
+        </p>
+      </CardHeader>
+      <CardContent className="pt-2">
+        <ul className="divide-y">
+          {ds.documents.map((d) => (
+            <li key={d.document} data-testid={`document-row-${d.document}`}>
+              <Link to={`/projects/${project.id}/findings?doc=${encodeURIComponent(d.document)}`}
+                className="-mx-2 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 rounded-md px-2 py-2.5 transition-colors hover:bg-accent/60">
+                <span className="min-w-0 flex-1 truncate font-mono text-[13px] text-foreground">{d.document}</span>
+                <span className="text-xs text-muted-foreground tabular-nums">{t("multi.statements", { count: d.statements })}</span>
+                <span className="text-xs tabular-nums" style={{ color: d.findings ? "var(--contradicted)" : undefined }}>{t("multi.findings", { count: d.findings })}</span>
+                {d.contradictions > 0 && <span className="text-xs text-contradicted tabular-nums">{t("multi.contraCount", { count: d.contradictions })}</span>}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </CardContent>
+    </Card>
+  );
+}
+
 function DocChecks({ issues }: { issues: IntegrityIssue[] }) {
   const { t } = useTranslation();
   const list = issues.filter((i) => i.group === "document" && !i.suppressed);
@@ -240,6 +279,7 @@ export default function OverviewTab({ project }: { project: Project }) {
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-8 self-start">
+        <DocumentsCard project={project} report={report} />
         <Card className="min-w-0 self-start">
           <CardHeader className="flex-row items-center justify-between border-b pb-4">
             <CardTitle>{t("overview.topFindings")}</CardTitle>

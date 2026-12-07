@@ -446,6 +446,12 @@ def _run_check_locked(folder, settings, verifier, opts, extractor, stop, handle_
     )  # fmt: skip
     conn = open_db(folder)
     notices: list[str] = privacy_notes + list(prep.notices)
+    if getattr(prep.fmt, "kind", None) == "multi":  # phase 30
+        names = [d.document for d in prep.fmt.docs]
+        shown = ", ".join(names[:6]) + (f" and {len(names) - 6} more" if len(names) > 6 else "")
+        notices.insert(0, f"documents: {len(names)} documents checked as manuscripts ({shown}); "
+                       "each statement is also checked against the best passages of the other "
+                       "documents, never their full text")  # fmt: skip
     try:
         model = getattr(verifier, "model", None) or settings.model
         ctx = verifier.context_window() if hasattr(verifier, "context_window") else None
@@ -625,6 +631,7 @@ def _corpus_phase(conn, units, prep, settings, verifier, opts) -> list[str]:
 
     lib = prep.library
     notes = []
+    folders = lib.has_folders
     cov = cs.coverage(lib)
     if cov["documents"]:
         n_ok = cov["documents"] - cov["unreadable_documents"]
@@ -649,6 +656,7 @@ def _corpus_phase(conn, units, prep, settings, verifier, opts) -> list[str]:
             )
     if not any(u.bib_key == "@corpus" for u in units):
         return notes
+    pages_only = not folders  # a multi-document project without folders of its own
     attributions = {r[0]: r[1] for r in conn.execute(
         "SELECT claim_key, attribution FROM claims WHERE attribution != ''")}  # fmt: skip
     cache = GlobalCache(paths.global_cache_dir(opts.cache_dir))
@@ -657,9 +665,14 @@ def _corpus_phase(conn, units, prep, settings, verifier, opts) -> list[str]:
                     cache=cache, attributions=attributions)  # fmt: skip
     finally:
         cache.close()
-    notes.append(f"folders: {st['units']} uncited statement(s) checked against the folders"
-                 + (f"; {st['empty']} have no passage there (not in the folder)"
-                    if st["empty"] else ""))  # fmt: skip
+    if not pages_only:
+        notes.append(f"folders: {st['units']} uncited statement(s) checked against the folders"
+                     + (f"; {st['empty']} have no passage there (not in the folder)"
+                        if st["empty"] else ""))  # fmt: skip
+    else:
+        notes.append(f"documents: {st['units'] - st['empty']} statement(s) checked against "
+                     "related passages of the other documents; "
+                     f"{st['empty']} have no related passage there (no model call)")  # fmt: skip
     return notes
 
 

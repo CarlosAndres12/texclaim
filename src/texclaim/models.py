@@ -93,6 +93,7 @@ class Unit:
     quote_speakers: list | None = None
     quote_note: str = ""
     attribution: dict | None = None
+    document: str = ""  # multi-document projects: the statement's document (phase 30)
 
     @property
     def is_figure(self) -> bool:
@@ -133,6 +134,7 @@ class ClaimRec:
     claim_key: str = ""  # K-<hash>[#n], set when the snapshot is written
     ordinal: int = 1
     attribution: str = ""  # "according to X" → X (non-academic profiles, PLAN_V4 §6.4)
+    document: str = ""  # multi-document projects: the manuscript document it belongs to
 
 
 # ---- verifier contract (PLAN §11.4) -------------------------------------------------------

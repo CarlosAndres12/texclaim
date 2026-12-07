@@ -452,9 +452,15 @@ export default function SettingsTab({ project }: { project: Project }) {
             </Row>
           )}
           <div className="py-4"><Advanced s={s} set={set} /></div>
-          {outline && (
+          <Row label={t("multi.setting")} hint={t("multi.settingHint")}>
+            <Label className="text-sm font-normal">
+              <Switch checked={!!s.documents?.length} onCheckedChange={(v) => set("documents", v ? ["all"] : null)} data-testid="documents-all" />
+              {t("multi.every")}
+            </Label>
+          </Row>
+          {outline && !s.documents?.length && outline.kind !== "multi" && (
             <Row label={t("settings.mainFile")} htmlFor="main">
-              <Input id="main" className="font-mono" placeholder={`${t("settings.mainAuto")} (${outline.main})`} value={s.main ?? ""} onChange={(e) => set("main", e.target.value || null)} />
+              <Input id="main" className="font-mono" placeholder={`${t("settings.mainAuto")} (${outline.main ?? ""})`} value={s.main ?? ""} onChange={(e) => set("main", e.target.value || null)} />
             </Row>
           )}
         </CardContent>

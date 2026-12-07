@@ -1259,3 +1259,55 @@ def test_news_quotes_wrong_speaker_and_attribution_map(server, page: Page, tmp_p
     info = httpx.get(f"{server}/api/projects/{pid}/attributions").json()
     assert list(info["map"].values())[0]["target"] == "none"
     assert info["speaker_map"]["sources/press-conference-2026-11-28.txt"]["Speaker 3"] == "Ana Ruiz"
+
+
+def test_multi_document_project_filter_and_contradiction(server, page: Page, tmp_path):
+    """Phase 30: open the multi-document example (four pages of a water company's site) as a
+    local folder, run with the demo model, see the documents, filter the findings by document,
+    see a contradiction across pages with both locations, and the cross-document links in the
+    Dependencies view."""
+    import shutil
+
+    import httpx
+
+    paper = tmp_path / "multi_en"
+    shutil.copytree(EXAMPLES / "multi_en", paper,
+                    ignore=shutil.ignore_patterns(".texclaim", "texclaim_report.*"))  # fmt: skip
+    created = httpx.post(f"{server}/api/projects/local", json={"path": str(paper)}).json()
+    pid = created["id"]
+    assert created["settings"]["documents"] == ["all"]
+    httpx.put(f"{server}/api/projects/{pid}/settings",
+              json={"model": "demo", "offline": True}).raise_for_status()  # fmt: skip
+    httpx.post(f"{server}/api/projects/{pid}/runs", json={}).raise_for_status()
+    _wait_run(server, pid)
+
+    page.goto(f"{server}/projects/{pid}?lang=en")
+    card = page.get_by_test_id("documents-card")
+    expect(card).to_contain_text("tariffs-2026.md")
+    expect(card.get_by_test_id("documents-contradictions")).to_contain_text("3 contradictions")
+    card.get_by_test_id("document-row-news-2026-01.md").click()
+    expect(page).to_have_url(re.compile(r"/findings\?doc=news-2026-01\.md"))
+    contra = page.get_by_test_id("contradictions")
+    expect(contra.get_by_test_id("contradiction")).to_have_count(2)
+    first = contra.get_by_test_id("contradiction").filter(has_text="1.5 million")
+    expect(first).to_contain_text("about-us.md:8")
+    expect(first).to_contain_text("news-2026-01.md:5")
+    expect(first.get_by_test_id("contradiction-detail")).to_contain_text("1.2 million")
+
+    page.goto(f"{server}/projects/{pid}/findings?lang=en&all=1&doc=tariffs-2026.md")
+    expect(page.get_by_test_id("contradictions").get_by_test_id("contradiction")).to_have_count(1)
+    items = page.get_by_test_id("findings-list").locator("li button")
+    expect(items.first).to_contain_text("tariffs-2026.md")
+    for text in items.all_inner_texts():
+        assert "tariffs-2026.md" in text
+    page.get_by_test_id("document-filter").get_by_role("combobox").click()
+    page.get_by_role("option", name="All documents").click()
+    expect(page.get_by_test_id("contradictions").get_by_test_id("contradiction")).to_have_count(3)
+    expect(page).not_to_have_url(re.compile(r"doc="))
+
+    page.goto(f"{server}/projects/{pid}/dependencies?lang=en")
+    page.get_by_test_id("deps-cross").click()
+    expect(page.get_by_test_id("deps-cross-count")).to_contain_text("across documents")
+    edges = page.locator('[data-testid="dep-edge"]')
+    expect(edges.first).to_be_attached()
+    assert edges.count() == page.locator('[data-testid="dep-edge"][data-cross="1"]').count()

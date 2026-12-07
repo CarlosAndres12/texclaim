@@ -98,6 +98,21 @@ def top_section(path: str, role: str) -> str:
     return (path or "").split(" > ")[0].strip() or "Front matter"
 
 
+DOC_SEP = " › "  # "pricing.md › Tariffs": a section of one document of a multi-document project
+
+
+def self_title(path: str, role: str, document: str = "") -> str:
+    """The `@self` page a statement's section is: its top-level section, prefixed with its
+    document in a multi-document project (each document is checked against its own pages)."""
+    top = top_section(path, role)
+    return f"{document}{DOC_SEP}{top}" if document else top
+
+
+def page_document(title: str) -> str:
+    """The document of a `@self` page title ('' in a project with one manuscript)."""
+    return title.split(DOC_SEP, 1)[0] if DOC_SEP in title else ""
+
+
 def build_self_doc(parsed: ParseResult, spans: list | None = None) -> ExtractedDoc | None:
     """One page per top-level section, holding each paragraph once, in manuscript order.
 
@@ -105,8 +120,8 @@ def build_self_doc(parsed: ParseResult, spans: list | None = None) -> ExtractedD
     document's full text (phase 24 maps the quotes of internal checks back to sentences with it).
     The text is the same with or without it, so unit keys do not change."""
     sections: dict[str, list[str]] = {}
-    seen: set[str] = set()
-    where: dict[str, tuple[str, int]] = {}  # paragraph -> (section, index in the section)
+    seen: set[tuple[str, str]] = set()
+    where: dict[tuple[str, str], tuple[str, int]] = {}  # paragraph -> (section, index in it)
     claims = sorted(parsed.claims, key=lambda c: (c.file_path, c.char_start))
     order = {f.path: i for i, f in enumerate(parsed.files)}
     claims.sort(key=lambda c: (order.get(c.file_path, 1 << 30), c.char_start))
@@ -120,16 +135,17 @@ def build_self_doc(parsed: ParseResult, spans: list | None = None) -> ExtractedD
         if not para:
             continue
         placed.append((c, para))
-        if para in seen:
+        if (c.document, para) in seen:
             continue
-        seen.add(para)
-        sec = top_section(c.section_path, c.role)
+        seen.add((c.document, para))
+        sec = self_title(c.section_path, c.role, c.document)
         sections.setdefault(sec, []).append(para)
-        where[para] = (sec, len(sections[sec]) - 1)
+        where[(c.document, para)] = (sec, len(sections[sec]) - 1)
     if not sections:
         return None
+    multi = any(c.document for c in parsed.claims)  # full titles: they name the document
     pages = [
-        Page(i, title[:40], f"{title}\n\n" + "\n\n".join(paras))
+        Page(i, title if multi else title[:40], f"{title}\n\n" + "\n\n".join(paras))
         for i, (title, paras) in enumerate(sections.items(), start=1)
     ]
     if spans is not None:
@@ -146,7 +162,7 @@ def build_self_doc(parsed: ParseResult, spans: list | None = None) -> ExtractedD
             at = para.find(sentence) if sentence else -1
             if at < 0:
                 continue
-            start = para_start[where[para]] + at
+            start = para_start[where[(c.document, para)]] + at
             spans.append((c, start, start + len(sentence)))
     return ExtractedDoc(pages, {"manuscript": True})
 
