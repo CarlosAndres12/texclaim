@@ -37,6 +37,7 @@ sys.path.insert(0, str(ROOT / "src"))
 EXAMPLE = ROOT / "examples" / "statistics_es"
 RESULTS = HERE / "results"
 SEVERITY = ["CONTRADICTED", "PARTIALLY_SUPPORTED", "NOT_FOUND", "UNCHECKABLE", "SUPPORTED"]
+FLAG = {"CONTRADICTED", "PARTIALLY_SUPPORTED", "NOT_FOUND"}
 CONFIG = (
     'profile = "statistics"\nclaim_scope = "sentence"\n\n[corpus]\nfolders = ["datos"]\n\n'
     '[internal]\nscreening = "none"\n\n[dependencies]\nverify = "off"\n'
@@ -85,8 +86,27 @@ def score(rep: dict, model: str) -> dict:
         ok = got in ("NOT_FOUND", "UNCHECKABLE") if want == "NO_DATA" else got == want
         ok_all = (got_all in ("NOT_FOUND", "UNCHECKABLE") if want == "NO_DATA"
                   else got_all == want)  # fmt: skip
+        # what a reader is shown: the report's findings on the statement (a `@self` check that
+        # an outside source covers is neutral, `covered_by`); "before" adds those back
+        keys = {u["claim_key"] for u in every}
+        shown = [
+            f
+            for f in rep["findings"]
+            if not f["suppressed"]
+            and (f.get("claim_key") in keys or key in norm(f.get("claim_text") or ""))
+        ]
+        covered = [u for u in every if u.get("covered_by")]
+        got_cov = min((u["verdict"] for u in every if not u.get("covered_by")),
+                      key=SEVERITY.index, default=None)  # fmt: skip
+        ok_cov = (got_cov in ("NOT_FOUND", "UNCHECKABLE") if want == "NO_DATA"
+                  else got_cov == want)  # fmt: skip
         rows.append({"id": g["id"], "want": want, "got": got, "ok": ok, "right_cell": right,
-                     "ok_all_units": ok_all,
+                     "ok_all_units": ok_all, "ok_all_units_covered": ok_cov,
+                     "finding": bool(shown),
+                     "finding_before": bool(shown) or any(u["verdict"] in FLAG for u in covered),
+                     "self": [{"verdict": u["verdict"], "reason": u["reason_code"],
+                               "covered_by": u.get("covered_by")} for u in every
+                              if u["bib_key"] == "@self"],
                      "error": g["error"], "decided_in_code": bool(coded),
                      "code_verdict": min((u["verdict"] for u in coded), key=SEVERITY.index,
                                          default=None),
@@ -103,6 +123,7 @@ def score(rep: dict, model: str) -> dict:
     flag = {"CONTRADICTED", "PARTIALLY_SUPPORTED"}
     errs = [r for r in rows if r["error"]]
     fp = sum(1 for r in rows if r["want"] == "SUPPORTED" and r["got"] in flag)
+    correct = [r for r in rows if r["want"] == "SUPPORTED"]
     return {
         "model": model, "date": date.today().isoformat(), "status": rep["run"]["status"],
         "statements": len(rows),
@@ -116,13 +137,45 @@ def score(rep: dict, model: str) -> dict:
                                        / max(1, len(coded)), 3),  # fmt: skip
         "planted_errors_caught": f"{sum(r['got'] in flag for r in errs)}/{len(errs)}",
         "false_alarms_on_correct": fp,
+        "verdicts_right_all_units_covered":
+            f"{sum(r['ok_all_units_covered'] for r in rows)}/{len(rows)}",
+        "correct_with_a_finding": f"{sum(r['finding'] for r in correct)}/{len(correct)}",
+        "correct_with_a_finding_before": (
+            f"{sum(r['finding_before'] for r in correct)}/{len(correct)}"),
+        "errors_with_a_finding": f"{sum(r['finding'] for r in errs)}/{len(errs)}",
         "confusion": dict(Counter(f"{r['want']} -> {r['got']}" for r in rows)),
         "llm_calls": rep["run"]["llm_calls"], "llm_cost_usd": rep["run"]["llm_cost_usd"],
         "rows": rows,
     }  # fmt: skip
 
 
+def _slim(rep: dict) -> dict:
+    """What `score` reads, saved next to the results so a scoring change needs no model call
+    (`--rescore FILE`)."""
+    ukeys = (
+        "claim_text",
+        "claim_key",
+        "bib_key",
+        "verdict",
+        "reason_code",
+        "origin",
+        "covered_by",
+        "table_lookup",
+        "what_is_wrong",
+    )
+    fkeys = ("kind", "id", "claim_key", "claim_text", "suppressed", "bib_key", "verdict")
+    return {"run": {k: rep["run"][k] for k in ("status", "llm_calls", "llm_cost_usd")},
+            "units": [{k: u.get(k) for k in ukeys} for u in rep["units"]],
+            "findings": [{k: f.get(k) for k in fkeys} for f in rep["findings"]]}  # fmt: skip
+
+
 def run(args) -> dict:
+    if args.rescore:
+        rep = json.loads(Path(args.rescore).read_text(encoding="utf-8"))
+        res = score(rep, args.model)
+        print(json.dumps({k: v for k, v in res.items() if k != "rows"}, indent=2,
+                         ensure_ascii=False))  # fmt: skip
+        return res
     from texclaim.check import CheckOptions, make_verifier, run_check
     from texclaim.config import load_settings
     from texclaim.reporting.write import write_reports
@@ -136,6 +189,7 @@ def run(args) -> dict:
         out = run_check(paper, settings, verifier, CheckOptions(concurrency=args.concurrency))
         _md, _js, rep = write_reports(paper, settings, out)
     res = score(rep, args.model)
+    slim = _slim(rep)
     res["minutes"] = round((time.time() - t0) / 60, 1)
     if args.label:
         res["label"] = args.label
@@ -144,6 +198,8 @@ def run(args) -> dict:
     name += f"-{args.label}" if args.label else ""
     (RESULTS / f"{name}.json").write_text(json.dumps(res, indent=2, ensure_ascii=False) + "\n",
                                           encoding="utf-8")  # fmt: skip
+    (RESULTS / f"{name}-report.json").write_text(json.dumps(slim, ensure_ascii=False) + "\n",
+                                                 encoding="utf-8")  # fmt: skip
     print(json.dumps({k: v for k, v in res.items() if k != "rows"}, indent=2, ensure_ascii=False))
     for r in res["rows"]:
         if not r["ok"] or r["right_cell"] is False:
@@ -157,6 +213,7 @@ def main() -> None:
     ap.add_argument("--model", required=True)
     ap.add_argument("--concurrency", type=int, default=4)
     ap.add_argument("--label", default="", help="e.g. 'tuned' for a run after fixes")
+    ap.add_argument("--rescore", default="", help="score a saved *-report.json (no model)")
     run(ap.parse_args())
 
 

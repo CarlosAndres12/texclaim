@@ -1,0 +1,1742 @@
+{
+  "model": "cli:codex/gpt-6-luna",
+  "date": "2026-12-06",
+  "status": "completed",
+  "statements": 31,
+  "lookup_right_cell": "29/30",
+  "lookup_accuracy": 0.967,
+  "verdict_accuracy": 1.0,
+  "verdicts_right": "31/31",
+  "verdicts_right_all_units": "12/31",
+  "decided_in_code": "28/31",
+  "code_verdict_accuracy": 1.0,
+  "planted_errors_caught": "9/9",
+  "false_alarms_on_correct": 0,
+  "verdicts_right_all_units_covered": "31/31",
+  "correct_with_a_finding": "0/21",
+  "correct_with_a_finding_before": "15/21",
+  "errors_with_a_finding": "9/9",
+  "confusion": {
+    "SUPPORTED -> SUPPORTED": 21,
+    "CONTRADICTED -> CONTRADICTED": 9,
+    "NO_DATA -> NOT_FOUND": 1
+  },
+  "llm_calls": 75,
+  "llm_cost_usd": 0.0,
+  "rows": [
+    {
+      "id": "s01",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "ok": true,
+      "right_cell": true,
+      "ok_all_units": false,
+      "ok_all_units_covered": true,
+      "finding": false,
+      "finding_before": true,
+      "self": [
+        {
+          "verdict": "NOT_FOUND",
+          "reason": "INSUFFICIENT_EVIDENCE",
+          "covered_by": "@corpus"
+        }
+      ],
+      "error": null,
+      "decided_in_code": true,
+      "code_verdict": "SUPPORTED",
+      "cells": [
+        "epa_tasa_paro_ccaa!D2"
+      ],
+      "units": 1,
+      "detail": [
+        {
+          "key": "@corpus",
+          "origin": "table",
+          "verdict": "SUPPORTED",
+          "lookup": "resolved",
+          "specs": [
+            {
+              "indicator": "tasa de paro",
+              "geography": "España",
+              "period": "cuarto trimestre de 2024",
+              "breakdown": [],
+              "text": "10,61 %",
+              "value": "10,61",
+              "unit": "%",
+              "scale": "",
+              "measure": "level",
+              "qualifier": "exact"
+            }
+          ]
+        }
+      ],
+      "what_is_wrong": null
+    },
+    {
+      "id": "s02",
+      "want": "CONTRADICTED",
+      "got": "CONTRADICTED",
+      "ok": true,
+      "right_cell": true,
+      "ok_all_units": true,
+      "ok_all_units_covered": true,
+      "finding": true,
+      "finding_before": true,
+      "self": [
+        {
+          "verdict": "NOT_FOUND",
+          "reason": "INSUFFICIENT_EVIDENCE",
+          "covered_by": "@corpus"
+        }
+      ],
+      "error": "percent_vs_pp",
+      "decided_in_code": true,
+      "code_verdict": "CONTRADICTED",
+      "cells": [
+        "epa_tasa_paro_ccaa!D2",
+        "epa_tasa_paro_ccaa!D3"
+      ],
+      "units": 1,
+      "detail": [
+        {
+          "key": "@corpus",
+          "origin": "table",
+          "verdict": "CONTRADICTED",
+          "lookup": "resolved",
+          "specs": [
+            {
+              "indicator": "tasa de paro",
+              "geography": "nacional",
+              "period": "2024Q4",
+              "breakdown": [],
+              "text": "bajó un 1,15 %",
+              "value": "1,15",
+              "unit": "%",
+              "scale": "",
+              "measure": "change",
+              "direction": "down",
+              "base": {
+                "period": "2023Q4",
+                "breakdown": []
+              },
+              "qualifier": "exact"
+            }
+          ]
+        }
+      ],
+      "what_is_wrong": "Un 1,15 % es una variación relativa, pero de 11,76 a 10,61 la variación es de 1,15 puntos porcentuales (un -9,8 %): se escribieron puntos porcentuales como porcentaje."
+    },
+    {
+      "id": "s03",
+      "want": "CONTRADICTED",
+      "got": "CONTRADICTED",
+      "ok": true,
+      "right_cell": true,
+      "ok_all_units": true,
+      "ok_all_units_covered": true,
+      "finding": true,
+      "finding_before": true,
+      "self": [
+        {
+          "verdict": "NOT_FOUND",
+          "reason": "INSUFFICIENT_EVIDENCE",
+          "covered_by": "@corpus"
+        }
+      ],
+      "error": "misread_value",
+      "decided_in_code": true,
+      "code_verdict": "CONTRADICTED",
+      "cells": [
+        "epa_tasa_paro_ccaa!D8"
+      ],
+      "units": 1,
+      "detail": [
+        {
+          "key": "@corpus",
+          "origin": "table",
+          "verdict": "CONTRADICTED",
+          "lookup": "resolved",
+          "specs": [
+            {
+              "indicator": "tasa de paro",
+              "geography": "Andalucía",
+              "period": "cuarto trimestre de 2024",
+              "breakdown": [],
+              "text": "16,75 %",
+              "value": "16,75",
+              "unit": "%",
+              "scale": "",
+              "measure": "level",
+              "qualifier": "exact"
+            }
+          ]
+        }
+      ],
+      "what_is_wrong": "epa_tasa_paro_ccaa!D8 (epa_tasa_paro_ccaa.csv) da 15,75 para Andalucía · Ambos sexos · 2024T4; la oración dice 16,75 %."
+    },
+    {
+      "id": "s04",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "ok": true,
+      "right_cell": true,
+      "ok_all_units": false,
+      "ok_all_units_covered": true,
+      "finding": false,
+      "finding_before": true,
+      "self": [
+        {
+          "verdict": "NOT_FOUND",
+          "reason": "INSUFFICIENT_EVIDENCE",
+          "covered_by": "@corpus"
+        }
+      ],
+      "error": null,
+      "decided_in_code": true,
+      "code_verdict": "SUPPORTED",
+      "cells": [
+        "epa_tasa_paro_ccaa!D8",
+        "epa_tasa_paro_ccaa!D9"
+      ],
+      "units": 1,
+      "detail": [
+        {
+          "key": "@corpus",
+          "origin": "table",
+          "verdict": "SUPPORTED",
+          "lookup": "resolved",
+          "specs": [
+            {
+              "indicator": "tasa de paro",
+              "geography": "Andalucía",
+              "period": "2024Q4",
+              "breakdown": [],
+              "text": "bajó 1,85 puntos",
+              "value": "1,85",
+              "unit": "pp",
+              "scale": "",
+              "measure": "change",
+              "direction": "down",
+              "base": {
+                "period": "2023Q4",
+                "breakdown": []
+              },
+              "qualifier": "exact"
+            }
+          ]
+        }
+      ],
+      "what_is_wrong": null
+    },
+    {
+      "id": "s05",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "ok": true,
+      "right_cell": true,
+      "ok_all_units": false,
+      "ok_all_units_covered": true,
+      "finding": false,
+      "finding_before": true,
+      "self": [
+        {
+          "verdict": "NOT_FOUND",
+          "reason": "INSUFFICIENT_EVIDENCE",
+          "covered_by": "@corpus"
+        }
+      ],
+      "error": null,
+      "decided_in_code": true,
+      "code_verdict": "SUPPORTED",
+      "cells": [
+        "epa_tasa_paro_ccaa!D12"
+      ],
+      "units": 1,
+      "detail": [
+        {
+          "key": "@corpus",
+          "origin": "table",
+          "verdict": "SUPPORTED",
+          "lookup": "resolved",
+          "specs": [
+            {
+              "indicator": "tasa de paro",
+              "geography": "andaluzas",
+              "period": "cuarto trimestre de 2024",
+              "breakdown": [
+                "mujeres"
+              ],
+              "text": "18,90 %",
+              "value": "18,90",
+              "unit": "%",
+              "scale": "",
+              "measure": "level",
+              "qualifier": "exact"
+            }
+          ]
+        }
+      ],
+      "what_is_wrong": null
+    },
+    {
+      "id": "s06",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "ok": true,
+      "right_cell": true,
+      "ok_all_units": false,
+      "ok_all_units_covered": true,
+      "finding": false,
+      "finding_before": true,
+      "self": [
+        {
+          "verdict": "NOT_FOUND",
+          "reason": "INSUFFICIENT_EVIDENCE",
+          "covered_by": "@corpus"
+        }
+      ],
+      "error": null,
+      "decided_in_code": true,
+      "code_verdict": "SUPPORTED",
+      "cells": [
+        "epa_tasa_paro_ccaa!D2",
+        "epa_tasa_paro_ccaa!D32"
+      ],
+      "units": 1,
+      "detail": [
+        {
+          "key": "@corpus",
+          "origin": "table",
+          "verdict": "SUPPORTED",
+          "lookup": "resolved",
+          "specs": [
+            {
+              "indicator": "tasa de paro",
+              "geography": "La Comunidad de Madrid",
+              "period": "cuarto trimestre de 2024",
+              "breakdown": [],
+              "text": "una tasa de paro del 8,94 % en el cuarto trimestre de 2024",
+              "value": "8,94",
+              "unit": "%",
+              "scale": "",
+              "measure": "level",
+              "qualifier": "exact"
+            },
+            {
+              "indicator": "tasa de paro",
+              "geography": "La Comunidad de Madrid",
+              "period": "cuarto trimestre de 2024",
+              "breakdown": [],
+              "text": "1,67 puntos por debajo de la media nacional",
+              "value": "1,67",
+              "unit": "pp",
+              "scale": "",
+              "measure": "change",
+              "direction": "down",
+              "base": {
+                "geography": "media nacional",
+                "breakdown": []
+              },
+              "qualifier": "exact"
+            }
+          ]
+        }
+      ],
+      "what_is_wrong": null
+    },
+    {
+      "id": "s07",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "ok": true,
+      "right_cell": true,
+      "ok_all_units": false,
+      "ok_all_units_covered": true,
+      "finding": false,
+      "finding_before": true,
+      "self": [
+        {
+          "verdict": "NOT_FOUND",
+          "reason": "INSUFFICIENT_EVIDENCE",
+          "covered_by": "@corpus"
+        }
+      ],
+      "error": null,
+      "decided_in_code": true,
+      "code_verdict": "SUPPORTED",
+      "cells": [
+        "Tabla1!C3",
+        "Tabla1!C7",
+        "epa_tasa_paro_ccaa!D14",
+        "epa_tasa_paro_ccaa!D2"
+      ],
+      "units": 2,
+      "detail": [
+        {
+          "key": "@corpus",
+          "origin": "table",
+          "verdict": "SUPPORTED",
+          "lookup": "resolved",
+          "specs": [
+            {
+              "indicator": "tasa de paro",
+              "geography": "Canarias",
+              "breakdown": [],
+              "text": "14,13 %",
+              "value": "14,13",
+              "unit": "%",
+              "scale": "",
+              "measure": "level",
+              "qualifier": "exact"
+            },
+            {
+              "indicator": "tasa de paro",
+              "geography": "Canarias",
+              "period": "2024Q4",
+              "breakdown": [],
+              "text": "supera en 3,52 puntos a la media nacional",
+              "value": "3,52",
+              "unit": "pp",
+              "scale": "",
+              "measure": "change",
+              "direction": "up",
+              "base": {
+                "geography": "media nacional",
+                "breakdown": []
+              },
+              "qualifier": "exact"
+            }
+          ]
+        },
+        {
+          "key": "@tab:1",
+          "origin": "table",
+          "verdict": "SUPPORTED",
+          "lookup": "resolved",
+          "specs": [
+            {
+              "indicator": "tasa de paro",
+              "geography": "Canarias",
+              "breakdown": [],
+              "text": "14,13 %",
+              "value": "14,13",
+              "unit": "%",
+              "scale": "",
+              "measure": "level",
+              "qualifier": "exact"
+            },
+            {
+              "indicator": "tasa de paro",
+              "geography": "Canarias",
+              "period": "2024Q4",
+              "breakdown": [],
+              "text": "supera en 3,52 puntos a la media nacional",
+              "value": "3,52",
+              "unit": "pp",
+              "scale": "",
+              "measure": "change",
+              "direction": "up",
+              "base": {
+                "geography": "media nacional",
+                "breakdown": []
+              },
+              "qualifier": "exact"
+            }
+          ]
+        }
+      ],
+      "what_is_wrong": null
+    },
+    {
+      "id": "s08",
+      "want": "CONTRADICTED",
+      "got": "CONTRADICTED",
+      "ok": true,
+      "right_cell": true,
+      "ok_all_units": true,
+      "ok_all_units_covered": true,
+      "finding": true,
+      "finding_before": true,
+      "self": [
+        {
+          "verdict": "CONTRADICTED",
+          "reason": "EVIDENCE_IN_FIGURE_OR_TABLE",
+          "covered_by": null
+        }
+      ],
+      "error": "wrong_change",
+      "decided_in_code": true,
+      "code_verdict": "CONTRADICTED",
+      "cells": [
+        "Tabla1!B6",
+        "Tabla1!C6",
+        "epa_tasa_paro_ccaa!D26",
+        "epa_tasa_paro_ccaa!D27"
+      ],
+      "units": 2,
+      "detail": [
+        {
+          "key": "@corpus",
+          "origin": "table",
+          "verdict": "CONTRADICTED",
+          "lookup": "resolved",
+          "specs": [
+            {
+              "indicator": "tasa de paro",
+              "geography": "Extremadura",
+              "breakdown": [],
+              "text": "17,95 %",
+              "value": "17,95",
+              "unit": "%",
+              "scale": "",
+              "measure": "level",
+              "qualifier": "exact"
+            },
+            {
+              "indicator": "tasa de paro",
+              "geography": "Extremadura",
+              "breakdown": [],
+              "text": "16,64 %",
+              "value": "16,64",
+              "unit": "%",
+              "scale": "",
+              "measure": "level",
+              "qualifier": "exact"
+            },
+            {
+              "indicator": "tasa de paro",
+              "geography": "Extremadura",
+              "period": "2024Q4",
+              "breakdown": [],
+              "text": "1,13 puntos menos",
+              "value": "1,13",
+              "unit": "pp",
+              "scale": "",
+              "measure": "change",
+              "direction": "down",
+              "base": {
+                "indicator": "tasa de paro",
+                "geography": "Extremadura",
+                "breakdown": []
+              },
+              "qualifier": "exact"
+            }
+          ]
+        },
+        {
+          "key": "@tab:1",
+          "origin": "table",
+          "verdict": "CONTRADICTED",
+          "lookup": "resolved",
+          "specs": [
+            {
+              "indicator": "tasa de paro",
+              "geography": "Extremadura",
+              "breakdown": [],
+              "text": "17,95 %",
+              "value": "17,95",
+              "unit": "%",
+              "scale": "",
+              "measure": "level",
+              "qualifier": "exact"
+            },
+            {
+              "indicator": "tasa de paro",
+              "geography": "Extremadura",
+              "breakdown": [],
+              "text": "16,64 %",
+              "value": "16,64",
+              "unit": "%",
+              "scale": "",
+              "measure": "level",
+              "qualifier": "exact"
+            },
+            {
+              "indicator": "tasa de paro",
+              "geography": "Extremadura",
+              "period": "2024Q4",
+              "breakdown": [],
+              "text": "1,13 puntos menos",
+              "value": "1,13",
+              "unit": "pp",
+              "scale": "",
+              "measure": "change",
+              "direction": "down",
+              "base": {
+                "indicator": "tasa de paro",
+                "geography": "Extremadura",
+                "breakdown": []
+              },
+              "qualifier": "exact"
+            }
+          ]
+        }
+      ],
+      "what_is_wrong": "Extremadura · Ambos sexos · 2024T4 / Extremadura · Ambos sexos · 2023T4: 16,64 (D26) − 17,95 (D27) = -1,31; la oración dice 1,13 puntos menos."
+    },
+    {
+      "id": "s09",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "ok": true,
+      "right_cell": true,
+      "ok_all_units": true,
+      "ok_all_units_covered": true,
+      "finding": false,
+      "finding_before": false,
+      "self": [],
+      "error": null,
+      "decided_in_code": true,
+      "code_verdict": "SUPPORTED",
+      "cells": [
+        "epa_tasa_paro_ccaa!D26"
+      ],
+      "units": 1,
+      "detail": [
+        {
+          "key": "lnk-0af4d3",
+          "origin": "table",
+          "verdict": "SUPPORTED",
+          "lookup": "resolved",
+          "specs": [
+            {
+              "indicator": "tasa de paro",
+              "geography": "Extremadura",
+              "period": "cuarto trimestre de 2024",
+              "breakdown": [],
+              "text": "16,64 %",
+              "value": "16,64",
+              "unit": "%",
+              "scale": "",
+              "measure": "level",
+              "qualifier": "exact"
+            }
+          ]
+        }
+      ],
+      "what_is_wrong": null
+    },
+    {
+      "id": "s10",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "ok": true,
+      "right_cell": true,
+      "ok_all_units": true,
+      "ok_all_units_covered": true,
+      "finding": false,
+      "finding_before": false,
+      "self": [],
+      "error": null,
+      "decided_in_code": true,
+      "code_verdict": "SUPPORTED",
+      "cells": [
+        "epa_tasa_paro_ccaa!D26",
+        "epa_tasa_paro_ccaa!D27"
+      ],
+      "units": 1,
+      "detail": [
+        {
+          "key": "lnk-0af4d3",
+          "origin": "table",
+          "verdict": "SUPPORTED",
+          "lookup": "resolved",
+          "specs": [
+            {
+              "indicator": "tasa de paro",
+              "geography": "Extremadura",
+              "period": "2024Q4",
+              "breakdown": [],
+              "text": "redujo su tasa de paro en 1,31 puntos",
+              "value": "1,31",
+              "unit": "pp",
+              "scale": "",
+              "measure": "change",
+              "direction": "down",
+              "base": {
+                "period": "2023Q4",
+                "breakdown": []
+              },
+              "qualifier": "exact"
+            }
+          ]
+        }
+      ],
+      "what_is_wrong": null
+    },
+    {
+      "id": "s11",
+      "want": "NO_DATA",
+      "got": "NOT_FOUND",
+      "ok": true,
+      "right_cell": null,
+      "ok_all_units": true,
+      "ok_all_units_covered": true,
+      "finding": true,
+      "finding_before": true,
+      "self": [
+        {
+          "verdict": "NOT_FOUND",
+          "reason": "INSUFFICIENT_EVIDENCE",
+          "covered_by": null
+        }
+      ],
+      "error": null,
+      "decided_in_code": false,
+      "code_verdict": null,
+      "cells": [],
+      "units": 1,
+      "detail": [
+        {
+          "key": "@corpus",
+          "origin": "llm",
+          "verdict": "NOT_FOUND",
+          "lookup": "none",
+          "specs": [
+            {
+              "indicator": "tasa de paro",
+              "period": "cuarto trimestre de 2024",
+              "breakdown": [
+                "menores de 25 años"
+              ],
+              "text": "bajó al 24,9 %",
+              "value": "24,9",
+              "unit": "%",
+              "scale": "",
+              "measure": "change",
+              "direction": "down",
+              "qualifier": "exact"
+            }
+          ]
+        }
+      ],
+      "what_is_wrong": null
+    },
+    {
+      "id": "s12",
+      "want": "CONTRADICTED",
+      "got": "CONTRADICTED",
+      "ok": true,
+      "right_cell": true,
+      "ok_all_units": true,
+      "ok_all_units_covered": true,
+      "finding": true,
+      "finding_before": true,
+      "self": [
+        {
+          "verdict": "NOT_FOUND",
+          "reason": "INSUFFICIENT_EVIDENCE",
+          "covered_by": "@corpus"
+        }
+      ],
+      "error": "wrong_change",
+      "decided_in_code": true,
+      "code_verdict": "CONTRADICTED",
+      "cells": [
+        "Ocupados!B9",
+        "Ocupados!C9"
+      ],
+      "units": 1,
+      "detail": [
+        {
+          "key": "@corpus",
+          "origin": "table",
+          "verdict": "CONTRADICTED",
+          "lookup": "resolved",
+          "specs": [
+            {
+              "indicator": "ocupados",
+              "geography": "Comunidad de Madrid",
+              "period": "2024Q4",
+              "breakdown": [],
+              "text": "aumentó en 152.300 personas respecto al cuarto trimestre de 2023",
+              "value": "152.300",
+              "unit": "personas",
+              "scale": "",
+              "measure": "change",
+              "direction": "up",
+              "base": {
+                "period": "2023Q4",
+                "breakdown": []
+              },
+              "qualifier": "exact"
+            }
+          ]
+        }
+      ],
+      "what_is_wrong": "Comunidad de Madrid · 2024T4 / Comunidad de Madrid · 2023T4: (3650,1 (C9) − 3537,8 (B9)) × 1000 = 112.300; la oración dice aumentó en 152.300 personas respecto al cuarto trimestre de 2023."
+    },
+    {
+      "id": "s13",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "ok": true,
+      "right_cell": true,
+      "ok_all_units": false,
+      "ok_all_units_covered": true,
+      "finding": false,
+      "finding_before": false,
+      "self": [
+        {
+          "verdict": "UNCHECKABLE",
+          "reason": "OTHER",
+          "covered_by": "@corpus"
+        }
+      ],
+      "error": null,
+      "decided_in_code": true,
+      "code_verdict": "SUPPORTED",
+      "cells": [
+        "Ocupados!C7"
+      ],
+      "units": 1,
+      "detail": [
+        {
+          "key": "@corpus",
+          "origin": "table",
+          "verdict": "SUPPORTED",
+          "lookup": "resolved",
+          "specs": [
+            {
+              "indicator": "ocupados",
+              "geography": "Cataluña",
+              "period": "cuarto trimestre de 2024",
+              "breakdown": [],
+              "text": "3,72 millones de ocupados",
+              "value": "3,72",
+              "unit": "",
+              "scale": "millones",
+              "measure": "level",
+              "qualifier": "exact"
+            }
+          ]
+        }
+      ],
+      "what_is_wrong": null
+    },
+    {
+      "id": "s14",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "ok": true,
+      "right_cell": true,
+      "ok_all_units": false,
+      "ok_all_units_covered": true,
+      "finding": false,
+      "finding_before": true,
+      "self": [
+        {
+          "verdict": "NOT_FOUND",
+          "reason": "INSUFFICIENT_EVIDENCE",
+          "covered_by": "@corpus"
+        }
+      ],
+      "error": null,
+      "decided_in_code": true,
+      "code_verdict": "SUPPORTED",
+      "cells": [
+        "Ocupados!B4",
+        "Ocupados!C4"
+      ],
+      "units": 1,
+      "detail": [
+        {
+          "key": "@corpus",
+          "origin": "table",
+          "verdict": "SUPPORTED",
+          "lookup": "resolved",
+          "specs": [
+            {
+              "indicator": "ocupación",
+              "geography": "España",
+              "period": "2024Q4",
+              "breakdown": [],
+              "text": "creció un 2,2 % entre el cuarto trimestre de 2023 y el de 2024",
+              "value": "2,2",
+              "unit": "%",
+              "scale": "",
+              "measure": "change",
+              "direction": "up",
+              "base": {
+                "period": "2023Q4",
+                "breakdown": []
+              },
+              "qualifier": "exact"
+            }
+          ]
+        }
+      ],
+      "what_is_wrong": null
+    },
+    {
+      "id": "s15",
+      "want": "CONTRADICTED",
+      "got": "CONTRADICTED",
+      "ok": true,
+      "right_cell": true,
+      "ok_all_units": true,
+      "ok_all_units_covered": true,
+      "finding": true,
+      "finding_before": true,
+      "self": [
+        {
+          "verdict": "NOT_FOUND",
+          "reason": "INSUFFICIENT_EVIDENCE",
+          "covered_by": "@corpus"
+        }
+      ],
+      "error": "wrong_period",
+      "decided_in_code": false,
+      "code_verdict": null,
+      "cells": [
+        "poblacion_ccaa!B5"
+      ],
+      "units": 1,
+      "detail": [
+        {
+          "key": "@corpus",
+          "origin": "llm",
+          "verdict": "CONTRADICTED",
+          "lookup": "ambiguous",
+          "specs": [
+            {
+              "indicator": "población",
+              "geography": "Cataluña",
+              "period": "2023",
+              "breakdown": [],
+              "text": "superó los 8 millones de personas",
+              "value": "8",
+              "unit": "personas",
+              "scale": "millones",
+              "measure": "change",
+              "direction": "up",
+              "qualifier": "more_than"
+            }
+          ]
+        }
+      ],
+      "what_is_wrong": "La cifra de 2023 no supera los 8 millones de personas."
+    },
+    {
+      "id": "s16",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "ok": true,
+      "right_cell": true,
+      "ok_all_units": false,
+      "ok_all_units_covered": true,
+      "finding": false,
+      "finding_before": true,
+      "self": [
+        {
+          "verdict": "NOT_FOUND",
+          "reason": "INSUFFICIENT_EVIDENCE",
+          "covered_by": "@corpus"
+        }
+      ],
+      "error": null,
+      "decided_in_code": true,
+      "code_verdict": "SUPPORTED",
+      "cells": [
+        "poblacion_ccaa!C3"
+      ],
+      "units": 1,
+      "detail": [
+        {
+          "key": "@corpus",
+          "origin": "table",
+          "verdict": "SUPPORTED",
+          "lookup": "resolved",
+          "specs": [
+            {
+              "indicator": "población",
+              "geography": "Andalucía",
+              "period": "2024",
+              "breakdown": [],
+              "text": "8,63 millones de habitantes",
+              "value": "8,63",
+              "unit": "habitantes",
+              "scale": "millones",
+              "measure": "level",
+              "qualifier": "exact"
+            }
+          ]
+        }
+      ],
+      "what_is_wrong": null
+    },
+    {
+      "id": "s17",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "ok": true,
+      "right_cell": true,
+      "ok_all_units": false,
+      "ok_all_units_covered": true,
+      "finding": false,
+      "finding_before": true,
+      "self": [
+        {
+          "verdict": "NOT_FOUND",
+          "reason": "INSUFFICIENT_EVIDENCE",
+          "covered_by": "@corpus"
+        }
+      ],
+      "error": null,
+      "decided_in_code": true,
+      "code_verdict": "SUPPORTED",
+      "cells": [
+        "epa_tasa_paro_ccaa!D10",
+        "epa_tasa_paro_ccaa!D12"
+      ],
+      "units": 1,
+      "detail": [
+        {
+          "key": "@corpus",
+          "origin": "table",
+          "verdict": "SUPPORTED",
+          "lookup": "resolved",
+          "specs": [
+            {
+              "indicator": "tasa de paro",
+              "geography": "andaluz",
+              "period": "cuarto trimestre de 2024",
+              "breakdown": [
+                "mujeres"
+              ],
+              "text": "5,8 puntos",
+              "value": "5,8",
+              "unit": "pp",
+              "scale": "",
+              "measure": "change",
+              "base": {
+                "breakdown": [
+                  "hombres"
+                ]
+              },
+              "qualifier": "exact"
+            }
+          ]
+        }
+      ],
+      "what_is_wrong": null
+    },
+    {
+      "id": "e01",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "ok": true,
+      "right_cell": true,
+      "ok_all_units": false,
+      "ok_all_units_covered": true,
+      "finding": false,
+      "finding_before": false,
+      "self": [
+        {
+          "verdict": "UNCHECKABLE",
+          "reason": "OTHER",
+          "covered_by": "@corpus"
+        }
+      ],
+      "error": null,
+      "decided_in_code": true,
+      "code_verdict": "SUPPORTED",
+      "cells": [
+        "epa_tasa_paro_ccaa!D22"
+      ],
+      "units": 1,
+      "detail": [
+        {
+          "key": "@corpus",
+          "origin": "table",
+          "verdict": "SUPPORTED",
+          "lookup": "resolved",
+          "specs": [
+            {
+              "indicator": "tasa de paro",
+              "geography": "Cataluña",
+              "period": "cuarto trimestre de 2024",
+              "breakdown": [
+                "masculina"
+              ],
+              "text": "7,41 %",
+              "value": "7,41",
+              "unit": "%",
+              "scale": "",
+              "measure": "level",
+              "qualifier": "exact"
+            }
+          ]
+        }
+      ],
+      "what_is_wrong": null
+    },
+    {
+      "id": "e02",
+      "want": "CONTRADICTED",
+      "got": "CONTRADICTED",
+      "ok": true,
+      "right_cell": true,
+      "ok_all_units": true,
+      "ok_all_units_covered": true,
+      "finding": true,
+      "finding_before": true,
+      "self": [
+        {
+          "verdict": "NOT_FOUND",
+          "reason": "INSUFFICIENT_EVIDENCE",
+          "covered_by": "@corpus"
+        }
+      ],
+      "error": "wrong_period",
+      "decided_in_code": true,
+      "code_verdict": "CONTRADICTED",
+      "cells": [
+        "epa_tasa_paro_ccaa!D19"
+      ],
+      "units": 1,
+      "detail": [
+        {
+          "key": "@corpus",
+          "origin": "table",
+          "verdict": "CONTRADICTED",
+          "lookup": "resolved",
+          "specs": [
+            {
+              "indicator": "tasa de paro",
+              "geography": "Canarias",
+              "period": "cuarto trimestre de 2023",
+              "breakdown": [
+                "mujeres"
+              ],
+              "text": "15,44 %",
+              "value": "15,44",
+              "unit": "%",
+              "scale": "",
+              "measure": "level",
+              "qualifier": "exact"
+            }
+          ]
+        }
+      ],
+      "what_is_wrong": "epa_tasa_paro_ccaa!D19 (epa_tasa_paro_ccaa.csv) da 17,70 para Canarias · Mujeres · 2023T4; la oración dice 15,44 %."
+    },
+    {
+      "id": "e03",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "ok": true,
+      "right_cell": true,
+      "ok_all_units": false,
+      "ok_all_units_covered": true,
+      "finding": false,
+      "finding_before": true,
+      "self": [
+        {
+          "verdict": "NOT_FOUND",
+          "reason": "INSUFFICIENT_EVIDENCE",
+          "covered_by": "@corpus"
+        }
+      ],
+      "error": null,
+      "decided_in_code": true,
+      "code_verdict": "SUPPORTED",
+      "cells": [
+        "epa_tasa_paro_ccaa!D30",
+        "epa_tasa_paro_ccaa!D31"
+      ],
+      "units": 1,
+      "detail": [
+        {
+          "key": "@corpus",
+          "origin": "table",
+          "verdict": "SUPPORTED",
+          "lookup": "resolved",
+          "specs": [
+            {
+              "indicator": "tasa de paro",
+              "geography": "extremeñas",
+              "period": "2024Q4",
+              "breakdown": [
+                "mujeres"
+              ],
+              "text": "bajó 1,80 puntos",
+              "value": "1,80",
+              "unit": "pp",
+              "scale": "",
+              "measure": "change",
+              "direction": "down",
+              "base": {
+                "period": "2023Q4",
+                "breakdown": []
+              },
+              "qualifier": "exact"
+            }
+          ]
+        }
+      ],
+      "what_is_wrong": null
+    },
+    {
+      "id": "e04",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "ok": true,
+      "right_cell": true,
+      "ok_all_units": false,
+      "ok_all_units_covered": true,
+      "finding": false,
+      "finding_before": true,
+      "self": [
+        {
+          "verdict": "NOT_FOUND",
+          "reason": "INSUFFICIENT_EVIDENCE",
+          "covered_by": "@corpus"
+        }
+      ],
+      "error": null,
+      "decided_in_code": true,
+      "code_verdict": "SUPPORTED",
+      "cells": [
+        "epa_tasa_paro_ccaa!D32",
+        "epa_tasa_paro_ccaa!D33"
+      ],
+      "units": 1,
+      "detail": [
+        {
+          "key": "@corpus",
+          "origin": "table",
+          "verdict": "SUPPORTED",
+          "lookup": "resolved",
+          "specs": [
+            {
+              "indicator": "tasa de paro",
+              "geography": "Comunidad de Madrid",
+              "period": "2024Q4",
+              "breakdown": [],
+              "text": "bajó un 6,9 %",
+              "value": "6,9",
+              "unit": "%",
+              "scale": "",
+              "measure": "change",
+              "direction": "down",
+              "base": {
+                "period": "2023Q4",
+                "breakdown": []
+              },
+              "qualifier": "exact"
+            }
+          ]
+        }
+      ],
+      "what_is_wrong": null
+    },
+    {
+      "id": "e05",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "ok": true,
+      "right_cell": true,
+      "ok_all_units": false,
+      "ok_all_units_covered": true,
+      "finding": false,
+      "finding_before": true,
+      "self": [
+        {
+          "verdict": "NOT_FOUND",
+          "reason": "INSUFFICIENT_EVIDENCE",
+          "covered_by": "@corpus"
+        }
+      ],
+      "error": null,
+      "decided_in_code": true,
+      "code_verdict": "SUPPORTED",
+      "cells": [
+        "epa_tasa_paro_ccaa!D20",
+        "epa_tasa_paro_ccaa!D21"
+      ],
+      "units": 1,
+      "detail": [
+        {
+          "key": "@corpus",
+          "origin": "table",
+          "verdict": "SUPPORTED",
+          "lookup": "resolved",
+          "specs": [
+            {
+              "indicator": "tasa de paro",
+              "geography": "Cataluña",
+              "period": "2024Q4",
+              "breakdown": [],
+              "text": "bajó 0,91 puntos porcentuales",
+              "value": "0,91",
+              "unit": "pp",
+              "scale": "",
+              "measure": "change",
+              "direction": "down",
+              "base": {
+                "period": "2023Q4",
+                "breakdown": []
+              },
+              "qualifier": "exact"
+            }
+          ]
+        }
+      ],
+      "what_is_wrong": null
+    },
+    {
+      "id": "e06",
+      "want": "CONTRADICTED",
+      "got": "CONTRADICTED",
+      "ok": true,
+      "right_cell": false,
+      "ok_all_units": true,
+      "ok_all_units_covered": true,
+      "finding": true,
+      "finding_before": true,
+      "self": [
+        {
+          "verdict": "NOT_FOUND",
+          "reason": "INSUFFICIENT_EVIDENCE",
+          "covered_by": "@corpus"
+        }
+      ],
+      "error": "percent_vs_pp",
+      "decided_in_code": false,
+      "code_verdict": null,
+      "cells": [],
+      "units": 1,
+      "detail": [
+        {
+          "key": "@corpus",
+          "origin": "llm",
+          "verdict": "CONTRADICTED",
+          "lookup": "ambiguous",
+          "specs": [
+            {
+              "indicator": "tasa de paro",
+              "geography": "Canarias",
+              "period": "el último año",
+              "breakdown": [],
+              "text": "un 2,09 %",
+              "value": "2,09",
+              "unit": "%",
+              "scale": "",
+              "measure": "change",
+              "direction": "down",
+              "qualifier": "exact"
+            }
+          ]
+        }
+      ],
+      "what_is_wrong": "El 2,09 corresponde a una disminución en puntos porcentuales, no a una caída porcentual del 2,09 %."
+    },
+    {
+      "id": "e07",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "ok": true,
+      "right_cell": true,
+      "ok_all_units": false,
+      "ok_all_units_covered": true,
+      "finding": false,
+      "finding_before": true,
+      "self": [
+        {
+          "verdict": "NOT_FOUND",
+          "reason": "INSUFFICIENT_EVIDENCE",
+          "covered_by": "@corpus"
+        }
+      ],
+      "error": null,
+      "decided_in_code": true,
+      "code_verdict": "SUPPORTED",
+      "cells": [
+        "Ocupados!C5"
+      ],
+      "units": 1,
+      "detail": [
+        {
+          "key": "@corpus",
+          "origin": "table",
+          "verdict": "SUPPORTED",
+          "lookup": "resolved",
+          "specs": [
+            {
+              "indicator": "ocupados",
+              "geography": "Andalucía",
+              "period": "cuarto trimestre de 2024",
+              "breakdown": [],
+              "text": "3,4 millones de ocupados",
+              "value": "3,4",
+              "unit": "",
+              "scale": "millones",
+              "measure": "level",
+              "qualifier": "exact"
+            }
+          ]
+        }
+      ],
+      "what_is_wrong": null
+    },
+    {
+      "id": "e08",
+      "want": "CONTRADICTED",
+      "got": "CONTRADICTED",
+      "ok": true,
+      "right_cell": true,
+      "ok_all_units": true,
+      "ok_all_units_covered": true,
+      "finding": true,
+      "finding_before": true,
+      "self": [
+        {
+          "verdict": "UNCHECKABLE",
+          "reason": "OTHER",
+          "covered_by": "@corpus"
+        }
+      ],
+      "error": "misread_value",
+      "decided_in_code": true,
+      "code_verdict": "CONTRADICTED",
+      "cells": [
+        "Ocupados!C8"
+      ],
+      "units": 1,
+      "detail": [
+        {
+          "key": "@corpus",
+          "origin": "table",
+          "verdict": "CONTRADICTED",
+          "lookup": "resolved",
+          "specs": [
+            {
+              "indicator": "ocupados",
+              "geography": "Extremadura",
+              "period": "cuarto trimestre de 2024",
+              "breakdown": [],
+              "text": "419.800 ocupados",
+              "value": "419.800",
+              "unit": "",
+              "scale": "",
+              "measure": "level",
+              "qualifier": "exact"
+            }
+          ]
+        }
+      ],
+      "what_is_wrong": "Ocupados!C8 (epa_ocupados_ccaa.xlsx) da 409,8 para Extremadura · 2024T4; la oración dice 419.800 ocupados."
+    },
+    {
+      "id": "e09",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "ok": true,
+      "right_cell": true,
+      "ok_all_units": false,
+      "ok_all_units_covered": true,
+      "finding": false,
+      "finding_before": false,
+      "self": [
+        {
+          "verdict": "UNCHECKABLE",
+          "reason": "OTHER",
+          "covered_by": "@corpus"
+        }
+      ],
+      "error": null,
+      "decided_in_code": true,
+      "code_verdict": "SUPPORTED",
+      "cells": [
+        "poblacion_ccaa!B4",
+        "poblacion_ccaa!C4"
+      ],
+      "units": 1,
+      "detail": [
+        {
+          "key": "@corpus",
+          "origin": "table",
+          "verdict": "SUPPORTED",
+          "lookup": "resolved",
+          "specs": [
+            {
+              "indicator": "población",
+              "geography": "Canarias",
+              "period": "2024",
+              "breakdown": [],
+              "text": "aumentó en 25.738 personas entre 2023 y 2024",
+              "value": "25.738",
+              "unit": "personas",
+              "scale": "",
+              "measure": "change",
+              "direction": "up",
+              "base": {
+                "period": "2023",
+                "breakdown": []
+              },
+              "qualifier": "exact"
+            }
+          ]
+        }
+      ],
+      "what_is_wrong": null
+    },
+    {
+      "id": "e10",
+      "want": "CONTRADICTED",
+      "got": "CONTRADICTED",
+      "ok": true,
+      "right_cell": true,
+      "ok_all_units": true,
+      "ok_all_units_covered": true,
+      "finding": true,
+      "finding_before": true,
+      "self": [
+        {
+          "verdict": "UNCHECKABLE",
+          "reason": "OTHER",
+          "covered_by": "@corpus"
+        }
+      ],
+      "error": "wrong_direction",
+      "decided_in_code": true,
+      "code_verdict": "CONTRADICTED",
+      "cells": [
+        "poblacion_ccaa!B6",
+        "poblacion_ccaa!C6"
+      ],
+      "units": 1,
+      "detail": [
+        {
+          "key": "@corpus",
+          "origin": "table",
+          "verdict": "CONTRADICTED",
+          "lookup": "resolved",
+          "specs": [
+            {
+              "indicator": "población",
+              "geography": "Extremadura",
+              "period": "2024",
+              "breakdown": [],
+              "text": "aumentó en 883 personas",
+              "value": "883",
+              "unit": "personas",
+              "scale": "",
+              "measure": "change",
+              "direction": "up",
+              "base": {
+                "period": "2023",
+                "breakdown": []
+              },
+              "qualifier": "exact"
+            }
+          ]
+        }
+      ],
+      "what_is_wrong": "Extremadura · 2024: de 1.054.306 a 1.053.423 bajó; la oración dice que subió."
+    },
+    {
+      "id": "e11",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "ok": true,
+      "right_cell": true,
+      "ok_all_units": false,
+      "ok_all_units_covered": true,
+      "finding": false,
+      "finding_before": true,
+      "self": [
+        {
+          "verdict": "NOT_FOUND",
+          "reason": "INSUFFICIENT_EVIDENCE",
+          "covered_by": "@corpus"
+        }
+      ],
+      "error": null,
+      "decided_in_code": true,
+      "code_verdict": "SUPPORTED",
+      "cells": [
+        "poblacion_ccaa!C7"
+      ],
+      "units": 1,
+      "detail": [
+        {
+          "key": "@corpus",
+          "origin": "table",
+          "verdict": "SUPPORTED",
+          "lookup": "resolved",
+          "specs": [
+            {
+              "indicator": "población",
+              "geography": "Comunidad de Madrid",
+              "period": "2024",
+              "breakdown": [],
+              "text": "7 millones de habitantes",
+              "value": "7",
+              "unit": "habitantes",
+              "scale": "millones",
+              "measure": "level",
+              "qualifier": "more_than"
+            }
+          ]
+        }
+      ],
+      "what_is_wrong": null
+    },
+    {
+      "id": "e12",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "ok": true,
+      "right_cell": true,
+      "ok_all_units": false,
+      "ok_all_units_covered": true,
+      "finding": false,
+      "finding_before": false,
+      "self": [
+        {
+          "verdict": "UNCHECKABLE",
+          "reason": "OTHER",
+          "covered_by": "@corpus"
+        }
+      ],
+      "error": null,
+      "decided_in_code": true,
+      "code_verdict": "SUPPORTED",
+      "cells": [
+        "epa_tasa_paro_ccaa!D4"
+      ],
+      "units": 1,
+      "detail": [
+        {
+          "key": "@corpus",
+          "origin": "table",
+          "verdict": "SUPPORTED",
+          "lookup": "resolved",
+          "specs": [
+            {
+              "indicator": "tasa de paro",
+              "geography": "España",
+              "period": "cuarto trimestre de 2024",
+              "breakdown": [
+                "hombres"
+              ],
+              "text": "9,48 %",
+              "value": "9,48",
+              "unit": "%",
+              "scale": "",
+              "measure": "level",
+              "qualifier": "exact"
+            }
+          ]
+        }
+      ],
+      "what_is_wrong": null
+    },
+    {
+      "id": "e13",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "ok": true,
+      "right_cell": true,
+      "ok_all_units": false,
+      "ok_all_units_covered": true,
+      "finding": false,
+      "finding_before": true,
+      "self": [
+        {
+          "verdict": "NOT_FOUND",
+          "reason": "INSUFFICIENT_EVIDENCE",
+          "covered_by": "@corpus"
+        }
+      ],
+      "error": null,
+      "decided_in_code": true,
+      "code_verdict": "SUPPORTED",
+      "cells": [
+        "epa_tasa_paro_ccaa!D20",
+        "epa_tasa_paro_ccaa!D26"
+      ],
+      "units": 1,
+      "detail": [
+        {
+          "key": "@corpus",
+          "origin": "table",
+          "verdict": "SUPPORTED",
+          "lookup": "resolved",
+          "specs": [
+            {
+              "indicator": "tasa de paro",
+              "geography": "Extremadura",
+              "period": "cuarto trimestre de 2024",
+              "breakdown": [],
+              "text": "8,62 puntos superior a la de Cataluña",
+              "value": "8,62",
+              "unit": "pp",
+              "scale": "",
+              "measure": "change",
+              "direction": "up",
+              "base": {
+                "geography": "Cataluña",
+                "breakdown": []
+              },
+              "qualifier": "exact"
+            }
+          ]
+        }
+      ],
+      "what_is_wrong": null
+    },
+    {
+      "id": "e14",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "ok": true,
+      "right_cell": true,
+      "ok_all_units": false,
+      "ok_all_units_covered": true,
+      "finding": false,
+      "finding_before": true,
+      "self": [
+        {
+          "verdict": "NOT_FOUND",
+          "reason": "INSUFFICIENT_EVIDENCE",
+          "covered_by": "@corpus"
+        }
+      ],
+      "error": null,
+      "decided_in_code": true,
+      "code_verdict": "SUPPORTED",
+      "cells": [
+        "Ocupados!C4"
+      ],
+      "units": 1,
+      "detail": [
+        {
+          "key": "@corpus",
+          "origin": "table",
+          "verdict": "SUPPORTED",
+          "lookup": "resolved",
+          "specs": [
+            {
+              "indicator": "ocupados",
+              "geography": "España",
+              "period": "cuarto trimestre de 2024",
+              "breakdown": [],
+              "text": "21,7 millones",
+              "value": "21,7",
+              "unit": "",
+              "scale": "millones",
+              "measure": "level",
+              "qualifier": "exact"
+            }
+          ]
+        }
+      ],
+      "what_is_wrong": null
+    }
+  ],
+  "minutes": 66.6,
+  "label": "run3-self-covered"
+}
