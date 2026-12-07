@@ -104,7 +104,7 @@ def load_units(
     are keyed by the sections and premises they are given (texclaim.selfkeys); `paper` gives
     the claim kinds and the links a person added (from .texclaim/verdicts.json)."""
     from texclaim import profiles, selfkeys
-    from texclaim.internal import top_section
+    from texclaim.internal import self_title
     from texclaim.verdicts.keys import key_text
 
     full_max = effective_full_max(settings.evidence.full_text_max_tokens, context_window)
@@ -118,9 +118,10 @@ def load_units(
 
         kinds = kind_map(paper)
     claim_info = {
-        r["claim_key"]: (top_section(r["section_path"] or "", r["role"] or ""),
+        r["claim_key"]: (self_title(r["section_path"] or "", r["role"] or "", r["document"]),
                          key_text(r["text_norm"]))
-        for r in conn.execute("SELECT claim_key, section_path, role, text_norm FROM claims")
+        for r in conn.execute(
+            "SELECT claim_key, section_path, role, text_norm, document FROM claims")
     }  # fmt: skip
     from texclaim.figures import is_figure_key
     from texclaim.figures.service import figure_rows
@@ -140,7 +141,7 @@ def load_units(
         "SELECT c.citation_pk, c.bib_key, c.cite_command, c.prenote, c.postnote, c.group_keys,"
         " c.attributed_span, cl.claim_pk, cl.claim_hash, cl.text_norm, cl.context_norm,"
         " cl.unit_kind, cl.section_path, cl.file_path, cl.line_start, cl.prev_norm, cl.para_norm,"
-        " cl.origin, cl.role, cl.claim_key,"
+        " cl.origin, cl.role, cl.claim_key, cl.document,"
         " r.source_status, r.text_sha256, r.source_language, r.source_provider, r.source_version"
         " FROM citations c JOIN claims cl ON cl.claim_pk = c.claim_pk"
         " LEFT JOIN references_catalog r ON r.bib_key = c.bib_key"
@@ -248,7 +249,7 @@ def load_units(
             has_tables=tabled, quote=quotes,
             quote_speakers=qstate.get("speakers") if quotes is not None else None,
             attribution={k: attr.get(k) for k in ("phrase", "label", "kind", "target")}
-            if attr is not None else None,
+            if attr is not None else None, document=r["document"] or "",
         )  # fmt: skip
     if write_keys:
         conn.executemany("UPDATE citations SET unit_key=? WHERE citation_pk=?", updates)

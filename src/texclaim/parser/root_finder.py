@@ -80,5 +80,8 @@ def find_root(paper: Path, main: str | Path | None = None) -> Path:
     ranked.sort(key=lambda t: t[0], reverse=True)
     if len(ranked) > 1 and ranked[0][0] == ranked[1][0]:
         tied = [str(f.relative_to(paper)) for r, f in ranked if r == ranked[0][0]]
-        raise ConfigError("several candidate root files, pass --main: " + ", ".join(tied))
+        raise ConfigError(
+            "several candidate root files, pass --main (or --all to check them all): "
+            + ", ".join(tied)
+        )
     return ranked[0][1].resolve()

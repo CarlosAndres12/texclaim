@@ -388,6 +388,46 @@ asociación incorrecta, o *Sin fuente*) y escriba el nombre que corresponde a un
 comprobación para todas las afirmaciones con la misma atribución. Esas elecciones son suyas;
 texclaim nunca las toma por usted.
 
+### Varios documentos en un proyecto
+
+Algunos proyectos no son un documento sino varios: las páginas de un sitio web, un conjunto de
+políticas, una serie de informes o capítulos en archivos separados. Abra la carpeta (o suba los
+archivos) y texclaim verá que contiene varios documentos: el proyecto verifica entonces **cada
+documento como un manuscrito**, y los demás documentos son su carpeta de evidencia. También
+puede activarlo o desactivarlo en **Configuración → Documentos** (*Verificar todos los documentos*).
+
+- Cada afirmación se verifica con su propio documento, como siempre, y con los **mejores pasajes
+  de los otros documentos** (nunca su texto completo, así que el coste crece con los pasajes, no
+  con el número de documentos). Una afirmación de la que ningún otro documento habla no cuesta
+  ninguna llamada más, y "no está en los otros documentos" nunca es un hallazgo.
+- Las **contradicciones entre documentos** se encuentran sin modelo: dos afirmaciones de
+  documentos distintos sobre lo mismo que dan valores diferentes ("Damos servicio a 1,2 millones
+  de clientes" en una página y "1,5 millones de clientes" en otra). Las que nombran años
+  distintos no se comparan. Aparecen arriba en **Hallazgos**, con los dos lugares; nunca cambian
+  un veredicto.
+- **Los enlaces pueden cruzar documentos**: una afirmación que repite o se apoya en otra de otra
+  página ("Como los costes bajaron un 40 %, según nuestro informe anual, …") se enlaza con ella,
+  y si esa afirmación es falsa el veredicto se propaga por el enlace como cualquier otro (cuando
+  el enlace está activo: confirmado por usted o verificado por las comprobaciones ciegas).
+  **Dependencias → Solo entre documentos** muestra estos enlaces.
+- **Vista general → Documentos** lista cada documento con sus afirmaciones, hallazgos y
+  contradicciones; pulse uno para ver solo sus hallazgos. **Hallazgos** y **Afirmaciones** tienen
+  un filtro por documento.
+- El informe tiene una tabla de **Documentos**, una sección de **Contradicciones entre
+  documentos**, y agrupa cada lista de hallazgos por documento.
+
+Las claves de las afirmaciones no cambian si solo un documento las contiene. Una oración copiada
+palabra por palabra en un documento posterior lleva la marca de ese documento en su clave
+(`K-3fa9c2e1b0@a1b2c3`). Las figuras y las tablas del propio manuscrito todavía no se verifican en
+un proyecto con varios documentos.
+
+Desde la línea de órdenes: `texclaim check sitio/ --all` (se recuerda para el proyecto) o
+`--document ARCHIVO` (repetible, o un patrón como `"paginas/*.md"`); `texclaim documents sitio/`
+muestra los documentos y `texclaim documents sitio/ --clear` vuelve a un solo manuscrito.
+`--dry-run` muestra las verificaciones por documento y el coste estimado. `examples/multi_en`
+tiene cuatro páginas del sitio de una empresa de aguas con una contradicción, una página que
+repite mal una cifra de otra y una tarifa que se apoya en un resumen falso.
+
 ## 6. Veredictos
 
 | Veredicto | Significado |
@@ -417,6 +457,8 @@ texclaim export ARTICULO --format html|docx|pdf|docx-comments
 texclaim check ARTICULO --against contrato.pdf [--fetch-links|--no-fetch-links]
 texclaim check ARTICULO --profile compliance [--claim-types number,obligation] [--main politica.pdf|https://...]
 texclaim profile ARTICULO [academic|report|compliance|contract|news|statistics]
+texclaim check SITIO --all | --document ARCHIVO ...           # varios documentos, cada uno un manuscrito
+texclaim documents SITIO [all|ARCHIVO ...] [--clear] [--json]  # ver o fijar los documentos
 texclaim claims ARTICULO [--mine] [--flagged] [--json]         # claves K-..., veredictos, texto reescrito
 texclaim verdict K-3fa9c2e1b0|L88|main.tex:88 true|partly|false|not-supported|cant-tell|not-applicable|clear ARTICULO \
     [--source CLAVEBIB] [--note "por qué"] [--evidence informe.pdf#4]

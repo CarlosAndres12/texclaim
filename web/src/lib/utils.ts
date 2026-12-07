@@ -56,11 +56,17 @@ export function cleanClaim(text: string) {
 }
 
 /** Bib key as the author knows it: "@self" is the manuscript, "ref3" a numbered reference [3]. */
+let corpusLabel = "folder.key";
+/** How `@corpus` is named: the folders, or the other documents of a multi-document project. */
+export function setCorpusLabel(key: string) {
+  corpusLabel = key;
+}
+
 export function displayKey(key: string | undefined | null, selfLabel: string) {
   if (!key) return "";
   if (key === "@self") return selfLabel;
   if (key === "@doc") return i18n.t("against.key");
-  if (key === "@corpus") return i18n.t("folder.key");
+  if (key === "@corpus") return i18n.t(corpusLabel);
   if (key === "@quote") return i18n.t("quotes.key");
   if (key.startsWith("@att-")) return i18n.t("quotes.attKey");
   const m = key.match(/^ref(\d+)$/);

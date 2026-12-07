@@ -22,7 +22,9 @@ def folder_root(paper: Path, path: str) -> Path:
 
 
 def ref_of(folder: str, path: str) -> str:
-    return f"{folder.rstrip('/')}/{path}"
+    """A document's reference; the documents of a multi-document project (folder "") are named
+    by their path in the project."""
+    return f"{folder.rstrip('/')}/{path}" if folder else path
 
 
 @dataclass
@@ -31,10 +33,11 @@ class Folder:
     privacy: str
     root: Path
     corpus: Corpus
+    pages: bool = False  # the other documents of a multi-document project (phase 30)
 
     @property
     def id(self) -> str:
-        return folder_id(self.root)
+        return folder_id(self.root) + ("-pages" if self.pages else "")
 
 
 @dataclass
@@ -63,12 +66,17 @@ class Library:
         from texclaim.verdicts.store import load_section
 
         docs = []
+        own: dict[str, dm.DocMeta] = {}
         self.rows = {}
         for f in self.folders:
             for r in f.corpus.documents():
                 if r["status"] != "ok":
                     continue
                 ref = ref_of(f.path, r["path"])
+                if f.pages:  # the project's own documents never supersede one another
+                    own[ref] = dm.DocMeta(ref)
+                    self.rows[ref] = (f, r)
+                    continue
                 first = f.corpus.conn.execute(
                     "SELECT text FROM pages WHERE doc_id=? ORDER BY page_index LIMIT 1",
                     (r["doc_id"],),
@@ -77,6 +85,7 @@ class Library:
                 docs.append(m)
                 self.rows[ref] = (f, r)
         self.metas = dm.apply_precedence(docs, load_section(self.paper, "documents"))
+        self.metas.update(own)
 
     def used(self, ref: str) -> bool:
         m = self.metas.get(ref)
@@ -104,6 +113,11 @@ class Library:
                     out.append((ref, row, f))
         return out
 
+    @property
+    def has_folders(self) -> bool:
+        """Folders the user attached (not only the project's own documents)."""
+        return any(not f.pages for f in self.folders)
+
     def language(self) -> str | None:
         langs = [f.corpus.language() for f in self.folders]
         langs = [x for x in langs if x]
@@ -118,9 +132,12 @@ def open_library(
     index: bool = False,
     on_progress: Callable[[str, Progress], None] | None = None,
     stop: Callable[[], bool] | None = None,
+    pages: list[str] | None = None,
 ) -> Library:
     """Open (and with `index`, bring up to date) every attached folder. Folders without an index
-    are listed in `missing` when `index` is False."""
+    are listed in `missing` when `index` is False. `pages`: the documents of a multi-document
+    project, indexed as one more folder (last, named "") so each document's statements can be
+    checked against the best passages of the others."""
     paper = paper.resolve()
     lib = Library(paper)
     try:
@@ -140,6 +157,12 @@ def open_library(
             lib.folders.append(Folder(spec.path, spec.privacy, root, c))
             if index:
                 cb = (lambda p, _s=spec.path: on_progress(_s, p)) if on_progress else None
+                c.index(on_progress=cb, workers=settings.corpus.workers, stop=stop)
+        if pages:
+            c = Corpus(paper, cache_dir, files=list(pages), scope="pages")
+            lib.folders.append(Folder("", "public", paper, c, pages=True))
+            if index:
+                cb = (lambda p: on_progress("documents", p)) if on_progress else None
                 c.index(on_progress=cb, workers=settings.corpus.workers, stop=stop)
         lib.refresh_meta()
     except BaseException:
@@ -197,6 +220,8 @@ def documents_json(lib: Library) -> list[dict]:
     """Every readable document with its metadata and precedence, for reports and the web app."""
     out = []
     for ref, (f, r) in sorted(lib.rows.items()):
+        if f.pages:
+            continue
         m = lib.metas.get(ref)
         out.append({
             "ref": ref, "folder": f.path, "path": r["path"], "title": r["title"] or "",
@@ -226,6 +251,8 @@ def coverage(lib: Library) -> dict:
     """Files and documents read, and what could not be read (summary warning)."""
     files = docs = bad_files = bad_docs = 0
     for f in lib.folders:
+        if f.pages:  # the project's own documents are not a folder of evidence
+            continue
         st = f.corpus.status()
         files += st["files"]
         bad_files += st["unreadable_files"]

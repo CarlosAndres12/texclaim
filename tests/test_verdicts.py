@@ -138,6 +138,7 @@ def _as_v3(paper):
         " WHERE unit_key = r.unit_key);"
         " DROP INDEX claims_by_key; ALTER TABLE claims DROP COLUMN claim_key;"
         " ALTER TABLE claims DROP COLUMN ordinal; ALTER TABLE claims DROP COLUMN attribution;"
+        " ALTER TABLE claims DROP COLUMN document;"
         " DROP TABLE self_spans; DROP TABLE claim_links;"
         " DROP TABLE figures; PRAGMA user_version = 4;"
     )

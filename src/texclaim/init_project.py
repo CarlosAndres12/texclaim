@@ -8,10 +8,10 @@ from texclaim import paths
 
 GITIGNORE = (
     "*\n!.gitignore\n!config.toml\n!suppressions.toml\n!verdicts.json\n!profile.json\n"
-    "!fetched.json\n"
+    "!fetched.json\n!documents.json\n"
 )
 # added to .gitignore files written by older versions
-COMMITTABLE = ("!verdicts.json", "!profile.json", "!fetched.json")
+COMMITTABLE = ("!verdicts.json", "!profile.json", "!fetched.json", "!documents.json")
 
 CONFIG_TEMPLATE = """\
 # texclaim paper config. Safe to commit: never put API keys here.

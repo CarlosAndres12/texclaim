@@ -175,6 +175,22 @@ def check(
             "or a web page's https:// address (fetched once; the copy is kept).",
         ),
     ] = None,
+    all_documents: Annotated[
+        bool,
+        typer.Option(
+            "--all",
+            help="A multi-document project: check every manuscript document of the folder, each "
+            "against its own text and the others' best passages (remembered for the project).",
+        ),
+    ] = False,
+    document: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--document",
+            help="A multi-document project: check these documents (repeat; glob patterns "
+            "allowed); remembered for the project.",
+        ),
+    ] = None,
     model: Annotated[str | None, typer.Option("--model", help="LiteLLM model string.")] = None,
     api_key: Annotated[
         str | None, typer.Option("--api-key", help="Prefer the environment.")
@@ -321,6 +337,11 @@ def check(
             raise _fail(f"invalid value for {name}: {opt}")
     if watch and (dry_run or resume or since):
         raise _fail("--watch cannot be combined with --dry-run, --resume or --since")
+    if main_file and (all_documents or document):
+        raise _fail("--main checks one document; it cannot be combined with --all or --document")
+    if all_documents and document:
+        raise _fail("use --all or --document, not both")
+    docs_choice = ["all"] if all_documents else (list(document) if document else None)
     if api_key or openalex_api_key:
         typer.echo("warning: keys on the command line end up in shell history", err=True)
     setup_logging(folder, verbose)
@@ -344,8 +365,14 @@ def check(
                 "corpus.folders": [{"path": d, "privacy": corpus_privacy or "public"}
                                    for d in corpus] if corpus else None,
                 "privacy.tool_cli_consent": True if allow_tool_cli else None,
+                "documents": docs_choice,
             },
         )  # fmt: skip
+        if docs_choice:  # remembered: reports, the stale marker and the web app read it
+            from texclaim import documents
+
+            documents.expand(folder, docs_choice, settings)  # a missing file fails here
+            documents.save_choice(folder.resolve(), docs_choice)
         if corpus_privacy and not corpus:
             settings = settings.model_copy(update={"corpus": settings.corpus.model_copy(update={
                 "folders": [f.model_copy(update={"privacy": corpus_privacy})
@@ -491,8 +518,17 @@ def _dry_run_output(outcome, settings, verifier) -> None:
                 tokens += estimate_tokens(source_chars(conn, u.text_sha256))
             finally:
                 conn.close()
+        elif u.bib_key == "@corpus" and u.corpus_evidence is not None:  # the chosen passages
+            tokens += sum(estimate_tokens(b.text) for b in u.corpus_evidence.blocks)
         elif u.strategy == "passages":
             tokens += settings.evidence.passage_budget_tokens
+    per_doc: dict[str, int] = {}
+    for u in outcome.queue:
+        if u.document:
+            per_doc[u.document] = per_doc.get(u.document, 0) + 1
+    if per_doc:  # a multi-document project: where the checks go
+        typer.echo("checks per document: "
+                   + ", ".join(f"{d} {n}" for d, n in sorted(per_doc.items())))  # fmt: skip
     from texclaim.verifier import local_server
 
     cost = ""
@@ -783,6 +819,52 @@ def _profile_words(folder: Path) -> dict[str, str] | None:
     from texclaim import profiles
 
     return profiles.human_words((profiles.stored(folder) or {}).get("profile"))
+
+
+@app.command("documents")
+def documents_cmd(
+    folder: FolderArg = Path("."),
+    names: Annotated[
+        list[str] | None,
+        typer.Argument(help='Set them: "all", or document files (glob patterns allowed).'),
+    ] = None,
+    clear: Annotated[
+        bool, typer.Option("--clear", help="One manuscript again (forget the choice).")
+    ] = False,
+    as_json: Annotated[bool, typer.Option("--json")] = False,
+) -> None:
+    """Show (or set) the documents of a multi-document project: each is checked as a
+    manuscript and the others are its folder of evidence. Kept in .texclaim/documents.json."""
+    import json as _json
+
+    from texclaim import documents
+    from texclaim.config import ConfigError, load_settings
+
+    folder = folder.resolve()
+    try:
+        settings = load_settings(folder)
+        if clear:
+            documents.save_choice(folder, None)
+        elif names:
+            documents.expand(folder, names, settings)
+            documents.save_choice(folder, list(names))
+        chosen = documents.choice(folder, settings)
+        docs = documents.expand(folder, chosen, settings) if chosen else []
+        found = documents.discover(folder, settings)
+    except ConfigError as e:
+        raise _fail(str(e)) from e
+    if as_json:
+        typer.echo(_json.dumps({"choice": chosen, "documents": docs, "found": found}, indent=2))
+        return
+    if len(docs) >= 2:
+        typer.echo(f"{len(docs)} documents, each checked as a manuscript:")
+        for d in docs:
+            typer.echo(f"  {d}")
+        return
+    typer.echo("one manuscript (not a multi-document project)")
+    if len(found) >= 2:
+        typer.echo(f"{len(found)} manuscript documents found; check them all with "
+                   "`texclaim check --all` or `texclaim documents all`")  # fmt: skip
 
 
 @app.command("profile")

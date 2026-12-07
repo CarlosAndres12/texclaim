@@ -167,6 +167,10 @@ class PrivacySettings(BaseModel):
 
 class Settings(BaseModel):
     main: str | None = None
+    # multi-document projects (phase 30): "all" (every manuscript document of the folder) or a
+    # list of documents; each is checked as a manuscript and the others are its folder. None =
+    # one manuscript (or the choice the last `check --all` stored in .texclaim/documents.json)
+    documents: list[str] | None = None
     # the reference document (`check --against`): every statement gets one check against it
     against: str | None = None
     # what kind of document this is (texclaim.profiles): auto decides once per project and
@@ -200,6 +204,13 @@ class Settings(BaseModel):
     links: LinkSettings = Field(default_factory=LinkSettings)
     corpus: CorpusSettings = Field(default_factory=CorpusSettings)
     privacy: PrivacySettings = Field(default_factory=PrivacySettings)
+
+    @field_validator("documents", mode="before")
+    @classmethod
+    def _documents(cls, v):
+        if isinstance(v, str):
+            return [v]
+        return v
 
     def public_dict(self) -> dict[str, Any]:
         """Effective settings, safe to store (contains no secrets by construction)."""

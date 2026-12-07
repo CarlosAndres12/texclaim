@@ -97,6 +97,15 @@ memo/ --format matrix` writes the evidence matrix (claim, verdict, document, loc
 reviewer, date) for Excel. A folder marked confidential (`--corpus-privacy confidential`) is read
 only by the models you allow (local ones by default).
 
+### Several documents in one project
+
+A website's pages, a set of policies or a report series can be one project: `texclaim check site/
+--all` (or open the folder in the web app) checks every document as a manuscript, and the other
+documents are its folder of evidence (their best passages, not their full text). Contradictions
+across documents (one page says 1.2 million customers, another 1.5 million) are found in code
+with both locations, dependency links and cascades cross documents, and the report and the web
+app group the findings by document. `examples/multi_en` has four pages with planted errors.
+
 ### Tables
 
 Statistics briefs and reports cite tables. Outside academic papers, CSV, TSV, XLSX, ODS and

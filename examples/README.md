@@ -32,6 +32,20 @@ errors of different kinds; a clean live run flags all of them and nothing else.
 | Conclusiones | Memory halved | Contradicted (11.2 vs 14.0 GB) |
 | Conclusiones | Gains hold equally on unseen hospitals, generalises to any institution | Contradicted (0.6 vs 2.7 points; one hospital) |
 
+## `multi_en/` (English, four Markdown pages; a multi-document project)
+
+Four pages of a water company's website, checked together: `texclaim check examples/multi_en
+--all` (or open the folder in the web app, which sees several documents and checks them all).
+Each page is checked against itself and against the best passages of the other pages.
+
+| Where | Statement | Expected |
+| --- | --- | --- |
+| `news-2026-01.md` | "now serves 1.5 million customers across 14 towns" | Contradiction across documents with `about-us.md` (1.2 million), found in code |
+| `news-2026-01.md` | "Our annual report shows that leakage fell to 18%" (a link to the report) | Restates the annual report wrongly (21%): contradiction across documents, and checked against the linked page |
+| `annual-report-2025.md` | Key findings: "Operating costs fell 40% in 2025" | Contradicted by its own Finances section (€50.0M → €43.0M, 14%) |
+| `tariffs-2026.md` | "Because operating costs fell 40% in 2025, as our annual report shows, the standard tariff is 10% lower" | Rests on the wrong summary (a cross-document link); contradiction with the Finances section (14%); with the summary False and the link active, Not supported by the cascade |
+| `about-us.md` | "The Trust employs 820 staff" | No other page says it: no extra check, no finding |
+
 ## `policy_en/` (English plain-text policy; compliance profile)
 
 A data retention policy as a `.txt` file, with numbered clauses and a summary. Check it with

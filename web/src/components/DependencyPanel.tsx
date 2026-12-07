@@ -112,6 +112,7 @@ function LinkRow({ pid, link, other, otherRow, side }: { pid: string; link: Clai
   const status = link.status === "active" ? t("links.active") : rejected ? t("links.rejected") : t("links.suggested");
   return (
     <li data-testid="link-row" data-status={link.status} data-shown={suggested ? "suggested" : link.status} data-kind={link.kind} data-origin={link.origin} data-other={otherKey}
+      data-cross={link.cross_document ? "1" : undefined}
       className={cn("rounded-md border px-3 py-2", suggested ? "border-dashed border-input bg-transparent" : rejected ? "border-transparent bg-transparent opacity-60" : "border-border bg-card")}>
       <div className="flex items-start gap-2.5">
         {otherRow?.effective_verdict ? <VerdictMark verdict={otherRow.effective_verdict} className="mt-0.5 size-4 text-[11px]" /> : <span aria-hidden className="mt-0.5 inline-block size-4 shrink-0 rounded-sm border border-dashed border-input" />}
@@ -122,6 +123,7 @@ function LinkRow({ pid, link, other, otherRow, side }: { pid: string; link: Clai
             <span className="font-medium text-ink-2" data-testid="link-kind-text">{kindText}{link.group ? ` · ${t("links.group", { group: link.group })}` : ""}</span>
             <span>{status} · {how(link, t)}</span>
             {link.carried && <span className="text-partial">{t("links.carried")}</span>}
+            {link.cross_document && <span className="rounded-sm bg-well px-1.5 text-ink-2" data-testid="link-cross">{t("multi.crossBadge")}</span>}
           </p>
           {link.detail.quote && !rejected && <p className="line-clamp-2 text-[11px] text-ink-2 italic">“{link.detail.quote}”</p>}
           <CheckStatus link={link} pending={m.isPending} onReverse={() => m.mutate({ action: "reverse", ...pair })} />

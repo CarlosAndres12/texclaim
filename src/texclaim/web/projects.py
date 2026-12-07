@@ -85,6 +85,8 @@ class WebSettings:
     corpus_uncited: bool | None = None  # check uncited statements against the folders
     allowed_providers: list[str] | None = None  # models that may read confidential folders
     tool_cli_consent: bool | None = None  # cli:codex / cli:agy may read folder passages
+    # multi-document projects (phase 30): ["all"] or a list of documents; None = one manuscript
+    documents: list[str] | None = None
 
     def overrides(self) -> dict:
         out = {
@@ -124,6 +126,7 @@ class WebSettings:
             "corpus.uncited": self.corpus_uncited,
             "privacy.allowed_providers": self.allowed_providers,
             "privacy.tool_cli_consent": self.tool_cli_consent,
+            "documents": self.documents or None,
         }
         out.update({k: v for k, v in advanced.items() if v is not None})
         if self.model:

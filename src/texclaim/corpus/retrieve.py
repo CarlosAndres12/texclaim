@@ -114,12 +114,20 @@ def select(
     passages: int = 3,
     budget_tokens: int = 6000,
     limit: int = 400,
+    exclude: set[str] | None = None,
 ) -> Selection:
+    """`exclude`: documents never to take passages from (in a multi-document project, the
+    statement's own document: its own check covers it). Passages of the project's other
+    documents count only when they share a number with the statement or most of its words, so a
+    statement no other document talks about costs no model call."""
     q = fts_match(statement, extra)
     sel = Selection(query=q or "")
     if not q:
         return sel
+    exclude = exclude or set()
     hits: list[tuple[float, str, str, object]] = []  # (score, chunk id, ref, row)
+    words = set(content_tokens(statement))
+    nums = _plain_numbers(statement)
     for f in lib.folders:
         rows = f.corpus.conn.execute(
             "SELECT f.chunk_id, f.doc_id, bm25(chunk_fts) AS s, c.text_hash, c.text, d.path,"
@@ -130,7 +138,9 @@ def select(
         ).fetchall()
         for r in rows:
             ref = ref_of(f.path, r["path"])
-            if not lib.used(ref):
+            if not lib.used(ref) or ref in exclude:
+                continue
+            if f.pages and not related(words, nums, r["text"]):
                 continue
             hits.append((-r["s"], r["chunk_id"], ref, r))
     if not hits:
@@ -174,6 +184,33 @@ def select(
     chosen.sort(key=lambda p: (p.doc_rank, _start(lib, p)))
     sel.picks = chosen
     return sel
+
+
+PAGE_SHARE = 0.5  # share of a statement's content words a passage of another document holds
+
+
+def _plain_numbers(text: str) -> set[tuple[str, str]]:
+    """(number, unit) pairs, years left out: a year alone does not make two statements about
+    the same fact."""
+    from texclaim.deps.detect import numbers
+
+    out = set()
+    for n, u in numbers(text or ""):
+        if not u and re.fullmatch(r"(19|20)\d\d", n):
+            continue
+        if u or len(n.replace(".", "")) >= 2:
+            out.add((n, u))
+    return out
+
+
+def related(words: set[str], nums: set[tuple[str, str]], passage: str) -> bool:
+    """Whether a passage of another document of the project talks about the statement: a
+    shared number (not a year) and two shared words, or half of its content words."""
+    have = set(content_tokens(passage))
+    shared = len(words & have)
+    if nums and nums & _plain_numbers(passage) and shared >= 2:
+        return True
+    return bool(words) and shared >= max(3, PAGE_SHARE * len(words))
 
 
 def _start(lib: Library, p: Pick) -> int:

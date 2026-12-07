@@ -23,6 +23,8 @@ class ParseResult:
     bib_resources: list[BibResource]
     nocite_keys: list[tuple[str, str, int]] = field(default_factory=list)  # key, file, line
     includeonly: bool = False
+    # multi-document projects: (root, bibliography resources) of each document (phase 30)
+    bib_sets: list[tuple[str, list[BibResource]]] = field(default_factory=list)
 
 
 def parse_manuscript(

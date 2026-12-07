@@ -95,6 +95,18 @@ LABELS: dict[str, dict] = {
         "coverage_warning": "{bad} of {total} documents in the folders could not be read; "
         "statements were checked without them (see Unreadable documents).",
         "corpus_findings": "Statements checked against the folders",
+        "pages_findings": "Statements checked against the other documents",
+        "md_documents": "Documents",
+        "md_documents_intro": "Each document was checked as a manuscript: against its own text "
+        "and against the best passages of the other documents.",
+        "md_doc_cols": "| document | statements | checks | findings | contradictions |",
+        "md_summary": "Documents: {n} · contradictions across documents: {c} · links across "
+        "documents: {l}",
+        "contradictions": "Contradictions across documents",
+        "contradictions_intro": "Two documents state different values for the same thing. Found "
+        "by comparing the texts, without a model; no verdict was changed.",
+        "says": "says", "other_doc": "In the other document",
+        "contradiction": "Contradiction across documents",
         "consulted": "Documents consulted",
         "consulted_intro": "Folder documents the checks quoted, and what their checks found.",
         "consulted_cols": "| document | date | used | checks | supports | partly | contradicts "
@@ -206,6 +218,19 @@ LABELS: dict[str, dict] = {
         "coverage_warning": "{bad} de {total} documentos de las carpetas no se pudieron leer; "
         "las afirmaciones se verificaron sin ellos (vea Documentos ilegibles).",
         "corpus_findings": "Afirmaciones verificadas con las carpetas",
+        "pages_findings": "Afirmaciones verificadas con los otros documentos",
+        "md_documents": "Documentos",
+        "md_documents_intro": "Cada documento se verificó como un manuscrito: con su propio "
+        "texto y con los mejores pasajes de los otros documentos.",
+        "md_doc_cols": "| documento | afirmaciones | verificaciones | hallazgos | "
+        "contradicciones |",
+        "md_summary": "Documentos: {n} · contradicciones entre documentos: {c} · enlaces entre "
+        "documentos: {l}",
+        "contradictions": "Contradicciones entre documentos",
+        "contradictions_intro": "Dos documentos dan valores distintos para lo mismo. Encontradas "
+        "comparando los textos, sin modelo; ningún veredicto cambió.",
+        "says": "dice", "other_doc": "En el otro documento",
+        "contradiction": "Contradicción entre documentos",
         "consulted": "Documentos consultados",
         "consulted_intro": "Documentos de las carpetas citados por las verificaciones y lo que "
         "estas encontraron.",
@@ -497,7 +522,48 @@ def _cascade_finding(f: dict, rep: dict, L: dict) -> str:
     return "\n".join(out) + "\n"
 
 
+def _contradiction(f: dict, L: dict) -> str:
+    o = f["other"]
+    return (
+        f"### {f['id']} · {L['contradiction']} · {f['file']}:{f['line']} ↔ "
+        f"{o['file']}:{o['line']}\n\n> {esc(f['claim_latex'] or f['claim_text'])}\n\n"
+        f"> {esc(o['claim_latex'] or o['claim_text'])}\n\n**{L['note']}:** {esc(f['detail'])}\n"
+    )
+
+
+def _by_document(fs: list[dict], rep: dict, L: dict, render) -> list[str]:
+    """Findings, grouped under their document in a multi-document report."""
+    if not fs:
+        return [L["none"] + "\n"]
+    if not rep.get("documents"):
+        return [render(f, L) for f in fs]
+    order = {d["document"]: i for i, d in enumerate(rep["documents"]["documents"])}
+    out: list[str] = []
+    current = None
+    for f in sorted(fs, key=lambda f: order.get(f.get("document") or "", 1 << 20)):
+        d = f.get("document") or ""
+        if d != current:
+            out.append(f"**{esc(d) or '-'}**\n")
+            current = d
+        out.append(render(f, L))
+    return out
+
+
+def _documents_table(rep: dict, L: dict) -> list[str]:
+    ds = rep.get("documents")
+    if not ds:
+        return []
+    out = ["", f"## {L['md_documents']}", "", L["md_documents_intro"], "", L["md_doc_cols"],
+           "| --- | --- | --- | --- | --- |"]  # fmt: skip
+    for d in ds["documents"]:
+        out.append(f"| {esc(d['document'])} | {d['statements']} | {d['checks']} | "
+                   f"{d['findings']} | {d['contradictions']} |")  # fmt: skip
+    return out
+
+
 def _finding(f: dict, L: dict) -> str:
+    if f["kind"] == "contradiction":
+        return _contradiction(f, L)
     if f["kind"] == "claim":
         return (
             f"### {f['id']} · {L['claim']} · {f['file']}:{f['line']}\n\n"
@@ -544,6 +610,9 @@ def _finding(f: dict, L: dict) -> str:
             out += ["", f'**{L["evidence"]}:** "{text}"  \n{fig_name(fig, L)}']
             continue
         out += ["", _quote(q, key, None if f["bib_key"] == "@self" else f["source_version"], L)]
+    other = f.get("other_location")
+    if other and other.get("line"):  # another document of the project (phase 30)
+        out += ["", f"**{L['other_doc']}:** `{other['file']}:{other['line']}`"]
     out += table_lookup_lines(f.get("table_lookup"), L)
     from texclaim.reporting.quotes_md import finding_lines
 
@@ -740,6 +809,14 @@ def render_markdown(rep: dict, lang: str | None = None) -> str:
         names = PROFILE_NAMES["es" if es else "en"]
         lines.append(f"- {names['_title']}: {names.get(L['profile'], L['profile'])}")
     lines += _folder_summary(rep, L)
+    if rep.get("documents"):
+        ds = rep["documents"]
+        lines.append(
+            "- "
+            + L["md_summary"].format(
+                n=len(ds["documents"]), c=ds["contradictions"], l=ds["cross_document_links"]
+            )
+        )
     lines += [f"- {L['note']}: {esc(_note(n, es))}" for n in run["notes"]]
     ch = rep.get("changes")
     if ch:
@@ -754,6 +831,8 @@ def render_markdown(rep: dict, lang: str | None = None) -> str:
         files = ", ".join(esc(f) for f in stale["files_changed"][:5])
         lines.append(f"- **{L['stale_files'].format(files=files)}**")
     shown = [f for f in rep["findings"] if not f["suppressed"]]
+    contra = [f for f in shown if f["kind"] == "contradiction"]
+    shown = [f for f in shown if f["kind"] != "contradiction"]
     inherited = [f for f in shown if f["kind"] == "cascade"]
     shown = [f for f in shown if f["kind"] != "cascade"]
     on_figures = [f for f in shown if f.get("figure")]
@@ -767,22 +846,27 @@ def render_markdown(rep: dict, lang: str | None = None) -> str:
              and f.get("role")]  # fmt: skip
     other = [f for f in shown if f.get("claim_origin") != "cited" and f["kind"] != "claim"
              and not f.get("role")]  # fmt: skip
+    lines += _documents_table(rep, L)
+    if rep.get("documents"):
+        lines += ["", f"## {L['contradictions']}", "", L["contradictions_intro"], ""]
+        lines += _by_document(contra, rep, L, _finding)
     ref = rep.get("reference_document")
     if ref:
         lines += ["", f"## {L['against'].format(name=esc(ref['name']))}", ""]
-        lines += [_finding(f, L) for f in against] or [L["none"] + "\n"]
-    if rep.get("corpus"):
-        lines += ["", f"## {L['corpus_findings']}", ""]
-        lines += [_finding(f, L) for f in on_folders] or [L["none"] + "\n"]
+        lines += _by_document(against, rep, L, _finding)
+    if rep.get("corpus") or rep.get("documents"):
+        title = L["corpus_findings"] if rep.get("corpus") else L["pages_findings"]
+        lines += ["", f"## {title}", ""]
+        lines += _by_document(on_folders, rep, L, _finding)
     lines += ["", f"## {L['findings']}", ""]
-    lines += [_finding(f, L) for f in cited] or [L["none"] + "\n"]
+    lines += _by_document(cited, rep, L, _finding)
     if concl or other or any(u.get("claim_origin") == "internal"
                              and u["bib_key"] not in ("@doc", "@corpus")
                              for u in rep["units"]):  # fmt: skip
         lines += [f"## {L['concl']}", ""]
-        lines += [_finding(f, L) for f in concl] or [L["none"] + "\n"]
+        lines += _by_document(concl, rep, L, _finding)
         lines += [f"## {L['internal']}", ""]
-        lines += [_finding(f, L) for f in other] or [L["none"] + "\n"]
+        lines += _by_document(other, rep, L, _finding)
 
     lines += _figure_section(rep, on_figures, L)
     from texclaim.reporting.quotes_md import section_lines

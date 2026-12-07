@@ -16,6 +16,13 @@ earlier one unless the earlier one announces it ("below", "más adelante"). Evid
 direction the check gives them (a premise may come later), except that a summary or conclusion is
 never a premise of the body: such links are only suggested.
 
+Multi-document projects (phase 30): links may cross documents. Copies in different documents
+are `repeats`; a statement whose check against the other documents (`@corpus`) quotes a
+statement of another document gets an evidence link to it, as for `@self`; a repeated number
+with its unit is a cue. Between two documents, the sentence that names the other document ("as
+our annual report shows") rests on it; otherwise the later document rests on the earlier one
+(the blind link checks may say it runs the other way).
+
 Links are recomputed on every check and stored in `claim_links`; human edits (verdicts.json)
 are applied on top when reports are built (`texclaim.deps.view`).
 """
@@ -83,6 +90,7 @@ class Sent:
     origin: str
     section: str
     para: str = ""
+    doc: str = ""  # multi-document projects: the statement's document
 
     @property
     def top(self) -> str:
@@ -98,12 +106,12 @@ class Sent:
 def sentences(conn: sqlite3.Connection) -> list[Sent]:
     rows = conn.execute(
         "SELECT claim_key, text_norm, raw_latex, file_path, line_start, section_path, role,"
-        " unit_kind, origin, para_norm FROM claims ORDER BY claim_pk"
+        " unit_kind, origin, para_norm, document FROM claims ORDER BY claim_pk"
     ).fetchall()
     return [
         Sent(r["claim_key"], key_text(r["text_norm"]), r["raw_latex"] or "", r["file_path"],
              r["line_start"], i, r["role"] or "", r["unit_kind"], r["origin"],
-             r["section_path"] or "", r["para_norm"] or "")
+             r["section_path"] or "", r["para_norm"] or "", r["document"] or "")
         for i, r in enumerate(rows)
         if r["claim_key"]
     ]  # fmt: skip
@@ -153,8 +161,29 @@ def rank(s: Sent) -> int:
     return {"abstract": 0, "conclusion": 1}.get(s.role, 2)
 
 
+_DOC_WORD = re.compile(r"[a-záéíóúñü]+")
+
+
+def names_document(s: Sent, document: str) -> bool:
+    """Whether a sentence names another document of the project by its file name ("as our
+    annual report shows" names annual-report-2025.md)."""
+    from texclaim.text_utils import STOPWORDS
+
+    stem = re.sub(r"\.[A-Za-z0-9]{1,5}$", "", document.rsplit("/", 1)[-1]).lower()
+    words = [w for w in _DOC_WORD.findall(stem) if len(w) >= 3 and w not in STOPWORDS]
+    if not words or (len(words) == 1 and len(words[0]) < 6):
+        return False
+    have = set(_DOC_WORD.findall(s.text.lower()))
+    return all(w in have or w.rstrip("s") in have for w in words)
+
+
 def orient(a: Sent, b: Sent) -> tuple[Sent, Sent]:
     """(dependent, premise) for an automatic link between two sentences."""
+    if a.doc and b.doc and a.doc != b.doc:  # two documents of a multi-document project
+        na, nb = names_document(a, b.doc), names_document(b, a.doc)
+        if na != nb:
+            return (a, b) if na else (b, a)
+        return (a, b) if a.order > b.order else (b, a)
     ra, rb = rank(a), rank(b)
     if ra != rb:
         return (a, b) if ra < rb else (b, a)
@@ -252,7 +281,7 @@ def duplicate_links(sents: list[Sent]) -> list[Link]:
     for i, a in enumerate(cands):
         for j in range(i + 1, len(cands)):
             b = cands[j]
-            if a.top == b.top and a.role == b.role:
+            if a.doc == b.doc and a.top == b.top and a.role == b.role:
                 continue  # copies inside one section are not a summary of anything
             if fuzz.ratio(low[i], low[j]) < DUPLICATE_SCORE - 10:
                 continue
@@ -379,6 +408,73 @@ def evidence_links(
     return out
 
 
+def _squeeze(text: str) -> str:
+    return " ".join(re.sub(r"[^\w%.,]+", " ", (text or "").lower()).split())
+
+
+def page_links(
+    conn: sqlite3.Connection,
+    sents: list[Sent],
+    setting: str = "auto",
+    extra_trusted: list[str] | None = None,
+) -> list[Link]:
+    """Multi-document projects: a statement checked against the other documents (`@corpus`)
+    whose quotes hold a statement of another document rests on it, as for `@self` evidence
+    links (SUPPORTED / PARTIALLY_SUPPORTED: derives or restates; CONTRADICTED / NOT_FOUND:
+    basis)."""
+    by_doc: dict[str, list[Sent]] = {}
+    for s in sents:
+        if s.doc:
+            by_doc.setdefault(s.doc, []).append(s)
+    if len(by_doc) < 2:
+        return []
+    by_key = {s.key: s for s in sents}
+    rows = conn.execute(
+        "SELECT cl.claim_key, res.verdict, res.evidence_json, res.model, res.origin"
+        " FROM citations c JOIN claims cl ON cl.claim_pk = c.claim_pk"
+        " JOIN current_results res ON res.unit_key = c.unit_key"
+        " WHERE c.bib_key = '@corpus' ORDER BY cl.claim_pk"
+    ).fetchall()
+    squeezed = {s.key: _squeeze(s.text) for s in sents if s.doc}
+    out: list[Link] = []
+    for r in rows:
+        dep = by_key.get(r["claim_key"])
+        if dep is None or r["origin"] != "llm" or not_a_claim(dep):
+            continue
+        verdict = r["verdict"]
+        if verdict not in SUPPORTING | COUNTER:
+            continue
+        active = trusted(r["model"], setting, extra_trusted)
+        seen: set[str] = set()
+        for q in json.loads(r["evidence_json"] or "[]"):
+            d = q.get("doc") or {}
+            if d.get("folder") != "" or d.get("path") not in by_doc or d.get("path") == dep.doc:
+                continue
+            quote = _squeeze(q.get("text") or "")
+            if len(quote) < 15:
+                continue
+            for prem in by_doc[d["path"]]:
+                p = squeezed.get(prem.key, "")
+                if prem.key in seen or not p or not_a_claim(prem):
+                    continue
+                if not (p in quote or (len(quote) >= 25 and quote in p)):
+                    continue
+                seen.add(prem.key)
+                detail = {"quote": (q.get("text") or "")[:300], "verdict": verdict,
+                          "model": r["model"], "document": d["path"]}  # fmt: skip
+                if verdict in COUNTER:
+                    kind = "basis"
+                else:
+                    shared = shared_numbers(dep, prem)
+                    near = score(dep.text, prem.text) >= NEAR_EQUAL
+                    kind = "restates" if shared or near else "derives"
+                    if shared:
+                        detail["numbers"] = shared
+                out.append(Link(dep.key, prem.key, kind, "evidence",
+                                "active" if active else "suggested", detail=detail))  # fmt: skip
+    return out
+
+
 # ---- 3. cue links ------------------------------------------------------------------------------
 MARKER = re.compile(
     r"^\W*(therefore|thus|hence|consequently|accordingly|as a (result|consequence)"
@@ -495,10 +591,17 @@ def cue_links(sents: list[Sent], folder: Path | None = None) -> list[Link]:
                                     detail={"cue": label}))  # fmt: skip
     # a repeated number with its unit (a cited statement's numbers belong to its source)
     pool = [s for s in sents if s.origin != "cited" and numbers(s.text) and not not_a_claim(s)]
+    by_number: dict[str, set[int]] = {}  # only sentences sharing a number are compared
+    for i, s in enumerate(pool):
+        for n, _u in numbers(s.text):
+            by_number.setdefault(n, set()).add(i)
     for i, a in enumerate(pool):
-        for b in pool[i + 1 :]:
+        near = sorted({j for n, _u in numbers(a.text) for j in by_number.get(n, ()) if j > i})
+        for b in (pool[j] for j in near):
             if a.text == b.text or (a.is_data and b.is_data):
                 continue
+            if a.doc != b.doc and len(_shared_words(a, b)) < 2:
+                continue  # across documents a number alone is too weak a cue
             shared = shared_numbers(a, b)
             if not shared:
                 continue
@@ -508,6 +611,15 @@ def cue_links(sents: list[Sent], folder: Path | None = None) -> list[Link]:
             out.append(Link(dep.key, prem.key, "restates", "cue", "suggested",
                             detail={"numbers": shared}))  # fmt: skip
     return out
+
+
+def _shared_words(a: Sent, b: Sent) -> set[str]:
+    from texclaim.text_utils import content_tokens
+
+    def words(t: str) -> set[str]:
+        return {w for w in content_tokens(t, 3) if not w.isdigit()}
+
+    return words(a.text) & words(b.text)
 
 
 # ---- merge and store ---------------------------------------------------------------------------
@@ -561,6 +673,7 @@ def detect(
     sents = sentences(conn)
     links = duplicate_links(sents)
     links += evidence_links(conn, sents, evidence_setting, extra_trusted)
+    links += page_links(conn, sents, evidence_setting, extra_trusted)
     links += cue_links(sents, folder)
     links += extra or []
     return merge(links, sents)

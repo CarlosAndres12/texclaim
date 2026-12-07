@@ -14,6 +14,7 @@ import { EmptyState, ErrorState, VerdictMark } from "@/components/common";
 import { VerdictPicker } from "@/components/VerdictPicker";
 import { DependencyPanel } from "@/components/DependencyPanel";
 import { Select } from "@/components/ui/select";
+import { DocumentFilter, reportDocuments, useDocumentParam } from "@/components/Documents";
 import { useRun } from "../Project";
 import { isNotFound, useReport } from "./hooks";
 import { useLabelName, useVerdictName } from "@/lib/profile";
@@ -275,6 +276,8 @@ export default function ClaimsTab({ project }: { project: Project }) {
   const { data: report, isLoading, error, refetch } = useReport(project.id, !!project.summary);
   const [query, setQuery] = React.useState("");
   const [filter, setFilter] = React.useState<Filter>((params.get("show") as Filter) || "all");
+  const [doc, setDoc] = useDocumentParam();
+  const docs = reportDocuments(report);
   const open = params.get("c");
   const toggle = (key: string) => setParams((p) => { if (p.get("c") === key) p.delete("c"); else p.set("c", key); return p; }, { replace: true });
 
@@ -286,8 +289,9 @@ export default function ClaimsTab({ project }: { project: Project }) {
         : filter === "flagged" ? !!c.effective_verdict && c.effective_verdict !== "SUPPORTED" && c.effective_verdict !== "UNCHECKABLE"
         : filter === "inherited" ? c.verdict_source === "cascade"
         : !c.own_verdict))
+      .filter((c) => !doc || c.document === doc)
       .filter((c) => !q || `${c.text} ${c.key} ${c.file} ${c.section}`.toLowerCase().includes(q));
-  }, [claims, filter, query]);
+  }, [claims, filter, query, doc]);
 
   if (isLoading) return <Skeleton className="h-[600px]" />;
   if (isNotFound(error) || !report) return error && !isNotFound(error) ? <ErrorState error={error} onRetry={() => refetch()} /> : <EmptyState icon={<ListChecks />} title={t("project.notChecked")} body={t("project.startFirst")} />;
@@ -311,6 +315,7 @@ export default function ClaimsTab({ project }: { project: Project }) {
               </button>
             ))}
           </div>
+          <DocumentFilter docs={docs} value={doc} onChange={setDoc} className="md:w-64" />
           <div className="relative md:w-80">
             <Search className="absolute top-2.5 left-3 size-4 text-muted-foreground" />
             <Input placeholder={t("claims.search")} value={query} onChange={(e) => setQuery(e.target.value)} className="pl-9" aria-label={t("claims.search")} data-testid="claims-search" />

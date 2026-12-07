@@ -354,6 +354,45 @@ a tie (or a wrong match, or *No source*), and type the name behind a label like 
 Your choices are kept in `.texclaim/verdicts.json` and used from the next check for every
 statement with the same attribution. Make these choices yourself; texclaim never makes them.
 
+### Several documents in one project
+
+Some projects are not one document but several: the pages of a website, a set of policies, a
+report series, or chapters kept in separate files. Open the folder (or upload the files) and
+texclaim notices that it holds several documents: the project then checks **every document as a
+manuscript**, and the other documents are its folder of evidence. You can also switch this on or
+off in **Settings → Documents** (*Check every document*).
+
+- Each statement is checked against its own document, as usual, and against the **best passages
+  of the other documents** (never their full text, so the cost grows with the passages, not with
+  the number of documents). A statement that no other document talks about costs no extra model
+  call, and "not in the other documents" is never a finding.
+- **Contradictions across documents** are found without a model: two statements in different
+  documents about the same thing that give different values ("We serve 1.2 million customers" on
+  one page, "1.5 million customers" on another). Statements that name different years are left
+  alone. They are listed at the top of **Findings**, with both places; they never change a
+  verdict.
+- **Links can cross documents**: a statement that restates or rests on a statement of another
+  page ("Because operating costs fell 40%, as our annual report shows, …") is linked to it, and
+  when that statement is wrong the verdict passes on along the link like any other (once the
+  link is active: confirmed by you, or verified by the blind link checks). **Dependencies →
+  Across documents only** shows these links.
+- **Overview → Documents** lists every document with its statements, findings and
+  contradictions; click one to see only its findings. **Findings** and **Claims** have a
+  document filter.
+- The report has a **Documents** table, a **Contradictions across documents** section, and
+  groups each list of findings by document.
+
+Claim keys stay the same for statements that only one document holds. A sentence copied word for
+word into a later document gets that document's tag in its key (`K-3fa9c2e1b0@a1b2c3`).
+Figures and the manuscript's own tables are not checked in a project with several documents yet.
+
+From the command line: `texclaim check site/ --all` (remembered for the project) or `--document
+FILE` (repeat, or a pattern such as `"pages/*.md"`); `texclaim documents site/` shows the
+documents and `texclaim documents site/ --clear` goes back to one manuscript. `--dry-run` shows
+the checks per document and the cost estimate. `examples/multi_en` has four pages of a water
+company's site with a contradiction, a page restating another's figure wrongly, and a tariff
+that rests on a wrong summary.
+
 ## 6. Verdicts
 
 | Verdict | Meaning |
@@ -382,6 +421,8 @@ texclaim export PAPER --format html|docx|pdf|docx-comments
 texclaim check PAPER --against contract.pdf [--fetch-links|--no-fetch-links]
 texclaim check PAPER --profile compliance [--claim-types number,obligation] [--main policy.pdf|https://...]
 texclaim profile PAPER [academic|report|compliance|contract|news|statistics]
+texclaim check SITE --all | --document FILE ...               # several documents, each a manuscript
+texclaim documents SITE [all|FILE ...] [--clear] [--json]       # show or set the documents
 texclaim claims PAPER [--mine] [--flagged] [--json]           # keys K-..., verdicts, rewritten text
 texclaim verdict K-3fa9c2e1b0|L88|main.tex:88 true|partly|false|not-supported|cant-tell|not-applicable|clear PAPER \
     [--source BIBKEY] [--note "why"] [--evidence report.pdf#4]
