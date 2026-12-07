@@ -1,0 +1,483 @@
+{
+  "model": "cli:codex/gpt-6-luna",
+  "date": "2026-12-06",
+  "status": "completed",
+  "statements": 31,
+  "lookup_right_cell": "18/30",
+  "lookup_accuracy": 0.6,
+  "verdict_accuracy": 0.387,
+  "verdicts_right": "12/31",
+  "decided_in_code": "20/31",
+  "code_verdict_accuracy": 0.9,
+  "planted_errors_caught": "9/9",
+  "false_alarms_on_correct": 2,
+  "confusion": {
+    "SUPPORTED -> NOT_FOUND": 15,
+    "CONTRADICTED -> CONTRADICTED": 9,
+    "SUPPORTED -> SUPPORTED": 2,
+    "NO_DATA -> NOT_FOUND": 1,
+    "SUPPORTED -> UNCHECKABLE": 2,
+    "SUPPORTED -> CONTRADICTED": 2
+  },
+  "llm_calls": 84,
+  "llm_cost_usd": 0.0,
+  "rows": [
+    {
+      "id": "s01",
+      "want": "SUPPORTED",
+      "got": "NOT_FOUND",
+      "ok": false,
+      "right_cell": true,
+      "error": null,
+      "decided_in_code": true,
+      "code_verdict": "SUPPORTED",
+      "cells": [
+        "epa_tasa_paro_ccaa!D2"
+      ],
+      "units": 2,
+      "what_is_wrong": "La cifra no cuenta con respaldo independiente en el documento."
+    },
+    {
+      "id": "s02",
+      "want": "CONTRADICTED",
+      "got": "CONTRADICTED",
+      "ok": true,
+      "right_cell": false,
+      "error": "percent_vs_pp",
+      "decided_in_code": false,
+      "code_verdict": null,
+      "cells": [],
+      "units": 2,
+      "what_is_wrong": "La variación nacional del 1,15 % no tiene respaldo en otra parte del documento."
+    },
+    {
+      "id": "s03",
+      "want": "CONTRADICTED",
+      "got": "CONTRADICTED",
+      "ok": true,
+      "right_cell": true,
+      "error": "misread_value",
+      "decided_in_code": true,
+      "code_verdict": "CONTRADICTED",
+      "cells": [
+        "epa_tasa_paro_ccaa!D8"
+      ],
+      "units": 2,
+      "what_is_wrong": "La cifra no cuenta con respaldo independiente en el resto del documento."
+    },
+    {
+      "id": "s04",
+      "want": "SUPPORTED",
+      "got": "NOT_FOUND",
+      "ok": false,
+      "right_cell": false,
+      "error": null,
+      "decided_in_code": false,
+      "code_verdict": null,
+      "cells": [
+        "epa_tasa_paro_ccaa!D8"
+      ],
+      "units": 2,
+      "what_is_wrong": null
+    },
+    {
+      "id": "s05",
+      "want": "SUPPORTED",
+      "got": "NOT_FOUND",
+      "ok": false,
+      "right_cell": true,
+      "error": null,
+      "decided_in_code": true,
+      "code_verdict": "SUPPORTED",
+      "cells": [
+        "epa_tasa_paro_ccaa!D12"
+      ],
+      "units": 2,
+      "what_is_wrong": "El documento no aporta evidencia independiente para esta cifra."
+    },
+    {
+      "id": "s06",
+      "want": "SUPPORTED",
+      "got": "NOT_FOUND",
+      "ok": false,
+      "right_cell": true,
+      "error": null,
+      "decided_in_code": true,
+      "code_verdict": "SUPPORTED",
+      "cells": [
+        "epa_tasa_paro_ccaa!D2",
+        "epa_tasa_paro_ccaa!D32"
+      ],
+      "units": 2,
+      "what_is_wrong": "La afirmación no cuenta con respaldo independiente en el resto del documento."
+    },
+    {
+      "id": "s07",
+      "want": "SUPPORTED",
+      "got": "NOT_FOUND",
+      "ok": false,
+      "right_cell": true,
+      "error": null,
+      "decided_in_code": true,
+      "code_verdict": "SUPPORTED",
+      "cells": [
+        "Tabla1!C3",
+        "Tabla1!C7",
+        "epa_tasa_paro_ccaa!D14",
+        "epa_tasa_paro_ccaa!D2"
+      ],
+      "units": 3,
+      "what_is_wrong": "No se puede verificar con otras cifras del documento que la tasa de Canarias fuera del 14,13 % ni que superara en 3,52 puntos a la media nacional."
+    },
+    {
+      "id": "s08",
+      "want": "CONTRADICTED",
+      "got": "CONTRADICTED",
+      "ok": true,
+      "right_cell": true,
+      "error": "wrong_change",
+      "decided_in_code": true,
+      "code_verdict": "CONTRADICTED",
+      "cells": [
+        "Tabla1!B6",
+        "Tabla1!C6",
+        "epa_tasa_paro_ccaa!D26",
+        "epa_tasa_paro_ccaa!D27"
+      ],
+      "units": 3,
+      "what_is_wrong": "La frase cifra la reducción en 1,13 puntos, mientras que otra parte del documento indica 1,31 puntos."
+    },
+    {
+      "id": "s09",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "ok": true,
+      "right_cell": true,
+      "error": null,
+      "decided_in_code": true,
+      "code_verdict": "SUPPORTED",
+      "cells": [
+        "epa_tasa_paro_ccaa!D26"
+      ],
+      "units": 1,
+      "what_is_wrong": null
+    },
+    {
+      "id": "s10",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "ok": true,
+      "right_cell": false,
+      "error": null,
+      "decided_in_code": false,
+      "code_verdict": null,
+      "cells": [],
+      "units": 1,
+      "what_is_wrong": null
+    },
+    {
+      "id": "s11",
+      "want": "NO_DATA",
+      "got": "NOT_FOUND",
+      "ok": true,
+      "right_cell": null,
+      "error": null,
+      "decided_in_code": false,
+      "code_verdict": null,
+      "cells": [],
+      "units": 2,
+      "what_is_wrong": "El documento no aporta evidencia adicional para esta cifra ni para la bajada afirmada."
+    },
+    {
+      "id": "s12",
+      "want": "CONTRADICTED",
+      "got": "CONTRADICTED",
+      "ok": true,
+      "right_cell": false,
+      "error": "wrong_change",
+      "decided_in_code": false,
+      "code_verdict": null,
+      "cells": [],
+      "units": 2,
+      "what_is_wrong": "La cifra del aumento indicada no coincide con la diferencia de la tabla."
+    },
+    {
+      "id": "s13",
+      "want": "SUPPORTED",
+      "got": "UNCHECKABLE",
+      "ok": false,
+      "right_cell": true,
+      "error": null,
+      "decided_in_code": true,
+      "code_verdict": "SUPPORTED",
+      "cells": [
+        "Ocupados!C7"
+      ],
+      "units": 2,
+      "what_is_wrong": null
+    },
+    {
+      "id": "s14",
+      "want": "SUPPORTED",
+      "got": "CONTRADICTED",
+      "ok": false,
+      "right_cell": false,
+      "error": null,
+      "decided_in_code": true,
+      "code_verdict": "CONTRADICTED",
+      "cells": [
+        "Ocupados!B4"
+      ],
+      "units": 2,
+      "what_is_wrong": "Total Nacional · 2023T4 / Total Nacional · 2023T4: (21.246,9 (B4) / 21.246,9 (B4) − 1) × 100 = 0,0 %; la oración dice creció un 2,2 %."
+    },
+    {
+      "id": "s15",
+      "want": "CONTRADICTED",
+      "got": "CONTRADICTED",
+      "ok": true,
+      "right_cell": true,
+      "error": "wrong_period",
+      "decided_in_code": false,
+      "code_verdict": null,
+      "cells": [
+        "poblacion_ccaa!B5"
+      ],
+      "units": 2,
+      "what_is_wrong": "No se encuentra respaldo independiente para esta afirmación en el documento."
+    },
+    {
+      "id": "s16",
+      "want": "SUPPORTED",
+      "got": "NOT_FOUND",
+      "ok": false,
+      "right_cell": true,
+      "error": null,
+      "decided_in_code": true,
+      "code_verdict": "SUPPORTED",
+      "cells": [
+        "poblacion_ccaa!C3"
+      ],
+      "units": 2,
+      "what_is_wrong": null
+    },
+    {
+      "id": "s17",
+      "want": "SUPPORTED",
+      "got": "NOT_FOUND",
+      "ok": false,
+      "right_cell": false,
+      "error": null,
+      "decided_in_code": false,
+      "code_verdict": null,
+      "cells": [],
+      "units": 2,
+      "what_is_wrong": "No se aporta la tasa de paro masculina en Andalucía para verificar la brecha."
+    },
+    {
+      "id": "e01",
+      "want": "SUPPORTED",
+      "got": "NOT_FOUND",
+      "ok": false,
+      "right_cell": true,
+      "error": null,
+      "decided_in_code": true,
+      "code_verdict": "SUPPORTED",
+      "cells": [
+        "epa_tasa_paro_ccaa!D22"
+      ],
+      "units": 2,
+      "what_is_wrong": null
+    },
+    {
+      "id": "e02",
+      "want": "CONTRADICTED",
+      "got": "CONTRADICTED",
+      "ok": true,
+      "right_cell": true,
+      "error": "wrong_period",
+      "decided_in_code": true,
+      "code_verdict": "CONTRADICTED",
+      "cells": [
+        "epa_tasa_paro_ccaa!D19"
+      ],
+      "units": 2,
+      "what_is_wrong": "El documento no aporta evidencia independiente para esta cifra."
+    },
+    {
+      "id": "e03",
+      "want": "SUPPORTED",
+      "got": "NOT_FOUND",
+      "ok": false,
+      "right_cell": false,
+      "error": null,
+      "decided_in_code": false,
+      "code_verdict": null,
+      "cells": [],
+      "units": 2,
+      "what_is_wrong": "El documento no aporta apoyo independiente para esta cifra."
+    },
+    {
+      "id": "e04",
+      "want": "SUPPORTED",
+      "got": "NOT_FOUND",
+      "ok": false,
+      "right_cell": false,
+      "error": null,
+      "decided_in_code": false,
+      "code_verdict": null,
+      "cells": [],
+      "units": 2,
+      "what_is_wrong": "La bajada del 6,9 % no está respaldada por otras cifras del documento."
+    },
+    {
+      "id": "e05",
+      "want": "SUPPORTED",
+      "got": "NOT_FOUND",
+      "ok": false,
+      "right_cell": false,
+      "error": null,
+      "decided_in_code": false,
+      "code_verdict": null,
+      "cells": [],
+      "units": 2,
+      "what_is_wrong": "El documento no ofrece evidencia independiente para esta variación."
+    },
+    {
+      "id": "e06",
+      "want": "CONTRADICTED",
+      "got": "CONTRADICTED",
+      "ok": true,
+      "right_cell": false,
+      "error": "percent_vs_pp",
+      "decided_in_code": false,
+      "code_verdict": null,
+      "cells": [],
+      "units": 2,
+      "what_is_wrong": "No hay evidencia independiente que respalde la bajada indicada."
+    },
+    {
+      "id": "e07",
+      "want": "SUPPORTED",
+      "got": "UNCHECKABLE",
+      "ok": false,
+      "right_cell": true,
+      "error": null,
+      "decided_in_code": true,
+      "code_verdict": "SUPPORTED",
+      "cells": [
+        "Ocupados!C5"
+      ],
+      "units": 2,
+      "what_is_wrong": null
+    },
+    {
+      "id": "e08",
+      "want": "CONTRADICTED",
+      "got": "CONTRADICTED",
+      "ok": true,
+      "right_cell": true,
+      "error": "misread_value",
+      "decided_in_code": true,
+      "code_verdict": "CONTRADICTED",
+      "cells": [
+        "Ocupados!C8"
+      ],
+      "units": 2,
+      "what_is_wrong": "Ocupados!C8 (epa_ocupados_ccaa.xlsx) da 409,8 para Extremadura · 2024T4; la oración dice 419.800 ocupados."
+    },
+    {
+      "id": "e09",
+      "want": "SUPPORTED",
+      "got": "CONTRADICTED",
+      "ok": false,
+      "right_cell": false,
+      "error": null,
+      "decided_in_code": true,
+      "code_verdict": "CONTRADICTED",
+      "cells": [
+        "poblacion_ccaa!B4"
+      ],
+      "units": 2,
+      "what_is_wrong": "Canarias · 2023 / Canarias · 2023: 2.213.016 (B4) − 2.213.016 (B4) = 0,000; la oración dice aumentó en 25.738 personas."
+    },
+    {
+      "id": "e10",
+      "want": "CONTRADICTED",
+      "got": "CONTRADICTED",
+      "ok": true,
+      "right_cell": false,
+      "error": "wrong_direction",
+      "decided_in_code": true,
+      "code_verdict": "CONTRADICTED",
+      "cells": [
+        "poblacion_ccaa!B6"
+      ],
+      "units": 2,
+      "what_is_wrong": "Extremadura · 2023 / Extremadura · 2023: 1.054.306 (B6) − 1.054.306 (B6) = 0; la oración dice aumentó en 883 personas."
+    },
+    {
+      "id": "e11",
+      "want": "SUPPORTED",
+      "got": "NOT_FOUND",
+      "ok": false,
+      "right_cell": true,
+      "error": null,
+      "decided_in_code": true,
+      "code_verdict": "SUPPORTED",
+      "cells": [
+        "poblacion_ccaa!C7"
+      ],
+      "units": 2,
+      "what_is_wrong": "La afirmación no cuenta con respaldo en otra parte del documento."
+    },
+    {
+      "id": "e12",
+      "want": "SUPPORTED",
+      "got": "NOT_FOUND",
+      "ok": false,
+      "right_cell": true,
+      "error": null,
+      "decided_in_code": true,
+      "code_verdict": "SUPPORTED",
+      "cells": [
+        "epa_tasa_paro_ccaa!D4"
+      ],
+      "units": 2,
+      "what_is_wrong": "La afirmación no cuenta con respaldo independiente en el documento."
+    },
+    {
+      "id": "e13",
+      "want": "SUPPORTED",
+      "got": "NOT_FOUND",
+      "ok": false,
+      "right_cell": true,
+      "error": null,
+      "decided_in_code": true,
+      "code_verdict": "SUPPORTED",
+      "cells": [
+        "epa_tasa_paro_ccaa!D20",
+        "epa_tasa_paro_ccaa!D26"
+      ],
+      "units": 2,
+      "what_is_wrong": "El documento no aporta datos comparativos independientes que respalden esta diferencia."
+    },
+    {
+      "id": "e14",
+      "want": "SUPPORTED",
+      "got": "NOT_FOUND",
+      "ok": false,
+      "right_cell": true,
+      "error": null,
+      "decided_in_code": true,
+      "code_verdict": "SUPPORTED",
+      "cells": [
+        "Ocupados!C4"
+      ],
+      "units": 2,
+      "what_is_wrong": null
+    }
+  ],
+  "minutes": 5.7,
+  "label": "run1"
+}

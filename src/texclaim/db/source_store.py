@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import sqlite3
 from dataclasses import dataclass
@@ -27,6 +28,9 @@ def has_fts(conn: sqlite3.Connection) -> bool:
 def store_doc(conn: sqlite3.Connection, doc: ExtractedDoc) -> str:
     """Copy pages and chunks into the paper DB (idempotent). Returns the text fingerprint."""
     sha = doc.text_sha256
+    if doc.meta.get("tables"):  # a table source: its tables, for lookups (texclaim.tables)
+        conn.execute("INSERT OR REPLACE INTO source_tables VALUES (?,?)",
+                     (sha, json.dumps(doc.meta["tables"], ensure_ascii=False)))  # fmt: skip
     if conn.execute("SELECT 1 FROM source_pages WHERE text_sha256=? LIMIT 1", (sha,)).fetchone():
         return sha
     chunks = chunk_text(doc.full_text, doc.page_spans, sha)
@@ -60,6 +64,7 @@ def gc_sources(conn: sqlite3.Connection) -> None:
             conn.execute(f"DELETE FROM chunk_fts WHERE text_sha256 NOT IN ({live})")
         conn.execute(f"DELETE FROM chunks WHERE text_sha256 NOT IN ({live})")
         conn.execute(f"DELETE FROM source_pages WHERE text_sha256 NOT IN ({live})")
+        conn.execute(f"DELETE FROM source_tables WHERE text_sha256 NOT IN ({live})")
 
 
 def fts_query(text: str) -> str | None:
@@ -101,3 +106,15 @@ def search_chunks(
     scores = bm.get_scores(re.findall(r'"([^"]+)"', q))
     ranked = sorted(zip(rows, scores, strict=True), key=lambda t: -t[1])
     return [ChunkHit(r["chunk_id"], float(s)) for r, s in ranked[:limit] if s > 0]
+
+
+def source_tables(conn: sqlite3.Connection, text_sha256: str | None) -> list[dict]:
+    """The tables stored for a source (JSON of texclaim.tables.Table), or []."""
+    if not text_sha256:
+        return []
+    try:
+        row = conn.execute("SELECT tables_json FROM source_tables WHERE text_sha256=?",
+                           (text_sha256,)).fetchone()  # fmt: skip
+    except sqlite3.OperationalError:
+        return []
+    return json.loads(row[0]) if row else []

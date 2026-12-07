@@ -330,6 +330,40 @@ export interface Unit {
   verdict_source?: "human" | "model";
   /** set when the unit checks a statement against a figure of the manuscript */
   figure?: FigureInfo;
+  /** the statement's figures looked up in tables (CSV, XLSX, ODS, PC-Axis, manuscript tables) */
+  table_lookup?: TableLookup | null;
+}
+
+export interface TableCell {
+  source: string;
+  sheet: string;
+  /** "sheet!C12" */
+  cell: string;
+  value: string;
+  labels: string[];
+  what?: string;
+  doc?: { ref?: string; path?: string; manuscript?: boolean } | null;
+}
+
+export interface TableFigure {
+  text: string;
+  value: string;
+  unit: string;
+  measure: "level" | "abs_change" | "pct_change" | "ratio";
+  status: "ok" | "wrong" | "ambiguous" | "none" | "unparsed";
+  stated: number | null;
+  computed: number | null;
+  note: string;
+  why: string | null;
+  cells: TableCell[];
+}
+
+export interface TableLookup {
+  status: "resolved" | "ambiguous" | "none" | "no_figures" | "extraction_failed";
+  verdict: Verdict | null;
+  extraction?: string;
+  figures?: TableFigure[];
+  candidates?: string[];
 }
 
 export type VerdictLabel = "true" | "partly" | "false" | "not-supported" | "cant-tell" | "not-applicable";

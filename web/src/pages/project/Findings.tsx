@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ChevronLeft, ChevronRight, Copy, ExternalLink, FileSearch, MapPin, Search, SearchX, Sparkles } from "lucide-react";
-import { api, shownVerdict, urls, type Project, type Quote, type Report, type ReviewStatus, type Unit, type Verdict } from "@/lib/api";
+import { api, shownVerdict, urls, type Project, type Quote, type Report, type ReviewStatus, type TableLookup, type Unit, type Verdict } from "@/lib/api";
 import { cleanClaim, cleanQuote, cn, displayKey, VERDICT_COLOR, VERDICTS } from "@/lib/utils";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -52,6 +52,35 @@ function QuoteCard({ q, active, onShow, canShow, self = false }: { q: Quote; act
         {canShow && <Button variant="link" size="sm" className="h-auto p-0 text-xs" onClick={onShow}><MapPin className="size-3" />{t("findings.showInPdf")}</Button>}
       </figcaption>
     </figure>
+  );
+}
+
+function TableLookupCard({ tl }: { tl: TableLookup }) {
+  const { t } = useTranslation();
+  const figs = (tl.figures ?? []).filter((f) => f.cells.length);
+  if (!figs.length) return null;
+  return (
+    <Field label={t("findings.tableLookup")}>
+      <ul className="space-y-1.5" data-testid="table-lookup">
+        {figs.map((f, i) => (
+          <li key={i} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <span className="font-medium text-foreground">{f.text || f.value}</span>
+            <span className="text-xs text-muted-foreground">{t(`findings.tableMeasure.${f.measure}`, { defaultValue: f.measure })}</span>
+            <span className="text-muted-foreground">→</span>
+            {f.cells.map((c, j) => (
+              <span key={j} className="inline-flex items-baseline gap-1">
+                <span className="font-mono text-[11px] text-ink-2" data-testid="table-cell">{c.cell}</span>
+                <span>= {c.value}</span>
+                {c.doc?.ref && <span className="font-mono text-[11px] text-muted-foreground">({c.doc.ref})</span>}
+              </span>
+            ))}
+            <span className={cn("text-xs font-medium", f.status === "ok" ? "text-supported" : f.status === "wrong" ? "text-contradicted" : "text-muted-foreground")}>
+              {t(`findings.tableStatus.${f.status}`, { defaultValue: f.status })}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Field>
   );
 }
 
@@ -198,6 +227,7 @@ function Detail({ u, project, fileKind, index, total, onPrev, onNext }: {
               </div>
             </Field>
           )}
+          {u.table_lookup && <TableLookupCard tl={u.table_lookup} />}
           <Field label={t("findings.evidence")}>
             {u.quotes.length ? (
               <div className="-mx-3 space-y-1">

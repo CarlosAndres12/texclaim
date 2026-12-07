@@ -33,6 +33,8 @@ CREATE TABLE IF NOT EXISTS query_terms(
   PRIMARY KEY(claim_hash, language));
 CREATE TABLE IF NOT EXISTS link_proposals(
   cache_key TEXT PRIMARY KEY, json TEXT NOT NULL, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS table_extractions(
+  cache_key TEXT PRIMARY KEY, json TEXT NOT NULL, model TEXT, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS negative(
   id_type TEXT NOT NULL, id_value TEXT NOT NULL, provider TEXT NOT NULL,
   reason TEXT, checked_at TEXT NOT NULL, PRIMARY KEY(id_type, id_value, provider));
@@ -182,6 +184,19 @@ class GlobalCache:
         self.db.execute(
             "INSERT OR REPLACE INTO link_proposals VALUES (?,?,?)",
             (cache_key, json.dumps(items, ensure_ascii=False), _iso(_now())),
+        )
+
+    # ---- what a statement states, for table lookups (by statement text) ---------------
+    def get_extraction(self, cache_key: str) -> dict | None:
+        row = self.db.execute(
+            "SELECT json FROM table_extractions WHERE cache_key=?", (cache_key,)
+        ).fetchone()
+        return json.loads(row["json"]) if row else None
+
+    def put_extraction(self, cache_key: str, data: dict, model: str | None) -> None:
+        self.db.execute(
+            "INSERT OR REPLACE INTO table_extractions VALUES (?,?,?,?)",
+            (cache_key, json.dumps(data, ensure_ascii=False), model, _iso(_now())),
         )
 
     # ---- extracted text -----------------------------------------------------------------

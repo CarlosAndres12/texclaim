@@ -53,6 +53,7 @@ CREATE TABLE IF NOT EXISTS chunks(
   char_start INTEGER, char_end INTEGER, text TEXT, text_hash TEXT, suspicious INTEGER);
 CREATE INDEX IF NOT EXISTS chunks_doc ON chunks(doc_id);
 CREATE TABLE IF NOT EXISTS email_fp(fp TEXT, doc_id INTEGER);
+CREATE TABLE IF NOT EXISTS doc_tables(doc_id INTEGER PRIMARY KEY, json TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS email_fp_fp ON email_fp(fp);
 """
 FTS = ("CREATE VIRTUAL TABLE IF NOT EXISTS chunk_fts USING fts5(chunk_id UNINDEXED, "
@@ -313,6 +314,7 @@ class Corpus:
         self.conn.execute("DELETE FROM chunks WHERE doc_id=?", (doc_id,))
         self.conn.execute("DELETE FROM pages WHERE doc_id=?", (doc_id,))
         self.conn.execute("DELETE FROM email_fp WHERE doc_id=?", (doc_id,))
+        self.conn.execute("DELETE FROM doc_tables WHERE doc_id=?", (doc_id,))
         self.conn.execute("DELETE FROM documents WHERE doc_id=?", (doc_id,))
 
     def _store_file(self, rel: str, sha: str, size: int, mtime: int, rv: str,
@@ -361,6 +363,11 @@ class Corpus:
             for p in doc.pages:
                 self.conn.execute("INSERT INTO pages VALUES (?,?,?,?)",
                                   (doc_id, p.index, p.label, p.text))  # fmt: skip
+            if doc.meta.get("tables"):  # tables for lookups (texclaim.tables)
+                self.conn.execute(
+                    "INSERT OR REPLACE INTO doc_tables VALUES (?,?)",
+                    (doc_id, json.dumps(doc.meta["tables"], ensure_ascii=False)),
+                )
             chunks = chunk_text(full, doc.page_spans, text_sha)
             # page indexes of the chunker are positions; map them to the pages' own numbers
             idx = [p.index for p in doc.pages]
@@ -486,6 +493,17 @@ class Corpus:
     def pages(self, doc_id: int) -> list[sqlite3.Row]:
         return self.conn.execute(
             "SELECT * FROM pages WHERE doc_id=? ORDER BY page_index", (doc_id,)
+        ).fetchall()
+
+    def tables(self, doc_id: int) -> list[dict]:
+        """The tables of a table document (JSON of texclaim.tables.Table), or []."""
+        row = self.conn.execute("SELECT json FROM doc_tables WHERE doc_id=?", (doc_id,)).fetchone()
+        return json.loads(row[0]) if row else []
+
+    def table_documents(self) -> list[sqlite3.Row]:
+        return self.conn.execute(
+            "SELECT d.* FROM documents d JOIN doc_tables t ON t.doc_id = d.doc_id"
+            " WHERE d.status='ok' AND d.duplicate_of IS NULL ORDER BY d.path"
         ).fetchall()
 
     def chunk(self, chunk_id: str) -> sqlite3.Row | None:

@@ -97,6 +97,18 @@ memo/ --format matrix` writes the evidence matrix (claim, verdict, document, loc
 reviewer, date) for Excel. A folder marked confidential (`--corpus-privacy confidential`) is read
 only by the models you allow (local ones by default).
 
+### Tables
+
+Statistics briefs and reports cite tables. Outside academic papers, CSV, TSV, XLSX, ODS and
+PC-Axis (`.px`, INE) files are read as tables: in folders, as linked sources, as the
+`--against` document, and the manuscript's own tables when a sentence refers to one ("como
+muestra la Tabla 1"). The model only copies each statement's figures into a small structured
+form; texclaim finds the cell, applies the stated rounding and computes year-on-year changes,
+differences, percentage points and ratios itself. A figure that matches one cell is decided in
+code, with the file, sheet and cell (`Ocupados!C9`) and the computation in the report, so
+"bajó un 1,15 %" written for a fall of 1.15 percentage points is caught. `examples/statistics_es`
+is a short Spanish brief with INE-style CSV, XLSX and PC-Axis files and planted errors.
+
 ### Figures
 
 Statements about your own figures are checked against the figure itself: a sentence that refers

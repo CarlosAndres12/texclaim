@@ -292,6 +292,29 @@ claim, verdict, document, location, quote, reviewer and date, for Excel or as CS
 From the command line: `texclaim check memo/ --corpus evidence/`, `texclaim corpus index|status|
 search|forget DIR`, `texclaim doc list|show|set`, `texclaim export memo/ --format matrix`.
 
+### Tables
+
+Outside academic papers, spreadsheets and statistical tables (CSV, TSV, XLSX, ODS and PC-Axis
+`.px` files, as published by INE and other statistical offices) are read as tables wherever they
+appear: in a folder of documents, as a linked source, as the reference document, and the tables
+of your own document when a sentence refers to one ("as Table 1 shows").
+
+For each statement with a number, the model copies its figures into a short form (what is
+measured, where, when, the value and its unit, and whether it is a change, a difference, a
+percentage-point change or a ratio). texclaim then finds the cell itself: it reads `11,2` and
+`11.2` alike, thousands separators, `%` and `€`, "thousands" and "millions" in titles, and
+matches labels without caring about accents, capitals, codes ("01 Andalucía") or common
+abbreviations, in English and Spanish. It allows the rounding the statement uses (15.8 matches
+15.75) and computes changes, differences, percentage points and ratios.
+
+When exactly one cell fits, the verdict is decided there and then, without asking the model:
+*True* or *False*, with the file, sheet and cell (for example `Sheet1!C12`) and the computation.
+A typical catch is a change in percentage points written as a percent. When several rows fit,
+the model decides with those rows in front of it; when none does, the table is checked as text
+like any other document. The finding shows a **Table lookup** box with each figure, its cells
+and whether they match. To turn this off, set `[tables] enabled = false` in the project's
+`.texclaim/config.toml`.
+
 ## 6. Verdicts
 
 | Verdict | Meaning |

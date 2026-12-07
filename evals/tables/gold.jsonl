@@ -1,0 +1,31 @@
+{"id": "s01", "text": "La tasa de paro en España se situó en el 10,61 %", "cells": [["epa_tasa_paro_ccaa!D2"]], "verdict": "SUPPORTED", "error": null}
+{"id": "s02", "text": "La tasa de paro nacional bajó un 1,15 %", "cells": [["epa_tasa_paro_ccaa!D2", "epa_tasa_paro_ccaa!D3"]], "verdict": "CONTRADICTED", "error": "percent_vs_pp"}
+{"id": "s03", "text": "En Andalucía, la tasa de paro fue del 16,75 %", "cells": [["epa_tasa_paro_ccaa!D8"]], "verdict": "CONTRADICTED", "error": "misread_value"}
+{"id": "s04", "text": "La tasa de paro andaluza bajó 1,85 puntos", "cells": [["epa_tasa_paro_ccaa!D8", "epa_tasa_paro_ccaa!D9"]], "verdict": "SUPPORTED", "error": null}
+{"id": "s05", "text": "Entre las mujeres andaluzas, la tasa de paro alcanzó el 18,90 %", "cells": [["epa_tasa_paro_ccaa!D12"]], "verdict": "SUPPORTED", "error": null}
+{"id": "s06", "text": "La Comunidad de Madrid registró una tasa de paro del 8,94 %", "cells": [["epa_tasa_paro_ccaa!D32", "epa_tasa_paro_ccaa!D2"]], "verdict": "SUPPORTED", "error": null}
+{"id": "s07", "text": "Como muestra la Tabla 1, la tasa de paro de Canarias (14,13 %)", "cells": [["epa_tasa_paro_ccaa!D14", "epa_tasa_paro_ccaa!D2"], ["Tabla1!C3", "Tabla1!C7"]], "verdict": "SUPPORTED", "error": null}
+{"id": "s08", "text": "Según la Tabla 1, Extremadura bajó su tasa de paro del 17,95 %", "cells": [["epa_tasa_paro_ccaa!D26", "epa_tasa_paro_ccaa!D27"], ["Tabla1!B6", "Tabla1!C6"]], "verdict": "CONTRADICTED", "error": "wrong_change"}
+{"id": "s09", "text": "la tasa de paro de Extremadura fue del 16,64 % en el cuarto trimestre de 2024", "cells": [["epa_tasa_paro_ccaa!D26"]], "verdict": "SUPPORTED", "error": null}
+{"id": "s10", "text": "Extremadura redujo su tasa de paro en 1,31 puntos", "cells": [["epa_tasa_paro_ccaa!D26", "epa_tasa_paro_ccaa!D27"]], "verdict": "SUPPORTED", "error": null}
+{"id": "s11", "text": "La tasa de paro de los menores de 25 años", "cells": [], "verdict": "NO_DATA", "error": null}
+{"id": "s12", "text": "El número de ocupados en la Comunidad de Madrid aumentó en 152.300", "cells": [["Ocupados!B9", "Ocupados!C9"]], "verdict": "CONTRADICTED", "error": "wrong_change"}
+{"id": "s13", "text": "Cataluña alcanzó 3,72 millones de ocupados", "cells": [["Ocupados!C7"]], "verdict": "SUPPORTED", "error": null}
+{"id": "s14", "text": "En el conjunto de España, la ocupación creció un 2,2 %", "cells": [["Ocupados!B4", "Ocupados!C4"]], "verdict": "SUPPORTED", "error": null}
+{"id": "s15", "text": "En 2023, la población residente en Cataluña superó los 8 millones", "cells": [["poblacion_ccaa!B5"]], "verdict": "CONTRADICTED", "error": "wrong_period"}
+{"id": "s16", "text": "Andalucía contaba con 8,63 millones de habitantes en 2024", "cells": [["poblacion_ccaa!C3"]], "verdict": "SUPPORTED", "error": null}
+{"id": "s17", "text": "La brecha de género en el paro andaluz fue de 5,8 puntos", "cells": [["epa_tasa_paro_ccaa!D10", "epa_tasa_paro_ccaa!D12"]], "verdict": "SUPPORTED", "error": null}
+{"id": "e01", "text": "La tasa de paro masculina en Cataluña fue del 7,41 %", "cells": [["epa_tasa_paro_ccaa!D22"]], "verdict": "SUPPORTED", "error": null}
+{"id": "e02", "text": "En Canarias, la tasa de paro de las mujeres se situó en el 15,44 %", "cells": [["epa_tasa_paro_ccaa!D19"]], "verdict": "CONTRADICTED", "error": "wrong_period"}
+{"id": "e03", "text": "La tasa de paro de las mujeres extremeñas bajó 1,80 puntos", "cells": [["epa_tasa_paro_ccaa!D30", "epa_tasa_paro_ccaa!D31"]], "verdict": "SUPPORTED", "error": null}
+{"id": "e04", "text": "La tasa de paro de la Comunidad de Madrid bajó un 6,9 %", "cells": [["epa_tasa_paro_ccaa!D32", "epa_tasa_paro_ccaa!D33"]], "verdict": "SUPPORTED", "error": null}
+{"id": "e05", "text": "La tasa de paro de Cataluña bajó 0,91 puntos porcentuales", "cells": [["epa_tasa_paro_ccaa!D20", "epa_tasa_paro_ccaa!D21"]], "verdict": "SUPPORTED", "error": null}
+{"id": "e06", "text": "La tasa de paro de Canarias bajó un 2,09 %", "cells": [["epa_tasa_paro_ccaa!D14", "epa_tasa_paro_ccaa!D15"]], "verdict": "CONTRADICTED", "error": "percent_vs_pp"}
+{"id": "e07", "text": "Andalucía tenía 3,4 millones de ocupados", "cells": [["Ocupados!C5"]], "verdict": "SUPPORTED", "error": null}
+{"id": "e08", "text": "Extremadura contaba con 419.800 ocupados", "cells": [["Ocupados!C8"]], "verdict": "CONTRADICTED", "error": "misread_value"}
+{"id": "e09", "text": "La población de Canarias aumentó en 25.738 personas", "cells": [["poblacion_ccaa!B4", "poblacion_ccaa!C4"]], "verdict": "SUPPORTED", "error": null}
+{"id": "e10", "text": "La población de Extremadura aumentó en 883 personas", "cells": [["poblacion_ccaa!B6", "poblacion_ccaa!C6"]], "verdict": "CONTRADICTED", "error": "wrong_direction"}
+{"id": "e11", "text": "La Comunidad de Madrid superó los 7 millones de habitantes", "cells": [["poblacion_ccaa!C7"]], "verdict": "SUPPORTED", "error": null}
+{"id": "e12", "text": "La tasa de paro de los hombres en España fue del 9,48 %", "cells": [["epa_tasa_paro_ccaa!D4"]], "verdict": "SUPPORTED", "error": null}
+{"id": "e13", "text": "La tasa de paro de Extremadura fue 8,62 puntos superior", "cells": [["epa_tasa_paro_ccaa!D26", "epa_tasa_paro_ccaa!D20"]], "verdict": "SUPPORTED", "error": null}
+{"id": "e14", "text": "El número de ocupados en España superó los 21,7 millones", "cells": [["Ocupados!C4"]], "verdict": "SUPPORTED", "error": null}

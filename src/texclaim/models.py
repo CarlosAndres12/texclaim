@@ -80,6 +80,12 @@ class Unit:
     # multi-document evidence built from them (texclaim.corpus.retrieve)
     corpus_chunks: list[str] | None = None
     corpus_evidence: object = None
+    # tables (phase 27b): the unit's source has tables to look figures up in; for `@corpus`
+    # units the folder's table documents chosen at planning time (ref, provenance, tables JSON);
+    # the TABLE LOOKUP note for the model when several rows could be meant
+    has_tables: bool = False
+    corpus_tables: list | None = None
+    table_note: str = ""
 
     @property
     def is_figure(self) -> bool:

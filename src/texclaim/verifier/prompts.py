@@ -480,6 +480,9 @@ def render_claim(unit: Unit, ev: Evidence, manuscript_language: str) -> str:
         lines.append(KIND_RULES[kind])
     elif rule := type_rule(unit):
         lines.append(rule)
+    note = getattr(unit, "table_note", "")
+    if note:  # several table rows could be meant (texclaim.tables)
+        lines += ["", note]
     block = getattr(unit, "context_block", "")
     if block:  # a re-check under a premise context (R13)
         lines += ["", block, "Statements marked FALSE or NOT SUPPORTED above are not support "

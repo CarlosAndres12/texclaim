@@ -455,6 +455,14 @@ def compute_doc_checks(prep, conn: sqlite3.Connection, language: str = "en") -> 
         return texts[sha]
 
     structures: dict[str, object] = {}
+    tabled: dict[str, bool] = {}
+
+    def is_table(sha: str) -> bool:
+        if sha not in tabled:
+            from texclaim.tables.service import has_tables
+
+            tabled[sha] = has_tables(conn, sha)
+        return tabled[sha]
 
     def structure(sha: str):
         if sha not in structures:
@@ -506,6 +514,8 @@ def compute_doc_checks(prep, conn: sqlite3.Connection, language: str = "en") -> 
             for t in undefined_terms(stmt, st, src):
                 add_issue("UNDEFINED_TERM", msg_text(msg, "UNDEFINED_TERM", term=t, where=where),
                           key, *where_line)  # fmt: skip
+            if is_table(sha):  # the table lookup checks its figures cell by cell (phase 27b)
+                continue
             s_am, s_du, s_ds = _source_quantities(src, language)
             for q in amounts(stmt, language):
                 if not _amount_found(q, s_am, s_du):

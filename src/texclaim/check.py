@@ -94,7 +94,7 @@ def _selector_matches(sel: dict, r: sqlite3.Row, model: str | None) -> bool:
     if sel.get("recheck") == "flagged":
         return is_flagged(r)
     if sel.get("recheck") == "stale-model":
-        return r["origin"] == "llm" and r["model"] != model
+        return r["origin"] in ("llm", "table") and r["model"] != model
     return False
 
 
@@ -148,7 +148,7 @@ def plan(
             queue.append(u)  # a vision model is available now
         elif r is None or u.unit_key in force_units:
             queue.append(u)
-        elif r["origin"] == "llm" and r["model"] == "demo" and m not in (None, "demo"):
+        elif r["origin"] in ("llm", "table") and r["model"] == "demo" and m not in (None, "demo"):
             queue.append(u)  # demo verdicts are placeholders, never reused by a real model
         elif _selector_matches(selector, r, m) and (epoch is None or r["created_at"] < epoch):
             queue.append(u)
@@ -532,7 +532,8 @@ def _run_check_locked(folder, settings, verifier, opts, extractor, stop, handle_
         stale = sum(
             1 for u in units
             if (r := current_result(conn, u.unit_key)) is not None
-            and r["origin"] == "llm" and r["model"] != (vision_name if u.is_figure else model)
+            and r["origin"] in ("llm", "table")
+            and r["model"] != (vision_name if u.is_figure else model)
             and r["model"] != "demo"
         )  # fmt: skip
         if stale and selector.get("recheck") != "stale-model" and not selector.get("force"):
