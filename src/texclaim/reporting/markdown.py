@@ -80,7 +80,7 @@ LABELS: dict[str, dict] = {
         "offered": "a re-check is offered",
         "stale": "{n} claims changed since this report; run `texclaim check` to re-check them.",
         "stale_files": "Files changed since this report ({files}); run `texclaim check`.",
-        "figures": "Figures", "figure": "Figure",
+        "figures": "Figures", "figure": "Figure", "no_model": "none (decided in code)",
         "table_lookup": "Table lookup", "tl_ok": "matches", "tl_wrong": "does not match",
         "tl_open": "not decided in code", "tl_stated": "stated",
         "tl_kind": {"level": "value", "abs_change": "difference", "pct_change": "percent change",
@@ -190,7 +190,7 @@ LABELS: dict[str, dict] = {
         "volver a verificarlas.",
         "stale_files": "Hay archivos que cambiaron desde este informe ({files}); ejecute "
         "`texclaim check`.",
-        "figures": "Figuras", "figure": "Figura",
+        "figures": "Figuras", "figure": "Figura", "no_model": "ninguno (decidido en código)",
         "table_lookup": "Búsqueda en tabla", "tl_ok": "coincide", "tl_wrong": "no coincide",
         "tl_open": "sin decidir en código", "tl_stated": "dice",
         "tl_kind": {"level": "valor", "abs_change": "diferencia",
@@ -319,6 +319,8 @@ def show_key(key: str | None) -> str:
 
     if key == "@doc":
         return "reference document"
+    if key == "@quote":
+        return "transcripts"
     m = re.fullmatch(r"ref(\d+)", key or "")
     return f"[{m[1]}]" if m else (key or "")
 
@@ -535,12 +537,17 @@ def _finding(f: dict, L: dict) -> str:
         out += ["", f"**{L['analysis']}:** {esc(f['analysis'])}"]
     for q in f["quotes"]:
         key = L["manuscript"] if f["bib_key"] == "@self" else show_key(f["bib_key"])
+        if (f.get("attribution") or {}).get("label") and f["bib_key"].startswith("@att-"):
+            key = esc(f["attribution"]["label"])
         if fig:  # a quote from the figure's data: no pages or versions
             text = esc(q["text"].replace("\n", " "))
             out += ["", f'**{L["evidence"]}:** "{text}"  \n{fig_name(fig, L)}']
             continue
         out += ["", _quote(q, key, None if f["bib_key"] == "@self" else f["source_version"], L)]
     out += table_lookup_lines(f.get("table_lookup"), L)
+    from texclaim.reporting.quotes_md import finding_lines
+
+    out += finding_lines(f, _is_es(L))
     if f["suggested_fix"]:
         out += ["", f"**{L['fix']}:** {esc(f['suggested_fix'])}"]
     rv = f.get("review")
@@ -554,7 +561,8 @@ def _finding(f: dict, L: dict) -> str:
         ch = f["evidence_changed"]
         said = L.get("changed", "evidence changed: {why}").format(why=esc(ch["why"]))
         out += ["", f"**{said}** (`{esc(ch['ref'])}`)"]
-    out += ["", f"*{L['confidence']}: {conf} · {L['scope']}: {scope} · {L['model']}: {f['model']}*"]
+    model = f["model"] or L.get("no_model", "-")
+    out += ["", f"*{L['confidence']}: {conf} · {L['scope']}: {scope} · {L['model']}: {model}*"]
     return "\n".join(out) + "\n"
 
 
@@ -777,6 +785,9 @@ def render_markdown(rep: dict, lang: str | None = None) -> str:
         lines += [_finding(f, L) for f in other] or [L["none"] + "\n"]
 
     lines += _figure_section(rep, on_figures, L)
+    from texclaim.reporting.quotes_md import section_lines
+
+    lines += section_lines(rep, L, _is_es(L))
     if inherited:
         lines += [f"## {L['cascade']}", "", L["cascade_intro"], ""]
         lines += [_cascade_finding(f, rep, L) for f in inherited]

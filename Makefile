@@ -1,4 +1,4 @@
-.PHONY: install-global test lint eval eval-papers eval-synthetic eval-table eval-deps eval-cascade eval-corpus web serve examples e2e
+.PHONY: install-global test lint eval eval-papers eval-synthetic eval-table eval-deps eval-cascade eval-corpus eval-quotes web serve examples e2e
 
 # Tools come from the project's virtual environment when it exists (VENV=... to use another);
 # otherwise from PATH, as in CI.
@@ -39,6 +39,9 @@ eval-corpus:
 	$(BIN)python evals/corpus/run.py recall
 	$(BIN)python evals/corpus/run.py scale
 	@if test -n "$(MODEL)"; then $(BIN)python evals/corpus/run.py check --model "$(MODEL)"; fi
+
+eval-quotes:
+	$(BIN)python evals/quotes/run.py --model "$(or $(MODEL),demo)" $(ARGS)
 
 eval-table:
 	$(BIN)python evals/papers.py --table

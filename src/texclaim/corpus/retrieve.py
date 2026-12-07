@@ -243,10 +243,9 @@ def locate_in_doc(block: Block, f0: int, f1: int) -> dict:
     page = idx[pos] if idx else block.page
     out = {"page": page, "page_label": labels.get(page)}
     off = f0 - block.segments[0][2]
-    before = block.text[: max(0, off) + 1]
     doc = block.doc or {}
     if doc.get("transcript"):
-        stamps = _STAMP.findall(before)
+        stamps = [m.group(1) for m in _STAMP.finditer(block.text) if m.start() <= max(0, off)]
         if stamps:
             out["timestamp"] = stamps[-1]
         elif labels.get(page):

@@ -16,6 +16,7 @@ import { EmptyState, ErrorState, PageHeader, VerdictMark } from "@/components/co
 import { PdfViewer } from "@/components/PdfViewer";
 import { useReport } from "./hooks";
 import { FolderPanel } from "./Folder";
+import { AttributionsPanel } from "./Attributions";
 
 const STATUS_TONE: Record<string, string> = {
   FULL_TEXT: "text-foreground border-input bg-well",
@@ -197,7 +198,7 @@ export default function SourcesTab({ project }: { project: Project }) {
 
   if (isLoading) return <Skeleton className="h-96" />;
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
-  const folders = <FolderPanel project={project} report={report ?? null} />;
+  const folders = <><FolderPanel project={project} report={report ?? null} /><AttributionsPanel project={project} /></>;
   if (!data?.length) return (
     <div className="space-y-4">
       {folders}

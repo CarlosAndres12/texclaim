@@ -86,6 +86,13 @@ class Unit:
     has_tables: bool = False
     corpus_tables: list | None = None
     table_note: str = ""
+    # quotations and attributions (phase 28): a `@quote` unit's quotes with their alignment
+    # (texclaim.quotes.service), the transcripts' speakers, and the note for the model; a unit
+    # an attribution resolved to: {"phrase", "label", "kind"}
+    quote: list | None = None
+    quote_speakers: list | None = None
+    quote_note: str = ""
+    attribution: dict | None = None
 
     @property
     def is_figure(self) -> bool:
@@ -183,4 +190,12 @@ class FigureOutput(VerifierOutput):
 
     reason_code: Literal[
         "NONE", "INSUFFICIENT_EVIDENCE", "FIGURE_UNREADABLE", "OFF_TOPIC_SOURCE", "OTHER"
+    ]
+
+
+class QuoteOutput(VerifierOutput):
+    """The answer for a quotation checked against transcripts (QUOTE_SYSTEM)."""
+
+    reason_code: Literal[
+        "NONE", "MISQUOTED", "OUT_OF_CONTEXT", "WRONG_SPEAKER", "INSUFFICIENT_EVIDENCE", "OTHER"
     ]

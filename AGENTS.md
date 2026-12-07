@@ -145,6 +145,43 @@ text), YAML/JSON/TOML and source files.
   `corpus_folders` (`[{"path": "evidence", "privacy": "public"}]`), `corpus_uncited`,
   `allowed_providers`, `tool_cli_consent`. MCP: read-only `corpus_search`.
 
+### Quotations and attributions (transcripts)
+
+Outside academic profiles (and for quotes, whenever a folder holds transcripts), texclaim checks
+quotations and attributions against the project's transcripts (`.vtt`, `.srt`, speaker-labelled
+text such as `[00:02:09] BECKER: ...`), linked documents and folder documents.
+
+- Quotations (“ ”, « », ‘ ’, " "; partial quotes, `[brackets]`, ellipses) with a speaker named
+  next to them ("said X", "dijo X", "according to X"; pronouns and roles resolve to the last
+  person named) become a unit with `bib_key` `@quote`. Alignment is word for word, in code:
+  verbatim by the speaker → SUPPORTED with no model call; verbatim by another named speaker →
+  CONTRADICTED `WRONG_SPEAKER` with no model call; under an unnamed label ("Speaker 3") →
+  UNCHECKABLE `SPEAKER_NOT_MAPPED`; the speaker's transcripts in that language lack the words →
+  NOT_FOUND `NOT_IN_TRANSCRIPT`. A near match (word diff), a partial quote whose sentence may
+  change its meaning, and a quote in another language go to the model, which answers
+  `MISQUOTED` / `OUT_OF_CONTEXT` when the meaning changes.
+- Report JSON: `units[].quote_check[]` (`quote`, `speaker`, `status`
+  verbatim|wrong_speaker|unmapped|near|context|translated|not_in_transcript, `transcript`, `label`,
+  `person`, `timestamp`, `diff_text`, `context`, `excerpt[]`); evidence quotes carry `timestamp`.
+- Attributions ("according to X", "X says") resolve to a cited or linked source (`key:<key>`), a
+  folder document (`doc:<folder>/<path>`) or a transcript speaker (`speaker:<name>`). A resolved
+  attribution becomes a unit against that source (linked keys keep their key; folder documents
+  and speakers get `bib_key` `@att-<hash>`), replacing the `@corpus` check; when the source does
+  not say it the reason is `MISATTRIBUTED`. Unresolved attributions are listed and the statement
+  is checked as before; equally good candidates are a `tie`.
+- Report JSON: top-level `attributions` (`items[]` with `phrase`, `status`
+  resolved|cited_here|tie|unresolved|yours|none_by_you, `target`, `candidates`, `verdict`;
+  `quotes[]`; `transcripts[]`; `speakers[]`), `units[].attribution`, `claims[].attribution_source`.
+- `NOT_IN_TRANSCRIPT` fails only with `--fail-on not_in_transcript`.
+- **Only when the user decides it**: `texclaim attribution map "PHRASE" TARGET --paper P` (TARGET
+  `key:K`, `doc:REF`, `speaker:NAME`, `none`; omit to forget), `texclaim attribution speaker
+  TRANSCRIPT LABEL NAME --paper P` (`*` for every transcript), `PUT
+  /api/projects/{id}/attributions/map` (`{"phrase": "the council", "target": "key:lnk-ab12cd"}`,
+  null forgets) and `PUT /api/projects/{id}/attributions/speakers` (`{"transcript":
+  "sources/press.txt", "label": "Speaker 3", "name": "Ana Ruiz"}`). Both are kept in
+  `.texclaim/verdicts.json` (`attributions`, `speakers`) and used by the next check. Read them
+  with `texclaim attribution list P [--json]` or `GET /api/projects/{id}/attributions`.
+
 ## 2. Choose a model (one of three ways)
 
 | Way | Model string | Needs |
@@ -306,6 +343,9 @@ texclaim kind L52 assumption paper/           # only when the user decides it
 texclaim check paper/ --recheck cascaded      # re-check statements whose premises changed (calls the model)
 texclaim check paper/ --watch                 # re-check after each save; stops at the budget
 texclaim serve --open                      # web app
+texclaim attribution list paper/ [--json]  # attributions, quotations, transcript speakers
+texclaim attribution map "the council" key:lnk-ab12cd --paper paper/   # only when the user decides
+texclaim attribution speaker sources/press.txt "Speaker 3" "Ana Ruiz" --paper paper/   # idem
 texclaim mcp paper/                        # knowledge graph over MCP (stdio) for agents
 ```
 
@@ -352,3 +392,6 @@ written to `texclaim_corrections.bib`. Show them to the user; never apply them t
 | Many folder documents unreadable | scans and images need OCR first; `.msg` needs `texclaim[msg]`; see `texclaim corpus status DIR --unreadable` |
 | Figure checks say `NO_VISION_MODEL` | `texclaim config set TEXCLAIM_VISION_MODEL=cli:claude` (or another model that reads images) |
 | `FIGURE_NOT_RENDERED` | install the tool the reason names (`pdflatex`, `rsvg-convert`, `dot`, `mmdc`, …) or fix the LaTeX error it quotes |
+| Quotes not checked | put the transcripts (`.vtt`, `.srt`, speaker-labelled text) in a folder attached with `--corpus`; `texclaim attribution list` shows what was found |
+| `SPEAKER_NOT_MAPPED` | ask the user who the label is, then `texclaim attribution speaker TRANSCRIPT LABEL NAME` |
+| Attribution `tie` or wrong source | ask the user, then `texclaim attribution map "PHRASE" TARGET` |

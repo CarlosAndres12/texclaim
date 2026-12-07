@@ -161,6 +161,21 @@ async def verify_unit(
         filter(None, [unit.text_norm, unit.attributed_span, unit.prenote, unit.postnote])
     )
     mlang = claim_language(unit)
+    quote_ev = None
+    if unit.bib_key == "@quote":  # quotations against the transcripts (phase 28)
+        from dataclasses import replace
+
+        from texclaim.quotes import service as quotes
+
+        qa = quotes.attempt(unit, report_language)
+        if qa.record is not None:
+            qa.record.model = None
+            return qa.record
+        if qa.evidence is None or not qa.evidence.blocks:
+            return Record("deterministic", "UNCHECKABLE", "EXTRACTION_FAILED", "none",
+                          prompt_version=PROMPT_VERSION)  # fmt: skip
+        unit = replace(unit, quote_note=qa.note)
+        quote_ev = qa.evidence
     table = None
     if getattr(unit, "has_tables", False):  # figures looked up in tables first (phase 27b)
         from texclaim.tables import service as tables
@@ -189,7 +204,7 @@ async def verify_unit(
             if cache:
                 cache.put_terms(unit.claim_hash, slang, terms)
         query += " " + terms
-    corpus = unit.corpus_evidence if unit.bib_key == "@corpus" else None
+    corpus = unit.corpus_evidence if unit.bib_key == "@corpus" else quote_ev
     ev: Evidence = (
         corpus
         if corpus is not None
@@ -253,6 +268,12 @@ async def verify_unit(
     assert out is not None and final is not None
     if out.suggested_fix:
         out.suggested_fix = tidy_fix(out.suggested_fix, unit.file_path)
+    if unit.bib_key == "@quote":
+        from texclaim.quotes.service import model_reason
+
+        final.reason_code = model_reason(unit, final.verdict, final.reason_code)
+    elif getattr(unit, "attribution", None) and final.verdict == "NOT_FOUND":
+        final.reason_code = "MISATTRIBUTED"  # the source the statement names does not say it
     coerce = (
         getattr(unit, "origin", "cited") == "internal"
         and not getattr(unit, "role", "")  # abstract/conclusion overstatements stay findings

@@ -347,6 +347,47 @@ muestra un recuadro **Búsqueda en tabla** con cada cifra, sus celdas y si coinc
 desactivarlo, ponga `[tables] enabled = false` en el `.texclaim/config.toml` del proyecto.
 matrix`.
 
+### Citas y atribuciones
+
+Las noticias, los informes y las actas citan a personas y nombran sus fuentes («según el informe
+anual del ayuntamiento», «dijo Reyes»). texclaim encuentra ambas y las compara con lo que tiene el
+proyecto: los documentos enlazados, una carpeta de documentos y las **transcripciones** de
+entrevistas, ruedas de prensa o reuniones de esa carpeta (`.vtt`, `.srt` o texto con etiquetas
+de hablante como `[00:02:09] BECKER: ...`).
+
+**Citas.** Una cita son las palabras entre comillas (“ ”, « », ‘ ’, " ") con la persona que las
+dijo, nombrada junto a ellas («dijo Ferrer», «Reyes said», «según Ana Ruiz») o, para «dijo» sin
+nombre y «el concejal dijo», la última persona nombrada. Se admiten citas parciales, palabras
+entre corchetes (`[El sistema]`) y puntos suspensivos (`…`). Cada cita se compara palabra por
+palabra con los turnos de esa persona en las transcripciones:
+
+| Lo que muestran las transcripciones | Resultado |
+| --- | --- |
+| Las palabras, dichas por esa persona | *Verdadero*, sin consultar al modelo |
+| Las palabras, dichas por otra persona | *Falso* (lo dijo otra persona), sin consultar al modelo |
+| Las palabras, bajo una etiqueta sin nombre («Speaker 3») | *No se puede saber* hasta que ponga nombre a la etiqueta |
+| Casi las palabras (una palabra cambiada, añadida o que falta) | decide el modelo con las diferencias: *Falso* (cita alterada) si cambia el sentido |
+| Las palabras, pero su frase dice otra cosa («Los críticos lo llaman un capricho, pero…») | decide el modelo con la frase completa: *Falso* (fuera de contexto) si es así |
+| La cita está en otro idioma que la transcripción | el modelo la comprueba como traducción |
+| La persona habla en las transcripciones pero nunca dice esto | *No encontrado* (no está en las transcripciones) |
+
+El hallazgo muestra la transcripción, la marca de tiempo (por ejemplo `00:02:09`) y las líneas de
+alrededor.
+
+**Atribuciones.** «Según X» se asocia a una fuente: una página o documento enlazado (por su
+título, su fecha y las palabras de la frase), un documento de la carpeta (por organismo, fecha,
+título o indicador) o un hablante de las transcripciones. La afirmación se comprueba entonces con
+esa fuente; si la fuente no lo dice, el resultado es *No encontrado* (mal atribuida). Si ninguna
+fuente encaja, la afirmación se comprueba como antes y la atribución aparece como sin fuente; si
+dos encajan igual de bien, es un empate.
+
+**Fuentes → Atribuciones y citas** muestra cada atribución con la fuente asociada, cada cita con
+dónde se dijo y los hablantes de las transcripciones. Elija la fuente de un empate (o de una
+asociación incorrecta, o *Sin fuente*) y escriba el nombre que corresponde a una etiqueta como
+«Speaker 3». Sus elecciones se guardan en `.texclaim/verdicts.json` y se usan desde la próxima
+comprobación para todas las afirmaciones con la misma atribución. Esas elecciones son suyas;
+texclaim nunca las toma por usted.
+
 ## 6. Veredictos
 
 | Veredicto | Significado |
@@ -391,6 +432,9 @@ texclaim cascade preview L52 false ARTICULO                  # qué cambiaría (
 texclaim kind L52 assumption ARTICULO                        # fact, result, assumption, definition, opinion, forecast, obligation, procedure, clear
 texclaim check ARTICULO --recheck cascaded                   # verifica de nuevo lo que se apoya en premisas que cambiaron
 texclaim check ARTICULO --watch                              # verifica de nuevo 5 s después de cada guardado (Ctrl+C para parar)
+texclaim attribution list ARTICULO [--json]                 # atribuciones, citas, hablantes
+texclaim attribution map "el ayuntamiento" key:lnk-ab12cd --paper ARTICULO   # o doc:fuentes/x.pdf, speaker:NOMBRE, none; sin destino, olvida
+texclaim attribution speaker fuentes/rueda.txt "Speaker 3" "Ana Ruiz" --paper ARTICULO
 texclaim sources export ARTICULO
 texclaim doctor
 ```

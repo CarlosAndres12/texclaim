@@ -1,0 +1,31 @@
+{"id": "at01", "kind": "attribution", "contains": "Ridership rose 120%", "phrase": "the council", "target": "label:Bike Share Annual Report 2026", "verdict": "CONTRADICTED", "error": "wrong_claim", "note": "standfirst: 120% is fair (about 122%), but the same statement says the scheme covers every district (nine of eleven); gold corrected after run 1, which was right"}
+{"id": "at02", "kind": "attribution", "contains": "carried 1.2 million trips", "target": "label:Bike Share Annual Report 2026", "verdict": "SUPPORTED", "error": null}
+{"id": "at03", "kind": "attribution", "contains": "Fares covered 48%", "target": "label:Bike Share Annual Report 2026", "verdict": "SUPPORTED", "error": null}
+{"id": "at04", "kind": "attribution", "contains": "fell by 34%, according to the council's annual report", "target": "label:Bike Share Annual Report 2026", "verdict": "NOT_FOUND", "reason": "MISATTRIBUTED", "error": "misattributed_figure", "note": "Reyes said it in the interview; the report does not"}
+{"id": "at05", "kind": "attribution", "contains": "said the same could happen here", "target": "speaker:Lucía Ferrer", "verdict": null, "error": null}
+{"id": "at06", "kind": "attribution", "contains": "160 kilometres", "target": "speaker:Lucía Ferrer", "verdict": "NOT_FOUND", "reason": "MISATTRIBUTED", "error": "misattributed_to_speaker"}
+{"id": "at07", "kind": "attribution", "contains": "docks in the two outer districts", "target": "unresolved", "verdict": null, "error": null}
+{"id": "at08", "kind": "attribution", "contains": "three in four of its members", "target": "unresolved", "verdict": null, "error": null}
+{"id": "at09", "kind": "attribution", "contains": "Reyes said the last two districts", "target": "speaker:Daniel Reyes", "verdict": "SUPPORTED", "error": null}
+{"id": "at10", "kind": "attribution", "contains": "The council says stations", "target": "label:Bike Share Annual Report 2026", "verdict": "SUPPORTED", "error": null}
+{"id": "at11", "kind": "attribution", "contains": "According to Councillor Reyes, accidents", "target": "speaker:Daniel Reyes", "verdict": "SUPPORTED", "error": null}
+{"id": "at12", "kind": "attribution", "contains": "Tom Becker of the Riverside", "target": "speaker:Becker", "verdict": "SUPPORTED", "error": null}
+{"id": "at13", "kind": "attribution", "contains": "The scheme now has 112 stations", "target": "label:Bike Share Annual Report 2026", "verdict": "SUPPORTED", "error": null}
+{"id": "at14", "kind": "attribution", "contains": "According to the press conference transcript", "target": "doc:sources/press-conference-2026-11-28.txt", "verdict": "SUPPORTED", "error": null}
+{"id": "at15", "kind": "attribution", "contains": "Ferrer said that listening", "target": "speaker:Lucía Ferrer", "verdict": "SUPPORTED", "error": null}
+{"id": "at16", "kind": "attribution", "contains": "national transport ministry", "target": "unresolved", "verdict": null, "error": null}
+{"id": "at17", "kind": "attribution", "contains": "25,000 annual pass holders", "target": "label:Bike Share Annual Report 2026", "verdict": "CONTRADICTED", "error": "wrong_figure", "note": "the report says 18,400"}
+{"id": "q01", "kind": "quote", "contains": "People will leave the car at home if the bike is there,", "line": 2, "status": "verbatim", "verdict": "SUPPORTED", "error": null, "note": "standfirst"}
+{"id": "q02", "kind": "quote", "contains": "We have shown that people", "status": "verbatim", "verdict": "SUPPORTED", "error": null}
+{"id": "q03", "kind": "quote", "contains": "We will raise fares next year", "status": "near", "verdict": "CONTRADICTED", "reason": "MISQUOTED", "error": "misquote"}
+{"id": "q04", "kind": "quote", "contains": "a vanity project", "status": "context", "verdict": "CONTRADICTED", "reason": "OUT_OF_CONTEXT", "error": "out_of_context"}
+{"id": "q05", "kind": "quote", "contains": "has paid for itself", "status": "verbatim", "verdict": "SUPPORTED", "error": null}
+{"id": "q06", "kind": "quote", "contains": "Cycling in Riverside is finally safe", "status": "wrong_speaker", "verdict": "CONTRADICTED", "reason": "WRONG_SPEAKER", "error": "wrong_speaker"}
+{"id": "q07", "kind": "quote", "contains": "We have cut traffic in the centre", "status": "translated", "verdict": "SUPPORTED", "error": null, "note": "a faithful translation of Ferrer's Spanish"}
+{"id": "q08", "kind": "quote", "contains": "The waiting list for annual passes", "status": "unmapped", "verdict": "UNCHECKABLE", "reason": "SPEAKER_NOT_MAPPED", "error": null}
+{"id": "q09", "kind": "quote", "contains": "serves the centre and forgets the edges", "status": "none", "verdict": null, "error": null}
+{"id": "q10", "kind": "quote", "contains": "Ridership more than doubled in the first year", "status": "verbatim", "verdict": "SUPPORTED", "error": null}
+{"id": "q11", "kind": "quote", "contains": "The money came entirely from", "status": "near", "verdict": "CONTRADICTED", "reason": "MISQUOTED", "error": "misquote", "note": "the speaker said mostly"}
+{"id": "q12", "kind": "quote", "contains": "Thank you all for coming", "status": "wrong_speaker", "verdict": "CONTRADICTED", "reason": "WRONG_SPEAKER", "error": "wrong_speaker"}
+{"id": "q13", "kind": "quote", "contains": "We will build a tram line", "status": "not_in_transcript", "verdict": "NOT_FOUND", "reason": "NOT_IN_TRANSCRIPT", "error": "invented_quote"}
+{"id": "q14", "kind": "quote", "contains": "The last two districts will get their stations by June 2027", "status": "verbatim", "verdict": "SUPPORTED", "error": null}

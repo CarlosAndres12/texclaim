@@ -315,6 +315,45 @@ like any other document. The finding shows a **Table lookup** box with each figu
 and whether they match. To turn this off, set `[tables] enabled = false` in the project's
 `.texclaim/config.toml`.
 
+### Quotations and attributions
+
+News articles, reports and minutes quote people and name their sources ("according to the
+council's annual report", "Reyes said"). texclaim finds both and checks them against what the
+project holds: the documents the text links to, a folder of documents, and **transcripts** of
+interviews, press conferences or meetings in that folder (`.vtt`, `.srt`, or text with speaker
+labels such as `[00:02:09] BECKER: ...`).
+
+**Quotations.** A quotation is the words between quotation marks (“ ”, « », ‘ ’, " ") with the
+person who said them, found next to it ("Reyes said", "dijo Ferrer", "according to Ana Ruiz") or,
+for "he said" and "the councillor said", the person named last. Partial quotes, words in square
+brackets (`[The scheme]`) and ellipses (`…`) are allowed. Each quotation is compared word for word
+with that person's turns in the transcripts:
+
+| What the transcripts show | Result |
+| --- | --- |
+| The words, said by that person | *True*, without asking the model |
+| The words, said by someone else | *False* (said by someone else), without asking the model |
+| The words, under a label with no name ("Speaker 3") | *Can't tell* until you name the label |
+| Almost the words (a word changed, added or missing) | the model decides with a word diff: *False* (misquoted) when the meaning changes |
+| The words, but their sentence says something else ("Critics call it a vanity project, but…") | the model decides with the full sentence: *False* (out of context) when it does |
+| The quote is in another language than the transcript | the model checks it as a translation |
+| The person speaks in the transcripts but never says this | *Not found* (not in the transcripts) |
+
+The finding shows the transcript, the time stamp (for example `00:02:09`) and the lines around it.
+
+**Attributions.** "According to X" is matched to a source: a linked page or document (by its
+title, date and the words of the phrase), a document in the folder (by organisation, date, title
+or indicator), or a speaker in the transcripts. The statement is then checked against that
+source; when the source does not say it, the result is *Not found* (misattributed). When no
+source fits, the statement is checked as before and the attribution is listed as not found;
+when two fit equally well, it is a tie.
+
+**Sources → Attributions and quotations** lists every attribution with the source it was matched
+to, every quotation with where it was said, and the transcripts' speakers. Choose the source for
+a tie (or a wrong match, or *No source*), and type the name behind a label like "Speaker 3".
+Your choices are kept in `.texclaim/verdicts.json` and used from the next check for every
+statement with the same attribution. Make these choices yourself; texclaim never makes them.
+
 ## 6. Verdicts
 
 | Verdict | Meaning |
@@ -358,6 +397,9 @@ texclaim cascade preview L52 false PAPER                     # what would change
 texclaim kind L52 assumption PAPER                           # fact, result, assumption, definition, opinion, forecast, obligation, procedure, clear
 texclaim check PAPER --recheck cascaded                      # re-check statements whose premises changed
 texclaim check PAPER --watch                                 # re-check 5 s after each save (Ctrl+C to stop)
+texclaim attribution list PAPER [--json]                    # attributions, quotations, speakers
+texclaim attribution map "the council" key:lnk-ab12cd --paper PAPER   # or doc:sources/x.pdf, speaker:NAME, none; omit to forget
+texclaim attribution speaker sources/press.txt "Speaker 3" "Ana Ruiz" --paper PAPER
 texclaim sources export PAPER
 texclaim doctor
 ```

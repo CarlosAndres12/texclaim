@@ -1215,3 +1215,47 @@ def test_statistics_table_lookup_with_cell_provenance(server, page: Page, tmp_pa
     expect(lookup).to_contain_text("epa_tasa_paro_ccaa.csv")
     expect(lookup).to_contain_text("does not match")
     expect(detail.get_by_test_id("what-is-wrong")).to_contain_text("15,75")
+
+
+def test_news_quotes_wrong_speaker_and_attribution_map(server, page: Page, tmp_path):
+    """Phase 28: the news example with its transcripts (a folder) and the demo model: a quote by
+    the wrong speaker, decided in code, with the transcript timestamp and excerpt; then an
+    attribution mapped and a speaker label named in Sources → Attributions."""
+    import shutil
+
+    import httpx
+
+    paper = tmp_path / "news_en"
+    shutil.copytree(EXAMPLES / "news_en", paper,
+                    ignore=shutil.ignore_patterns(".texclaim", "texclaim_report.*"))  # fmt: skip
+    pid = httpx.post(f"{server}/api/projects/local", json={"path": str(paper)}).json()["id"]
+    httpx.put(f"{server}/api/projects/{pid}/settings", json={
+        "model": "demo", "offline": True, "web_fetch": "off",
+        "corpus_folders": [{"path": "sources"}]}).raise_for_status()  # fmt: skip
+    httpx.post(f"{server}/api/projects/{pid}/runs", json={}).raise_for_status()
+    _wait_run(server, pid)
+
+    page.goto(f"{server}/projects/{pid}/findings?lang=en")
+    items = page.get_by_test_id("findings-list").locator("li button")
+    items.filter(has_text="safe enough for children").first.click()
+    detail = page.get_by_test_id("finding-detail")
+    check = detail.get_by_test_id("quote-check")
+    expect(check.get_by_test_id("quote-status")).to_have_text("said by someone else")
+    expect(check.get_by_test_id("quote-where")).to_contain_text("00:02:09")
+    expect(check.get_by_test_id("quote-where")).to_contain_text("Becker")
+    expect(check.get_by_test_id("transcript-excerpt")).to_contain_text("[00:02:09]")
+
+    page.goto(f"{server}/projects/{pid}/sources?lang=en")
+    panel = page.get_by_test_id("attributions-panel")
+    expect(panel.get_by_test_id("quotes-table")).to_contain_text("said by someone else")
+    row = panel.get_by_test_id("attributions-table").locator("tr", has_text="Mayor Ferrer")
+    row.get_by_role("combobox").click()
+    page.get_by_role("option", name="No source (not checked against one)").click()
+    expect(row.get_by_test_id("attribution-status")).to_contain_text("no source (your choice)")
+    speaker = panel.get_by_test_id("speaker-Speaker 3")
+    speaker.get_by_role("textbox").fill("Ana Ruiz")
+    speaker.get_by_role("textbox").press("Enter")
+    expect(speaker).to_contain_text("set by you")
+    info = httpx.get(f"{server}/api/projects/{pid}/attributions").json()
+    assert list(info["map"].values())[0]["target"] == "none"
+    assert info["speaker_map"]["sources/press-conference-2026-11-28.txt"]["Speaker 3"] == "Ana Ruiz"

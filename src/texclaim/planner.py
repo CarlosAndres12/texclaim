@@ -44,6 +44,7 @@ def unit_key(
     kind: str | None = None,
     profile: str | None = None,
     ctype: str | None = None,
+    attribution: str | None = None,
 ) -> str:
     """Changes exactly when something the verifier would see changes (D1). `profile` and
     `ctype` (the detected claim type) enter the key only outside the academic profile, so
@@ -67,6 +68,8 @@ def unit_key(
         payload["profile"] = profile
         if ctype:
             payload["type"] = ctype
+    if attribution:  # a unit an attribution resolved to: the prompt names the attribution
+        payload["attribution"] = attribution
     blob = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(blob.encode()).hexdigest()
 
@@ -80,6 +83,8 @@ def scope_text(scope: str, r) -> str:
 
 
 def is_deterministic(u: Unit) -> bool:
+    if u.bib_key == "@quote":  # decided by the alignment (no call) or the model
+        return False
     if u.bib_key == "@corpus":  # passages from the folder, or none at all (NOT_IN_CORPUS)
         return u.source_status == "CORPUS_EMPTY"
     return u.source_status in DETERMINISTIC or (
@@ -121,9 +126,12 @@ def load_units(
     from texclaim.figures.service import figure_rows
 
     fig_rows = {r["fig_key"]: r for r in figure_rows(conn)}
+    from texclaim.quotes.service import load_state as quote_state
+    from texclaim.quotes.service import unit_source as quote_source
     from texclaim.tables import TABLE_VERSION, is_table_key
     from texclaim.tables.service import has_tables
 
+    qstate = quote_state(paper) if paper is not None else {}
     tables_on = settings.tables.enabled
     table_srcs: dict[str, bool] = {}
     layouts: dict[str, selfkeys.SelfLayout | None] = {}
@@ -189,6 +197,13 @@ def load_units(
                 legacy = unit_key(**common, source=sha, strategy=strategy)
                 strategy = choice.strategy
         source = choice.source if choice else (sha or status)
+        quotes = attr = None
+        if r["bib_key"] == "@quote":  # quotations against the transcripts (phase 28)
+            quotes = (qstate.get("quotes") or {}).get(r["claim_hash"]) or []
+            source, strategy = quote_source(quotes), "quote"
+        elif r["cite_command"] == "attribution":  # the source an attribution names
+            attr = (qstate.get("attributions") or {}).get(r["claim_hash"]) or {
+                "phrase": r["attributed_span"]}  # fmt: skip
         if figure and r["bib_key"] in fig_rows:  # the image, as well as the caption and data
             source = f"{source}:{fig_rows[r['bib_key']]['render_key']}"
         tabled = False
@@ -199,7 +214,8 @@ def load_units(
             if tabled:
                 source = f"{source}|tables:{TABLE_VERSION}"
         key = unit_key(**common, source=source, strategy=strategy, kind=kind,
-                       profile=None if academic else profile, ctype=ctype)  # fmt: skip
+                       profile=None if academic else profile, ctype=ctype,
+                       attribution=attr.get("phrase") if attr else None)  # fmt: skip
         updates.append((key, r["citation_pk"]))
         if key in units:
             if r["claim_key"] and r["claim_key"] not in units[key].claim_keys:
@@ -221,14 +237,18 @@ def load_units(
             strategy=strategy, order=len(units), claim_scope=scope,
             prev_norm=r["prev_norm"], para_norm=r["para_norm"],
             origin="figure" if figure else "against" if r["bib_key"] == "@doc" else (
-                "table" if is_table_key(r["bib_key"]) else r["origin"]),
+                "table" if is_table_key(r["bib_key"]) else "quote" if quotes is not None
+                else "attribution" if attr is not None else r["origin"]),
             role=r["role"], claim_keys=[r["claim_key"]] if r["claim_key"] else [],
             claim_kind=kind, profile=profile, claim_type=ctype,
             self_pages=choice.pages if choice else None,
             self_paras=choice.paras if choice else None,
             self_chunks=choice.chunks if choice else None, legacy_key=legacy,
             source_note=fig_rows[r["bib_key"]]["reason"] if r["bib_key"] in fig_rows else "",
-            has_tables=tabled,
+            has_tables=tabled, quote=quotes,
+            quote_speakers=qstate.get("speakers") if quotes is not None else None,
+            attribution={k: attr.get(k) for k in ("phrase", "label", "kind", "target")}
+            if attr is not None else None,
         )  # fmt: skip
     if write_keys:
         conn.executemany("UPDATE citations SET unit_key=? WHERE citation_pk=?", updates)

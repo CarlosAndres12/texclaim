@@ -59,6 +59,26 @@ summary, the closing paragraph the conclusion.
 | Standfirst | The scheme now covers every district | Contradicted (nine of eleven) |
 | Lede | 1.2 million trips, up from 540,000 | Supported |
 
+### Quotations and attributions (phase 28)
+
+`sources/` holds an interview transcript (`interview-reyes-2026-11-27.vtt`), a press conference
+transcript (`press-conference-2026-11-28.txt`, five speakers, one only labelled "Speaker 3") and
+the council's annual report the article links to. Check with `texclaim check examples/news_en
+--corpus sources` (or attach the folder `sources` in Settings).
+
+| Where | Statement | Expected |
+| --- | --- | --- |
+| Standfirst | “People will leave the car at home if the bike is there,” says Reyes | Supported, word for word (00:00:09), no model call |
+| Body | “We will raise fares next year,” Reyes said | Misquoted: he said "We will **not** raise fares" (word diff) |
+| Body | Reyes admitted the scheme had been “a vanity project” | Out of context: "Critics call it a vanity project, but…" |
+| Body | “[The scheme] has paid for itself … in fewer accidents and cleaner air,” Reyes said | Supported (brackets and ellipsis) |
+| Body | “Cycling in Riverside is finally safe enough for children,” he (Reyes) said | Contradicted, WRONG_SPEAKER: Becker at 00:02:09, no model call |
+| Body | “We have cut traffic in the centre by twenty per cent…,” Ferrer said | Checked as a translation of her Spanish (00:01:10) |
+| Body | Accidents fell by 34%, according to the council's annual report | Not found, MISATTRIBUTED (Reyes said it; the report does not) |
+| Body | According to Mayor Ferrer, Valencia has 160 km of bike lanes | Not found, MISATTRIBUTED (she never says it) |
+| Body | “The waiting list … is down to 200 people,” said Ana Ruiz | Can't tell, SPEAKER_NOT_MAPPED until "Speaker 3" is named |
+| Body | According to the Riverside Cyclists' Alliance, … | Attribution not resolved (no such source); checked as before |
+
 ## `contract_en/` (English Word memo checked against a contract PDF)
 
 A memo about a hosting contract (`memo.docx`) and the contract itself (`contract.pdf`, built from

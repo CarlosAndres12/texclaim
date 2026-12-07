@@ -46,6 +46,9 @@ from texclaim.corpus.cli import corpus_app, doc_app  # noqa: E402
 
 app.add_typer(corpus_app, name="corpus")
 app.add_typer(doc_app, name="doc")
+from texclaim.quotes.cli import attribution_app  # noqa: E402
+
+app.add_typer(attribution_app, name="attribution")
 
 FolderArg = Annotated[Path, typer.Argument(help="Paper folder (default: current directory).")]
 

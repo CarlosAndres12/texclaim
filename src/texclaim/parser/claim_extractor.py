@@ -184,12 +184,19 @@ def table_rows(mask: str, a: int, b: int) -> list[tuple[int, int]]:
     return [(s, e) for s, e in rows if mask[s:e].strip()]
 
 
+_OPEN_QUOTES = '\u201c\u00ab\u2018"\u201e`'
+
+
 def split_sentences(
-    seg: str, starters: frozenset[int] = frozenset(), abbreviations: tuple[str, ...] = ()
+    seg: str,
+    starters: frozenset[int] = frozenset(),
+    abbreviations: tuple[str, ...] = (),
+    quote_starts: bool = False,
 ) -> list[tuple[int, int]]:
     """Sentence ranges in a segmentation view (opaque spans are FILL characters).
     `abbreviations` adds to ABBREVIATIONS (non-academic profiles: Spanish administrative and
-    legal abbreviations, texclaim.profiles)."""
+    legal abbreviations, texclaim.profiles). `quote_starts` (non-academic profiles): a sentence
+    may also start with an opening quotation mark followed by a capital (“We …)."""
     abbrevs = [*ABBREVIATIONS, *abbreviations] if abbreviations else ABBREVIATIONS
     bounds = [0]
     low = seg.lower()
@@ -200,6 +207,12 @@ def split_sentences(
         if k >= len(seg):
             continue
         c = seg[k]
+        if quote_starts and c in _OPEN_QUOTES:  # “We …, ``We … (LaTeX), «Hemos …
+            j = k
+            while j < len(seg) and seg[j] in _OPEN_QUOTES:
+                j += 1
+            if j < len(seg) and seg[j].isupper():
+                c = seg[j]
         if not (c.isupper() or c.isdigit() or c in "\\\u00bf\u00a1" or k in starters):
             continue
         dot = seg.find(".", m.start(), m.end())
@@ -234,12 +247,13 @@ class _Extractor:
     def __init__(
         self, sf: SourceFile, extra: set[str], internal: bool = False, profile: str | None = None
     ) -> None:
-        from texclaim.profiles import extra_abbreviations
+        from texclaim.profiles import extra_abbreviations, is_academic
 
         self.sf = sf
         self.internal = internal
         self.profile = profile
         self.abbreviations = extra_abbreviations(profile)
+        self.quote_starts = not is_academic(profile)
         self.text = sf.text
         self.mask = mask_comments(sf.text)
         self.lines = LineIndex(sf.text)
@@ -441,7 +455,9 @@ class _Extractor:
             starters = frozenset(c.start - a - ps for c in para_cites)
             ranges = [
                 (a + ps + s, a + ps + e)
-                for s, e in split_sentences(seg, starters, self.abbreviations)
+                for s, e in split_sentences(
+                    seg, starters, self.abbreviations, quote_starts=self.quote_starts
+                )
             ]
             unit_kind = kind if kind != "sentence" else ("item" if starts_item else "sentence")
             self.emit(ranges, unit_kind, para_cites, holes)

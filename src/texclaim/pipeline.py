@@ -205,6 +205,12 @@ def prepare(
                     from texclaim.corpus.units import source_result
 
                     results["@corpus"] = source_result(settings)
+            from texclaim.quotes.service import prepare_stage
+
+            stage("attributions and quotations")  # phase 28 (PLAN_V4 §6.4, §6.7)
+            qstage = prepare_stage(folder, conn, parsed, results, library, fmt.links, link_docs,
+                                   bibdb, profile)  # fmt: skip
+            notices.extend(qstage.notices)
             if ref_doc is not None:
                 from texclaim import against as ag
 
@@ -248,6 +254,8 @@ def prepare(
             results.pop("@self", None)  # the manuscript is not a cited work
             results.pop("@doc", None)  # nor is the reference document
             results.pop("@corpus", None)  # nor are the folders
+            for k in qstage.keys:  # nor are the transcripts and attributed documents
+                results.pop(k, None)
             for k in fig_results:  # nor are the figures and tables
                 results.pop(k, None)
             gc_sources(conn)
