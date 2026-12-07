@@ -61,6 +61,8 @@ export function displayKey(key: string | undefined | null, selfLabel: string) {
   if (key === "@self") return selfLabel;
   if (key === "@doc") return i18n.t("against.key");
   if (key === "@corpus") return i18n.t("folder.key");
+  if (key === "@quote") return i18n.t("quotes.key");
+  if (key.startsWith("@att-")) return i18n.t("quotes.attKey");
   const m = key.match(/^ref(\d+)$/);
   return m ? `[${m[1]}]` : key;
 }

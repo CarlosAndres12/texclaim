@@ -334,6 +334,98 @@ export interface Unit {
   figure?: FigureInfo;
   /** the statement's figures looked up in tables (CSV, XLSX, ODS, PC-Axis, manuscript tables) */
   table_lookup?: TableLookup | null;
+  /** a `@quote` unit: each quotation with what the transcripts show (phase 28) */
+  quote_check?: QuoteCheck[] | null;
+  /** a unit an attribution resolved to: the phrase and the source it names */
+  attribution?: { phrase: string; status?: string | null; label?: string | null; kind?: string | null; target?: string | null } | null;
+}
+
+export type QuoteStatus = "verbatim" | "wrong_speaker" | "unmapped" | "context" | "near" | "translated" | "not_in_transcript" | "none" | "no_speaker";
+
+export interface TranscriptLine {
+  timestamp?: string | null;
+  label?: string | null;
+  person?: string | null;
+  text: string;
+  match?: boolean;
+}
+
+export interface QuoteCheck {
+  quote: string;
+  speaker: string;
+  status: QuoteStatus;
+  partial?: boolean;
+  language?: string;
+  transcript?: string | null;
+  name?: string | null;
+  label?: string | null;
+  person?: string | null;
+  timestamp?: string | null;
+  said?: string | null;
+  diff_text?: string | null;
+  diff?: { op: string; said: string; quoted: string }[];
+  context?: string | null;
+  excerpt?: TranscriptLine[];
+  candidates?: (TranscriptLine & { name?: string; transcript?: string })[];
+  others?: { label: string; person?: string | null; timestamp?: string | null; name: string }[];
+}
+
+export interface AttributionTarget { target: string; kind: string; label: string; date?: string | null; score?: number }
+
+export interface AttributionItem {
+  claim_key: string;
+  file: string;
+  line: number;
+  text: string;
+  phrase: string;
+  status: "resolved" | "cited_here" | "tie" | "unresolved" | "yours" | "none_by_you";
+  target?: string | null;
+  label?: string | null;
+  kind?: string | null;
+  score?: number | null;
+  candidates?: AttributionTarget[];
+  key?: string | null;
+  verdict?: Verdict | null;
+  reason_code?: string | null;
+  unit_id?: string | null;
+}
+
+export interface QuoteItem {
+  claim_key: string;
+  file: string;
+  line: number;
+  quote: string;
+  speaker: string;
+  status: QuoteStatus;
+  transcript?: string | null;
+  name?: string | null;
+  label?: string | null;
+  person?: string | null;
+  timestamp?: string | null;
+  verdict?: Verdict | null;
+  reason_code?: string | null;
+  unit_id?: string | null;
+}
+
+export interface SpeakerRow {
+  transcript: string;
+  name: string;
+  label: string;
+  person: string | null;
+  set_by_you: boolean;
+  turns: number;
+  first?: string | null;
+  language?: string;
+}
+
+export interface AttributionsInfo {
+  items: AttributionItem[];
+  quotes: QuoteItem[];
+  transcripts: { ref: string; name: string; language: string; turns: number }[];
+  speakers: SpeakerRow[];
+  targets: AttributionTarget[];
+  map: Record<string, { target: string; phrase: string }>;
+  speaker_map: Record<string, Record<string, string>>;
 }
 
 export interface TableCell {
@@ -846,6 +938,11 @@ export const api = {
     req<{ document: string; record: Record<string, unknown> | null }>(`/api/projects/${id}/corpus/documents`, json("PUT", { document, changes })),
   setMatch: (id: string, key: string, document: string | null) =>
     req<{ key: string; document: string | null }>(`/api/projects/${id}/corpus/matches`, json("PUT", { key, document })),
+  attributions: (id: string) => req<AttributionsInfo>(`/api/projects/${id}/attributions`),
+  setAttribution: (id: string, phrase: string, target: string | null) =>
+    req<{ phrase: string; record: { target: string } | null }>(`/api/projects/${id}/attributions/map`, json("PUT", { phrase, target })),
+  setSpeaker: (id: string, transcript: string, label: string, name: string | null) =>
+    req<{ transcript: string; label: string; name: string | null }>(`/api/projects/${id}/attributions/speakers`, json("PUT", { transcript, label, name })),
   documentView: (id: string, document: string) =>
     req<DocView>(`/api/projects/${id}/corpus/view?document=${encodeURIComponent(document)}`),
   graph: (id: string, rebuild = false) =>

@@ -101,6 +101,32 @@ def test_examples_open_as_projects(client):  # noqa: F811
         assert r.status_code == 200, r.text
 
 
+def test_attributions_and_speakers_api(client, tmp_path):  # noqa: F811
+    """Phase 28: the news example's quotes and attributions; your map and speaker names."""
+    import shutil
+
+    paper = tmp_path / "news"
+    shutil.copytree(EXAMPLES / "news_en", paper)
+    pid = client.post("/api/projects/local", json={"path": str(paper)}).json()["id"]
+    _run(client, pid, corpus_folders=[{"path": "sources"}], web_fetch="off")
+    info = client.get(f"/api/projects/{pid}/attributions").json()
+    wrong = [q for q in info["quotes"] if q["status"] == "wrong_speaker"]
+    assert wrong and wrong[0]["timestamp"] == "00:02:09" and wrong[0]["verdict"] == "CONTRADICTED"
+    assert any(s["label"] == "Speaker 3" and s["person"] is None for s in info["speakers"])
+    bad = client.put(f"/api/projects/{pid}/attributions/map", json={"phrase": "x", "target": "?"})
+    assert bad.status_code == 400
+    r = client.put(f"/api/projects/{pid}/attributions/map",
+                   json={"phrase": "Mayor Ferrer", "target": "none"})  # fmt: skip
+    assert r.status_code == 200 and r.json()["record"]["target"] == "none"
+    r = client.put(f"/api/projects/{pid}/attributions/speakers",
+                   json={"transcript": "press-conference-2026-11-28.txt", "label": "Speaker 3",
+                         "name": "Ana Ruiz"})  # fmt: skip
+    assert r.status_code == 200, r.text
+    info = client.get(f"/api/projects/{pid}/attributions").json()
+    assert list(info["map"].values())[0]["target"] == "none"
+    assert any(s["label"] == "Speaker 3" and s["person"] == "Ana Ruiz" for s in info["speakers"])
+
+
 def test_check_everything_against_a_document(client):  # noqa: F811
     """Phase 26b: the contract example, a reference document, document checks, Word comments."""
     import shutil

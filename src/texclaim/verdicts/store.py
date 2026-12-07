@@ -42,8 +42,9 @@ class VerdictError(ValueError):
 
 
 # sections other modules keep in verdicts.json: document metadata and precedence, and the folder
-# document chosen for a cited key when two matched equally well (texclaim.corpus)
-EXTRA_SECTIONS = ("documents", "matches")
+# document chosen for a cited key when two matched equally well (texclaim.corpus), the source an
+# attribution names and the names of transcript speaker labels (texclaim.quotes)
+EXTRA_SECTIONS = ("documents", "matches", "attributions", "speakers")
 
 
 def load_section(paper: Path, name: str) -> dict[str, dict]:

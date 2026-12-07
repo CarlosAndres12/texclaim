@@ -17,7 +17,7 @@ the content, so they do not shift when the document changes elsewhere:
 The link inventory (`Link`) travels with the converted manuscript: the source resolver
 (texclaim.sources.links) reads the address, file and anchor from it rather than from BibTeX.
 Attributions ("according to X", "según X", "X reported that") are found in the claim text by
-`attribution()` and recorded on the claim only (their resolution is a later phase).
+`attribution()` and recorded on the claim; texclaim.quotes.resolve finds the source they name.
 """
 
 from __future__ import annotations
@@ -395,10 +395,25 @@ _ATTRIB = [
     re.compile(r"\b(?i:according to|as reported by|as stated by|citing)\s+" + _WHO),
     re.compile(r"\b(?i:seg[uú]n|de acuerdo con|conforme a)\s+"
                r"(?i:datos de(?:l)?\s+|el informe de(?:l)?\s+)?" + _WHO),
+    # "Lucía Ferrer, the mayor of Valencia, said": the name, not the end of the appositive
+    re.compile(r"^\W*" + _WHO + r",\s+[^,;:]{3,100},\s+(?:said|says|told|stated|states|"
+               r"announced|warned|confirmed|added|dijo|afirm[oó]|declar[oó]|señal[oó])\b"),
     re.compile(_WHO + r",?\s+(?:said|says|reported|reports|stated|states|found|announced|estimated|"
                r"estimates|told|wrote|concluded|warned|confirmed)\b(?:\s+that)?"),
     re.compile(_WHO + r",?\s+(?:inform[oó]|señal[oó]|afirm[oó]|declar[oó]|indic[oó]|estim[oó]|"
                r"report[oó]|asegur[oó]|explic[oó]|advirti[oó])\s+que\b"),
+]  # fmt: skip
+# a source written in lower case ("according to the ministry's March report", "según el informe
+# anual", "the council says"): tried after the capitalised forms above
+_LOOSE_STOP = r"(?=\s*(?:[,;:()\[]|\.(?:\s|$)|$|\s(?:that|which|who|shows?|showed|que)\b))"
+_ATTRIB_LOOSE = [
+    re.compile(r"\b(?i:according to|as reported by|as stated by|citing)\s+"
+               r"(?P<who>[\w'’][^,;:()\[\]]{1,80}?)" + _LOOSE_STOP),
+    re.compile(r"\b(?i:seg[uú]n|de acuerdo con|conforme a)\s+"
+               r"(?P<who>[\w'’][^,;:()\[\]]{1,80}?)" + _LOOSE_STOP),
+    re.compile(r"(?P<who>\b(?i:the|el|la)\s+(?:[a-záéíóúñ'’]+\s+){0,3}[a-záéíóúñ'’]+),?\s+"
+               r"(?:says|said|reported|reports|found|finds|shows|showed|estimated|estimates|"
+               r"stated|states|concluded|concludes|warned|warns)\b"),
 ]  # fmt: skip
 _NOT_WHO = re.compile(r"^(?:the|el|la|los|las|this|it|we|they|he|she|i|our|esta|este|it)$", re.I)
 
@@ -413,5 +428,12 @@ def attribution(text: str) -> str:
         who = m.group("who").strip(" ,.;:")
         who = re.sub(r"\s+(?:of|de|del|and|y|for|para|the)$", "", who)
         if who and not _NOT_WHO.match(who) and len(who) > 1:
+            return who
+    for rx in _ATTRIB_LOOSE:
+        m = rx.search(t)
+        if not m:
+            continue
+        who = " ".join(m.group("who").split()).strip(" ,.;:")
+        if who and not _NOT_WHO.match(who) and len(who) > 2:
             return who
     return ""

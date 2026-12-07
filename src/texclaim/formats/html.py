@@ -195,8 +195,8 @@ def _inline(n: Node, links: list | None = None) -> str:
             out.append(c)
         elif c.tag == "br":
             out.append(" ")
-        elif not _junk(c):
-            out.append(_inline_raw(c, links))
+        elif not _junk(c):  # wrapped, so that a link directly in the block is seen as one
+            out.append(_inline_raw(Node("span", {}, [c]), links))
     text = md_escape(" ".join("".join(out).split()))
     if links:
         text = re.sub(r"\x00L(\d+)\x00", lambda m: links[int(m.group(1))], text)

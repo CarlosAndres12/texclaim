@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ChevronLeft, ChevronRight, Copy, ExternalLink, FileSearch, MapPin, Search, SearchX, Sparkles } from "lucide-react";
-import { api, shownVerdict, urls, type Project, type Quote, type Report, type ReviewStatus, type TableLookup, type Unit, type Verdict } from "@/lib/api";
+import { api, shownVerdict, urls, type Project, type Quote, type Report, type ReviewStatus, type QuoteCheck, type TableLookup, type Unit, type Verdict } from "@/lib/api";
 import { cleanClaim, cleanQuote, cn, displayKey, VERDICT_COLOR, VERDICTS } from "@/lib/utils";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -81,6 +81,54 @@ function TableLookupCard({ tl }: { tl: TableLookup }) {
         ))}
       </ul>
     </Field>
+  );
+}
+
+function QuoteCheckCard({ qs, attribution }: { qs?: QuoteCheck[] | null; attribution?: Unit["attribution"] }) {
+  const { t } = useTranslation();
+  if (!qs?.length && !attribution) return null;
+  const tone = (s: string) => s === "verbatim" ? "text-supported" : s === "wrong_speaker" || s === "not_in_transcript" ? "text-contradicted" : "text-partial";
+  return (
+    <>
+      {attribution && (
+        <Field label={t("quotes.attribution")}>
+          <p data-testid="attribution-card">“{attribution.phrase}” → <span className="font-medium text-foreground">{attribution.label || attribution.target}</span></p>
+        </Field>
+      )}
+      {!!qs?.length && (
+        <Field label={t("quotes.card")}>
+          <ul className="space-y-3" data-testid="quote-check">
+            {qs.map((q, i) => (
+              <li key={i} className="space-y-1">
+                <div className="flex flex-wrap items-baseline gap-x-2">
+                  <span className="quote">“{q.quote}”</span>
+                  <span className="text-xs text-muted-foreground">{t("quotes.attributedTo", { name: q.speaker || "?" })}</span>
+                  <span className={cn("text-xs font-medium", tone(q.status))} data-testid="quote-status">{t(`quotes.status.${q.status}`, { defaultValue: q.status })}</span>
+                </div>
+                {q.name && (
+                  <div className="font-mono text-[11px] text-muted-foreground" data-testid="quote-where">
+                    {q.name}{q.timestamp ? ` · ${q.timestamp}` : ""}{(q.person || q.label) ? ` · ${t("quotes.saidBy", { name: q.person || q.label })}` : ""}
+                  </div>
+                )}
+                {q.diff_text && <div className="text-xs"><span className="text-muted-foreground">{t("quotes.diff")}: </span><span className="font-mono">{q.diff_text}</span></div>}
+                {q.context && <div className="text-xs"><span className="text-muted-foreground">{t("quotes.sentence")}: </span>{q.context}</div>}
+                {!!q.excerpt?.length && (
+                  <div className="rounded-md bg-well px-3 py-2 text-xs leading-relaxed" data-testid="transcript-excerpt">
+                    {q.excerpt.map((l, j) => (
+                      <div key={j} className={cn(l.match && "font-medium text-foreground")}>
+                        {l.timestamp && <span className="mr-1.5 font-mono text-[11px] text-muted-foreground">[{l.timestamp}]</span>}
+                        {(l.person || l.label) && <span className="mr-1">{l.person || l.label}:</span>}
+                        <span>{l.text}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Field>
+      )}
+    </>
   );
 }
 
@@ -228,6 +276,7 @@ function Detail({ u, project, fileKind, index, total, onPrev, onNext }: {
             </Field>
           )}
           {u.table_lookup && <TableLookupCard tl={u.table_lookup} />}
+          <QuoteCheckCard qs={u.quote_check} attribution={u.attribution} />
           <Field label={t("findings.evidence")}>
             {u.quotes.length ? (
               <div className="-mx-3 space-y-1">

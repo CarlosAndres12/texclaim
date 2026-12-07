@@ -963,6 +963,45 @@ def create_app(
             lib.close()
         return {"key": body.get("key"), "document": body.get("document")}
 
+    @app.get("/api/projects/{pid}/attributions")
+    def get_attributions(pid: str) -> dict:
+        """What the last check found (phase 28): attributions with the source each names (ties
+        and candidates), quotations with where they were said, the transcripts' speakers, the
+        targets one can choose, and your attribution map and speaker names."""
+        from texclaim.quotes.mapping import view
+
+        return view(project(pid).path)
+
+    @app.put("/api/projects/{pid}/attributions/map")
+    def put_attribution(pid: str, body: Annotated[dict, Body()]) -> dict:
+        """{"phrase": "the council", "target": "key:lnk-ab12cd" | "doc:sources/x.pdf" |
+        "speaker:Ana Ruiz" | "none"}; a null target forgets the choice. Used by the next check.
+        Only when the user decides it."""
+        from texclaim.config import ConfigError
+        from texclaim.quotes.mapping import set_mapping
+
+        p = project(pid)
+        try:
+            rec = set_mapping(p.path, str(body.get("phrase") or ""), body.get("target"))
+        except ConfigError as e:
+            raise HTTPException(400, str(e)) from e
+        return {"phrase": body.get("phrase"), "record": rec}
+
+    @app.put("/api/projects/{pid}/attributions/speakers")
+    def put_speaker(pid: str, body: Annotated[dict, Body()]) -> dict:
+        """{"transcript": "sources/x.vtt" (or "*"), "label": "Speaker 3", "name": "Ana Ruiz"};
+        a null name forgets it. Used by the next check. Only when the user decides it."""
+        from texclaim.config import ConfigError
+        from texclaim.quotes.mapping import set_speaker
+
+        p = project(pid)
+        try:
+            ref = set_speaker(p.path, str(body.get("transcript") or ""),
+                              str(body.get("label") or ""), body.get("name") or None)  # fmt: skip
+        except ConfigError as e:
+            raise HTTPException(400, str(e)) from e
+        return {"transcript": ref, "label": body.get("label"), "name": body.get("name")}
+
     @app.get("/api/projects/{pid}/corpus/search")
     def search_corpus(pid: str, q: str, limit: int = 20) -> list[dict]:
         from texclaim.corpus.cli import search

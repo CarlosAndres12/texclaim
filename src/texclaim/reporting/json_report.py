@@ -48,6 +48,17 @@ FIXES = {
     "check by hand",
     "SOURCES_CONFLICT": "documents in the folder disagree; the verdict follows the preferred one "
     "(see the analysis)",
+    "WRONG_SPEAKER": "another person said these words; correct the name or the quote",
+    "MISQUOTED": "the quoted words differ from what was said in a way that changes the meaning; "
+    "quote the transcript's words",
+    "OUT_OF_CONTEXT": "the words were said, but their sentence gives them another meaning; quote "
+    "more of it or paraphrase",
+    "NOT_IN_TRANSCRIPT": "the speaker's transcripts do not contain these words; check your notes "
+    "or add the recording's transcript",
+    "SPEAKER_NOT_MAPPED": "the words were found under a speaker label that is not mapped to a "
+    "name; map it with `texclaim attribution speaker`",
+    "MISATTRIBUTED": "the source the statement names does not say this; name the right source or "
+    "correct the statement",
     "NONE": "",
 }
 
@@ -101,6 +112,9 @@ def build_report(
     )
     items = sup.load(paper)
     reviews = rv.load(paper)
+    from texclaim.quotes.service import load_state as quote_state
+
+    qstate = quote_state(paper)
     rows = conn.execute(
         "SELECT c.unit_key, c.bib_key, c.cite_command, c.prenote, c.postnote, c.group_keys,"
         " cl.claim_pk, cl.claim_hash, cl.file_path, cl.line_start, cl.line_end, cl.char_start,"
@@ -110,6 +124,7 @@ def build_report(
         " res.citation_function, res.evidence_scope, res.claim_scope, res.analysis,"
         " res.what_is_wrong, res.what_source_says, res.suggested_fix, res.confidence,"
         " res.evidence_json, res.needs_review, res.model, res.prompt_version, res.table_json,"
+        " cl.attribution AS claim_attribution,"
         " r.blob_sha256, r.doi, r.openalex_id, r.source_version, r.text_sha256, r.source_status,"
         " r.source_provider"
         " FROM citations c JOIN claims cl ON cl.claim_pk = c.claim_pk"
@@ -167,6 +182,8 @@ def build_report(
         }  # fmt: skip
         if r["table_json"]:  # figures looked up in tables (only units with tables have it)
             units[r["unit_key"]]["table_lookup"] = json.loads(r["table_json"])
+        if r["bib_key"] == "@quote" or r["cite_command"] == "attribution":  # phase 28
+            _quote_fields(units[r["unit_key"]], qstate, r)
         units_by_claim.setdefault(r["claim_pk"], []).append(units[r["unit_key"]])
     unit_list = list(units.values())
     figures = _figures(conn, unit_list)
@@ -203,11 +220,16 @@ def build_report(
              "group": "document" if i["code"] in DOC_CODES else "bibliography",
              "suppressed": sup.issue_reason(items, i["issue_id"]) is not None}
         )  # fmt: skip
-    attributions = {r[0]: r[1] for r in conn.execute(
-        "SELECT claim_key, attribution FROM claims WHERE attribution != ''")}  # fmt: skip
+    attributions = {r[0]: (r[1], r[2]) for r in conn.execute(
+        "SELECT claim_key, attribution, claim_hash FROM claims WHERE attribution != ''"
+    )}  # fmt: skip
+    resolved = qstate.get("attributions") or {}
     for c in claims:
         if attributions.get(c["key"]):
-            c["attribution"] = attributions[c["key"]]
+            c["attribution"], h = attributions[c["key"]]
+            if h in resolved:  # the source it names (phase 28)
+                c["attribution_source"] = {k: v for k, v in resolved[h].items() if k != "phrase"}
+    att_section = attribution_section(conn, qstate, unit_list) if qstate else None
     ref = conn.execute(
         "SELECT source_version, text_sha256 FROM references_catalog WHERE bib_key='@doc'"
     ).fetchone()
@@ -285,6 +307,7 @@ def build_report(
         "sources": sources,
         **({"reference_document": reference} if reference else {}),
         **({"corpus": corpus} if corpus else {}),
+        **({"attributions": att_section} if att_section else {}),
         "pdf_dir": settings.pdf_dirs[0] if settings.pdf_dirs else "papers",
         "list_uncited": list_uncited,
     }
@@ -403,9 +426,10 @@ def fail_matches(report: dict, fail_on: list[str]) -> list[str]:
         elif kind == "unit":
             verdict = f.get("effective_verdict") or f["verdict"]
             human = f.get("verdict_source") == "human"
-            if (verdict == "NOT_FOUND" and f.get("reason_code") == "NOT_IN_CORPUS"
+            reason = f.get("reason_code")
+            if (verdict == "NOT_FOUND" and reason in ("NOT_IN_CORPUS", "NOT_IN_TRANSCRIPT")
                     and not human):  # fmt: skip
-                if "not_in_corpus" in wanted:  # "not in the folder" is not "not found"
+                if reason.lower() in wanted:  # "not in the folder" is not "not found"
                     hit.append(f["id"])
                 continue
             if verdict.lower() in wanted or (
@@ -456,3 +480,62 @@ def _figures(conn: sqlite3.Connection, units: list[dict]) -> list[dict]:
     for info in out:
         info.setdefault("checks", 0)
     return out
+
+
+def _quote_fields(u: dict, qstate: dict, r) -> None:
+    """A quotation unit's alignment, or the attribution a unit checks (phase 28)."""
+    from texclaim.quotes.service import report_info
+
+    if r["bib_key"] == "@quote":
+        info = report_info(qstate, r["claim_hash"])
+        if info:
+            u["quote_check"] = info
+        return
+    att = (qstate.get("attributions") or {}).get(r["claim_hash"]) or {}
+    u["attribution"] = {"phrase": att.get("phrase") or r["claim_attribution"] or "",
+                        "status": att.get("status"), "label": att.get("label") or r["bib_key"],
+                        "kind": att.get("kind"), "target": att.get("target")}  # fmt: skip
+
+
+def attribution_section(conn: sqlite3.Connection, qstate: dict, units: list[dict]) -> dict:
+    """The report's view of attributions and quotations: every attribution with the source it
+    resolved to (or why not), every quotation with its alignment, and the transcripts' speakers."""
+    rows = conn.execute(
+        "SELECT claim_key, claim_hash, file_path, line_start, text_norm, attribution FROM claims"
+        " ORDER BY claim_pk").fetchall()  # fmt: skip
+    by_claim: dict[str, list[dict]] = {}
+    for u in units:
+        if u.get("claim_key"):
+            by_claim.setdefault(u["claim_key"], []).append(u)
+    atts, quotes = [], []
+    seen_q: set[str] = set()
+    for r in rows:
+        a = (qstate.get("attributions") or {}).get(r["claim_hash"])
+        mine = by_claim.get(r["claim_key"], [])
+        if a and r["attribution"]:
+            key = a.get("key")
+            unit = next((u for u in mine if key and u["bib_key"] == key), None)
+            atts.append({"claim_key": r["claim_key"], "file": r["file_path"],
+                         "line": r["line_start"], "text": r["text_norm"],
+                         **{k: a.get(k) for k in ("phrase", "status", "target", "label", "kind",
+                                                  "score", "candidates", "key")},
+                         "verdict": (unit or {}).get("effective_verdict") or (unit or {}).get(
+                             "verdict"),
+                         "reason_code": (unit or {}).get("reason_code"),
+                         "unit_id": (unit or {}).get("id")})  # fmt: skip
+        qs = (qstate.get("quotes") or {}).get(r["claim_hash"])
+        if qs and r["claim_hash"] not in seen_q:
+            seen_q.add(r["claim_hash"])
+            unit = next((u for u in mine if u["bib_key"] == "@quote"), None)
+            for q in qs:
+                quotes.append({"claim_key": r["claim_key"], "file": r["file_path"],
+                               "line": r["line_start"],
+                               **{k: q.get(k) for k in ("quote", "speaker", "status", "partial",
+                                                        "language", "transcript", "name",
+                                                        "label", "person", "timestamp")},
+                               "verdict": (unit or {}).get("effective_verdict") or (
+                                   unit or {}).get("verdict"),
+                               "reason_code": (unit or {}).get("reason_code"),
+                               "unit_id": (unit or {}).get("id")})  # fmt: skip
+    return {"items": atts, "quotes": quotes, "transcripts": qstate.get("transcripts") or [],
+            "speakers": qstate.get("speakers") or []}  # fmt: skip

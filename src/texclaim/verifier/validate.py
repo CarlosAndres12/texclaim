@@ -133,7 +133,7 @@ def finalize(
             return Finalized(verdict, "NOT_IN_CORPUS", verified,
                              problems=["what_source_says is required for NOT_FOUND"])  # fmt: skip
         return Finalized(verdict, "NOT_IN_CORPUS", verified)
-    if verdict == "NOT_FOUND" and ev.scope != "full_text":
+    if verdict == "NOT_FOUND" and ev.scope not in ("full_text", "transcript"):
         return Finalized("UNCHECKABLE", "INSUFFICIENT_EVIDENCE", verified)
     if verdict in CLAIM_VERDICTS and not verified and not figure:
         if not problems:

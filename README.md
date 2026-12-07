@@ -109,6 +109,20 @@ code, with the file, sheet and cell (`Ocupados!C9`) and the computation in the r
 "bajó un 1,15 %" written for a fall of 1.15 percentage points is caught. `examples/statistics_es`
 is a short Spanish brief with INE-style CSV, XLSX and PC-Axis files and planted errors.
 
+### Quotations and attributions
+
+News articles and reports quote people and name sources. Quotations (“ ”, « », ‘ ’, " ", partial,
+with brackets or ellipses) are compared word for word with the speaker's turns in transcripts
+(`.vtt`, `.srt`, speaker-labelled text) in a folder of documents: a quote said by that person is
+confirmed and a quote said by someone else is flagged, both without a model call, with the
+transcript and time stamp (`00:02:09`) in the report. Near matches go to the model with a word
+diff (misquoted), partial quotes whose sentence changes their meaning with the full sentence
+(out of context), and quotes in another language as translations. "According to X" is matched
+to a linked page, a folder document or a speaker, and checked against it (misattributed when it
+does not say it). Ties and unnamed speaker labels are yours to settle, once, in Sources →
+Attributions or with `texclaim attribution map|speaker`. `examples/news_en` has an interview, a
+press conference and planted misquotes.
+
 ### Figures
 
 Statements about your own figures are checked against the figure itself: a sentence that refers
