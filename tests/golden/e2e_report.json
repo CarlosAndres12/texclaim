@@ -10,7 +10,7 @@
     "models": [
       "fake/model"
     ],
-    "prompt_version": "1.7",
+    "prompt_version": "1.8",
     "report_language": "en",
     "llm_calls": 13,
     "llm_cost_usd": 0.013000000000000005,
@@ -73,7 +73,7 @@
       "confidence": "high",
       "needs_review": false,
       "model": "fake/model",
-      "prompt_version": "1.7",
+      "prompt_version": "1.8",
       "source_version": null,
       "source_provider": "local",
       "quotes": [
@@ -135,7 +135,7 @@
       "confidence": "high",
       "needs_review": false,
       "model": "fake/model",
-      "prompt_version": "1.7",
+      "prompt_version": "1.8",
       "source_version": "publishedVersion",
       "source_provider": "oa_locations",
       "quotes": [
@@ -194,7 +194,7 @@
       "confidence": "high",
       "needs_review": false,
       "model": "fake/model",
-      "prompt_version": "1.7",
+      "prompt_version": "1.8",
       "source_version": "submittedVersion",
       "source_provider": "arxiv",
       "quotes": [
@@ -253,7 +253,7 @@
       "confidence": "high",
       "needs_review": false,
       "model": "fake/model",
-      "prompt_version": "1.7",
+      "prompt_version": "1.8",
       "source_version": null,
       "source_provider": "local",
       "quotes": [
@@ -312,7 +312,7 @@
       "confidence": "high",
       "needs_review": false,
       "model": "fake/model",
-      "prompt_version": "1.7",
+      "prompt_version": "1.8",
       "source_version": null,
       "source_provider": "abstract",
       "quotes": [
@@ -371,7 +371,7 @@
       "confidence": "high",
       "needs_review": false,
       "model": "fake/model",
-      "prompt_version": "1.7",
+      "prompt_version": "1.8",
       "source_version": "publishedVersion",
       "source_provider": "oa_locations",
       "quotes": [
@@ -430,7 +430,7 @@
       "confidence": "high",
       "needs_review": false,
       "model": "fake/model",
-      "prompt_version": "1.7",
+      "prompt_version": "1.8",
       "source_version": null,
       "source_provider": "local",
       "quotes": [
@@ -489,7 +489,7 @@
       "confidence": "high",
       "needs_review": false,
       "model": "fake/model",
-      "prompt_version": "1.7",
+      "prompt_version": "1.8",
       "source_version": "publishedVersion",
       "source_provider": "oa_locations",
       "quotes": [
@@ -548,7 +548,7 @@
       "confidence": null,
       "needs_review": false,
       "model": null,
-      "prompt_version": "1.7",
+      "prompt_version": "1.8",
       "source_version": null,
       "source_provider": null,
       "quotes": [],
@@ -594,7 +594,7 @@
       "confidence": "high",
       "needs_review": false,
       "model": "fake/model",
-      "prompt_version": "1.7",
+      "prompt_version": "1.8",
       "source_version": null,
       "source_provider": "local",
       "quotes": [
@@ -653,7 +653,7 @@
       "confidence": null,
       "needs_review": false,
       "model": null,
-      "prompt_version": "1.7",
+      "prompt_version": "1.8",
       "source_version": null,
       "source_provider": null,
       "quotes": [],
@@ -699,7 +699,7 @@
       "confidence": "high",
       "needs_review": false,
       "model": "fake/model",
-      "prompt_version": "1.7",
+      "prompt_version": "1.8",
       "source_version": "submittedVersion",
       "source_provider": "arxiv",
       "quotes": [
@@ -758,7 +758,7 @@
       "confidence": "high",
       "needs_review": false,
       "model": "fake/model",
-      "prompt_version": "1.7",
+      "prompt_version": "1.8",
       "source_version": null,
       "source_provider": "local",
       "quotes": [
@@ -817,7 +817,7 @@
       "confidence": null,
       "needs_review": false,
       "model": null,
-      "prompt_version": "1.7",
+      "prompt_version": "1.8",
       "source_version": null,
       "source_provider": null,
       "quotes": [],
@@ -863,7 +863,7 @@
       "confidence": null,
       "needs_review": false,
       "model": null,
-      "prompt_version": "1.7",
+      "prompt_version": "1.8",
       "source_version": null,
       "source_provider": null,
       "quotes": [],
@@ -909,7 +909,7 @@
       "confidence": "high",
       "needs_review": false,
       "model": "fake/model",
-      "prompt_version": "1.7",
+      "prompt_version": "1.8",
       "source_version": "submittedVersion",
       "source_provider": "arxiv",
       "quotes": [
@@ -968,7 +968,7 @@
       "confidence": "high",
       "needs_review": false,
       "model": "fake/model",
-      "prompt_version": "1.7",
+      "prompt_version": "1.8",
       "source_version": "publishedVersion",
       "source_provider": "oa_locations",
       "quotes": [
@@ -1027,7 +1027,7 @@
       "confidence": "high",
       "needs_review": false,
       "model": "fake/model",
-      "prompt_version": "1.7",
+      "prompt_version": "1.8",
       "source_version": null,
       "source_provider": "local",
       "quotes": [
@@ -1597,6 +1597,7 @@
       "file": "sections/intro.tex",
       "line": 4,
       "detail": "no .bib entry for `doe2024`",
+      "group": "bibliography",
       "suppressed": false
     },
     {
@@ -1607,6 +1608,7 @@
       "file": "references.bib",
       "line": 1,
       "detail": "not among the OpenAlex authors: Doe; 2 authors in the entry, 1 in OpenAlex",
+      "group": "bibliography",
       "suppressed": false
     },
     {
@@ -1617,6 +1619,7 @@
       "file": "references.bib",
       "line": null,
       "detail": "`smith2020` is defined in references.bib, more.bib; the first wins",
+      "group": "bibliography",
       "suppressed": false
     },
     {
@@ -1627,6 +1630,7 @@
       "file": "sections/sub/related.tex",
       "line": 11,
       "detail": "\\frobcite looks like a citation command",
+      "group": "bibliography",
       "suppressed": false
     },
     {
@@ -1637,6 +1641,7 @@
       "file": "main.tex",
       "line": 14,
       "detail": "\\input{sections/missing} not found",
+      "group": "bibliography",
       "suppressed": false
     },
     {
@@ -1647,6 +1652,7 @@
       "file": "references.bib",
       "line": 8,
       "detail": "not found in OpenAlex or Crossref (or offline): title, authors, year, journal and pages were not checked",
+      "group": "bibliography",
       "suppressed": false
     },
     {
@@ -1657,6 +1663,7 @@
       "file": "references.bib",
       "line": 15,
       "detail": "not found in OpenAlex or Crossref (or offline): title, authors, year, journal and pages were not checked",
+      "group": "bibliography",
       "suppressed": false
     },
     {
@@ -1667,6 +1674,7 @@
       "file": "references.bib",
       "line": 27,
       "detail": "not found in OpenAlex or Crossref (or offline): title, authors, year, journal and pages were not checked",
+      "group": "bibliography",
       "suppressed": false
     },
     {
@@ -1677,6 +1685,7 @@
       "file": "references.bib",
       "line": 32,
       "detail": "not found in OpenAlex or Crossref (or offline): title, authors, year, journal and pages were not checked",
+      "group": "bibliography",
       "suppressed": false
     },
     {
@@ -1687,6 +1696,7 @@
       "file": "references.bib",
       "line": 33,
       "detail": "not found in OpenAlex or Crossref (or offline): title, authors, year, journal and pages were not checked",
+      "group": "bibliography",
       "suppressed": false
     },
     {
@@ -1697,6 +1707,7 @@
       "file": "sections/intro.tex",
       "line": 2,
       "detail": "evidence taken from a preprint version",
+      "group": "bibliography",
       "suppressed": false
     },
     {
@@ -1707,6 +1718,7 @@
       "file": "main.tex",
       "line": 3,
       "detail": "\\mycite wraps a citation command; registered as a citation macro",
+      "group": "bibliography",
       "suppressed": false
     }
   ],

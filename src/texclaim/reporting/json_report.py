@@ -186,14 +186,31 @@ def build_report(
         for u in unit_list:
             u["claim_type"] = types.get(u["claim_key"])
 
+    from texclaim.reporting.doccheck import DOC_CODES
+
     issues = []
     for i in conn.execute("SELECT * FROM integrity_issues"):
         issues.append(
             {"id": i["issue_id"], "code": i["code"], "severity": i["severity"],
              "bib_key": i["bib_key"], "file": i["file_path"], "line": i["line"],
              "detail": i["detail"],
+             "group": "document" if i["code"] in DOC_CODES else "bibliography",
              "suppressed": sup.issue_reason(items, i["issue_id"]) is not None}
         )  # fmt: skip
+    attributions = {r[0]: r[1] for r in conn.execute(
+        "SELECT claim_key, attribution FROM claims WHERE attribution != ''")}  # fmt: skip
+    for c in claims:
+        if attributions.get(c["key"]):
+            c["attribution"] = attributions[c["key"]]
+    ref = conn.execute(
+        "SELECT source_version, text_sha256 FROM references_catalog WHERE bib_key='@doc'"
+    ).fetchone()
+    reference = None
+    if ref is not None:
+        n_pages = conn.execute("SELECT COUNT(*) FROM source_pages WHERE text_sha256=?",
+                               (ref["text_sha256"],)).fetchone()[0]  # fmt: skip
+        reference = {"name": ref["source_version"], "file": settings.against,
+                     "pages": n_pages}  # fmt: skip
     order = {"error": 0, "warning": 1, "info": 2}
     issues.sort(key=lambda i: (order[i["severity"]], i["code"], i["file"] or "", i["line"] or 0))
 
@@ -257,6 +274,7 @@ def build_report(
         "figures": figures,
         "integrity": issues,
         "sources": sources,
+        **({"reference_document": reference} if reference else {}),
         "pdf_dir": settings.pdf_dirs[0] if settings.pdf_dirs else "papers",
         "list_uncited": list_uncited,
     }

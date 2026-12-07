@@ -13,6 +13,8 @@ LABELS: dict[str, dict] = {
         "concl": "Abstract and conclusions consistency",
         "internal": "Internal consistency (uncited statements)",
         "uncheckable": "Uncheckable checks", "integrity": "Bibliography integrity",
+        "doc_checks": "Document checks (no model)",
+        "against": "Statements checked against the reference document ({name})",
         "since": "Since the last check", "resolved": "resolved", "new": "new",
         "still_open": "still open", "review": "Review",
         "review_status": {"open": "open", "accepted": "accepted", "dismissed": "dismissed",
@@ -91,6 +93,8 @@ LABELS: dict[str, dict] = {
         "internal": "Coherencia interna (afirmaciones sin cita)",
         "uncheckable": "Verificaciones no concluyentes",
         "integrity": "Integridad de la bibliografía", "manifest": "Fuentes",
+        "doc_checks": "Comprobaciones del documento (sin modelo)",
+        "against": "Afirmaciones comparadas con el documento de referencia ({name})",
         "since": "Desde la verificación anterior", "resolved": "resueltos", "new": "nuevos",
         "still_open": "siguen abiertos", "review": "Revisión",
         "review_status": {"open": "abierto", "accepted": "aceptado", "dismissed": "descartado",
@@ -257,9 +261,12 @@ def esc(text: str | None) -> str:
 
 
 def show_key(key: str | None) -> str:
-    """Numbered references read as [N] (the author never typed 'ref3')."""
+    """Numbered references read as [N] (the author never typed 'ref3'); `@doc` is the reference
+    document."""
     import re
 
+    if key == "@doc":
+        return "reference document"
     m = re.fullmatch(r"ref(\d+)", key or "")
     return f"[{m[1]}]" if m else (key or "")
 
@@ -579,14 +586,21 @@ def render_markdown(rep: dict, lang: str | None = None) -> str:
     shown = [f for f in shown if f["kind"] != "cascade"]
     on_figures = [f for f in shown if f.get("figure")]
     shown = [f for f in shown if not f.get("figure")]
+    against = [f for f in shown if f.get("bib_key") == "@doc"]
+    shown = [f for f in shown if f.get("bib_key") != "@doc"]
     cited = [f for f in shown if f.get("claim_origin") == "cited" or f["kind"] == "claim"]
     concl = [f for f in shown if f.get("claim_origin") != "cited" and f["kind"] != "claim"
              and f.get("role")]  # fmt: skip
     other = [f for f in shown if f.get("claim_origin") != "cited" and f["kind"] != "claim"
              and not f.get("role")]  # fmt: skip
+    ref = rep.get("reference_document")
+    if ref:
+        lines += ["", f"## {L['against'].format(name=esc(ref['name']))}", ""]
+        lines += [_finding(f, L) for f in against] or [L["none"] + "\n"]
     lines += ["", f"## {L['findings']}", ""]
     lines += [_finding(f, L) for f in cited] or [L["none"] + "\n"]
-    if concl or other or any(u.get("claim_origin") == "internal" for u in rep["units"]):
+    if concl or other or any(u.get("claim_origin") == "internal" and u["bib_key"] != "@doc"
+                             for u in rep["units"]):  # fmt: skip
         lines += [f"## {L['concl']}", ""]
         lines += [_finding(f, L) for f in concl] or [L["none"] + "\n"]
         lines += [f"## {L['internal']}", ""]
@@ -627,8 +641,16 @@ def render_markdown(rep: dict, lang: str | None = None) -> str:
     if not groups:
         lines += [L["nothing"], ""]
 
+    doc = [i for i in rep["integrity"] if not i["suppressed"] and i.get("group") == "document"]
+    if doc:
+        lines += [f"## {L['doc_checks']}", ""]
+        for i in doc:
+            loc = f"`{i['file']}:{i['line']}` " if i["file"] and i["line"] else ""
+            sev = SEVERITY_ES.get(i["severity"], i["severity"]) if es else i["severity"]
+            lines.append(f"- **{sev}** {i['code']} {loc}{esc(i['detail'])} ({i['id']})")
+        lines.append("")
     lines += [f"## {L['integrity']}", ""]
-    active = [i for i in rep["integrity"] if not i["suppressed"]]
+    active = [i for i in rep["integrity"] if not i["suppressed"] and i.get("group") != "document"]
     for i in active:
         loc = (
             f"`{i['file']}:{i['line']}` "

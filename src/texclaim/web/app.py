@@ -397,6 +397,20 @@ def create_app(
             raise HTTPException(400, f"invalid settings: {e}") from e
         if ws.model == "":
             ws.model = None
+        if ws.against == "":
+            ws.against = None
+        if ws.against:
+            from texclaim.sources.docs import READABLE
+
+            ref = (p.path / ws.against).resolve()
+            if (not ref.is_relative_to(p.path.resolve()) or not ref.is_file()
+                    or ref.suffix.lower() not in READABLE):  # fmt: skip
+                raise HTTPException(
+                    400,
+                    "the reference document must be a readable file of the "
+                    "project (PDF, Word, Markdown, text, HTML, spreadsheet)",
+                )
+            ws.against = ref.relative_to(p.path.resolve()).as_posix()
         if ws.watch and not p.external:
             raise HTTPException(400, "re-checking when files change needs a local folder project")
         p.settings = ws
@@ -515,6 +529,36 @@ def create_app(
         disposition = f'attachment; filename="{name}"'
         return Response(
             data, media_type="application/pdf", headers={"Content-Disposition": disposition}
+        )
+
+    @app.get("/api/projects/{pid}/comments.docx")
+    def download_comments_docx(pid: str) -> Response:
+        """A Word copy of the manuscript with a comment at each open finding and document check
+        (the manuscript itself is not changed)."""
+        import tempfile
+
+        from texclaim.reporting.docx_comments import SUFFIX, export_comments_docx
+
+        p = project(pid)
+        r = report(p)
+        if not r:
+            raise HTTPException(404, "no report yet; run a check first")
+        with tempfile.TemporaryDirectory() as tmp:
+            try:
+                out, _ = export_comments_docx(p.path, r, Path(tmp) / "comments.docx")
+            except FileNotFoundError as e:
+                raise HTTPException(404, str(e)) from e
+            except RuntimeError as e:
+                raise HTTPException(422, str(e)) from e
+            data = out.read_bytes()
+        from texclaim.reporting.docx_comments import manuscript_file
+
+        src = manuscript_file(p.path, r)
+        name = f"{src.stem if src else 'manuscript'}{SUFFIX}"
+        return Response(
+            data,
+            media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            headers={"Content-Disposition": f'attachment; filename="{name}"'},
         )
 
     @app.put("/api/projects/{pid}/review/{finding_id}")

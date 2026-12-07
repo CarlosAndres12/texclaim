@@ -186,9 +186,9 @@ def _region(root: Node) -> Node:
     return root
 
 
-def _inline(n: Node) -> str:
-    """Text of a block, escaped for Markdown; links keep their text only (phase 26b turns
-    them into citations)."""
+def _inline(n: Node, links: list | None = None) -> str:
+    """Text of a block, escaped for Markdown. Links keep their text only, unless `links` is a
+    list: then they become Markdown links (non-academic profiles turn them into citations)."""
     out: list[str] = []
     for c in n.children:
         if isinstance(c, str):
@@ -196,11 +196,14 @@ def _inline(n: Node) -> str:
         elif c.tag == "br":
             out.append(" ")
         elif not _junk(c):
-            out.append(_inline_raw(c))
-    return md_escape(" ".join("".join(out).split()))
+            out.append(_inline_raw(c, links))
+    text = md_escape(" ".join("".join(out).split()))
+    if links:
+        text = re.sub(r"\x00L(\d+)\x00", lambda m: links[int(m.group(1))], text)
+    return text
 
 
-def _inline_raw(n: Node) -> str:
+def _inline_raw(n: Node, links: list | None = None) -> str:
     parts = []
     for c in n.children:
         if isinstance(c, str):
@@ -208,11 +211,25 @@ def _inline_raw(n: Node) -> str:
         elif c.tag == "br":
             parts.append(" ")
         elif not _junk(c):
-            parts.append(_inline_raw(c))
+            inner = _inline_raw(c, links)
+            href = (c.attrs.get("href") or "").strip() if c.tag == "a" else ""
+            if (
+                links is not None
+                and href
+                and inner.strip()
+                and not href.lower().startswith(("javascript:", "mailto:", "tel:"))
+            ):
+                label = md_escape(" ".join(inner.split()))
+                links.append(f"[{label}]({href.replace(' ', '%20').replace(')', '%29')})")
+                parts.append(f"\x00L{len(links) - 1}\x00")
+            else:
+                parts.append(inner)
     return "".join(parts)
 
 
-def _blocks(n: Node, out: list[tuple[str, str, Node]], base: Path | None) -> None:
+def _blocks(
+    n: Node, out: list[tuple[str, str, Node]], base: Path | None, links: list | None = None
+) -> None:
     """(kind, markdown, node) for each block in reading order."""
     for c in n.children:
         if isinstance(c, str):
@@ -223,26 +240,26 @@ def _blocks(n: Node, out: list[tuple[str, str, Node]], base: Path | None) -> Non
             continue
         tag = c.tag
         if tag in ("h1", "h2", "h3", "h4", "h5", "h6"):
-            out.append((tag, _inline(c), c))
+            out.append((tag, _inline(c, links), c))
         elif tag == "p" or tag == "dd" or tag == "dt" or tag == "caption":
             if not [x for x in c.children if isinstance(x, Node) and x.tag in BLOCKS]:
-                out.append(("p", _inline(c), c))
+                out.append(("p", _inline(c, links), c))
             else:
-                _blocks(c, out, base)
+                _blocks(c, out, base, links)
         elif tag == "li":
             nested = [x for x in c.children if isinstance(x, Node) and x.tag in ("ul", "ol")]
-            text = _inline(Node("li", {}, [x for x in c.children if x not in nested]))
+            text = _inline(Node("li", {}, [x for x in c.children if x not in nested]), links)
             out.append(("li", text, c))
             for x in nested:
-                _blocks(x, out, base)
+                _blocks(x, out, base, links)
         elif tag == "blockquote":
             inner: list[tuple[str, str, Node]] = []
-            _blocks(c, inner, base)
-            for _k, t, node in inner or [("p", _inline(c), c)]:
+            _blocks(c, inner, base, links)
+            for _k, t, node in inner or [("p", _inline(c, links), c)]:
                 out.append(("quote", t, node))
         elif tag == "figure":
             cap = c.find_all("figcaption")
-            caption = _inline(cap[0]) if cap else ""
+            caption = _inline(cap[0], links) if cap else ""
             img = [x for x in c.find_all("img") if x.attrs.get("src")]
             local = _local_image(img[0].attrs["src"], base) if img and base else None
             if local:
@@ -251,7 +268,9 @@ def _blocks(n: Node, out: list[tuple[str, str, Node]], base: Path | None) -> Non
                 out.append(("p", caption, c))
         elif tag == "tr":
             cells = [
-                _inline(x) for x in c.children if isinstance(x, Node) and x.tag in ("td", "th")
+                _inline(x, links)
+                for x in c.children
+                if isinstance(x, Node) and x.tag in ("td", "th")
             ]
             if any(cells):
                 out.append(("p", " \\| ".join(cells), c))
@@ -260,7 +279,7 @@ def _blocks(n: Node, out: list[tuple[str, str, Node]], base: Path | None) -> Non
         elif tag == "img":
             continue
         else:
-            _blocks(c, out, base)
+            _blocks(c, out, base, links)
 
 
 def _local_image(src: str, base: Path) -> str | None:
@@ -281,12 +300,13 @@ class Converted:
     meta: dict
 
 
-def html_to_markdown(html: str, base: Path | None = None) -> Converted:
+def html_to_markdown(html: str, base: Path | None = None, links: bool = False) -> Converted:
+    """`links`: keep hyperlinks as Markdown links (they become citations outside academic)."""
     root = parse(html)
     meta = _meta(root)
     region = _region(root)
     blocks: list[tuple[str, str, Node]] = []
-    _blocks(region, blocks, base)
+    _blocks(region, blocks, base, [] if links else None)
     blocks = [b for b in blocks if b[1].strip()]
     headline = ""
     if blocks and blocks[0][0] == "h1":
@@ -362,4 +382,5 @@ def html_to_markdown(html: str, base: Path | None = None) -> Converted:
 
 
 def _plain(md: str) -> str:
+    md = re.sub(r"(?<!\\)\[((?:[^\]\\]|\\.)*)\]\([^)\s]*\)", r"\1", md)  # links: their text
     return re.sub(r"\\(.)", r"\1", md)

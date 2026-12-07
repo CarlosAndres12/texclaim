@@ -44,8 +44,10 @@ async def resolve_sources(
     http: HttpClient | None = None,
     validator: SourceValidator | None = None,
     budget: RunBudget | None = None,
+    skip: set[str] | None = None,
 ) -> tuple[dict[str, SourceResult], RunBudget]:
-    """Locate sources for cited keys only (D5). Keys without a usable entry get no cascade."""
+    """Locate sources for cited keys only (D5). Keys without a usable entry get no cascade.
+    `skip`: keys resolved elsewhere (links and footnotes without a DOI, texclaim.sources.links)."""
     budget = budget or RunBudget(
         settings.sources.openalex_max_usd_per_run, settings.sources.arxiv_max_downloads_per_run
     )
@@ -65,6 +67,8 @@ async def resolve_sources(
     entries = []
     for key in cited_keys(parsed):
         if key == SELF_KEY or key.startswith("@"):  # the manuscript, its figures
+            continue
+        if skip and key in skip:
             continue
         if key in bibdb.entries:
             entries.append(bibdb.entries[key])

@@ -74,6 +74,10 @@ class WebSettings:
     # what kind of document (texclaim.profiles); None = auto (decided once, then kept)
     profile: str | None = None
     claim_types: list[str] | None = None  # checked claim types outside academic; None = default
+    # a reference document in the project ("Check everything against this document"); None = off
+    against: str | None = None
+    web_fetch: str | None = None  # fetch linked web pages: auto | on | off (auto: news only)
+    link_folders: dict[str, str] | None = None  # intranet URL prefix -> local folder
 
     def overrides(self) -> dict:
         out = {
@@ -106,6 +110,9 @@ class WebSettings:
             "figures.enabled": self.figures_enabled,
             "profile": self.profile or None,
             "claim_types": self.claim_types or None,
+            "against": self.against or None,
+            "links.web_fetch": self.web_fetch,
+            "links.folders": self.link_folders,
         }
         out.update({k: v for k, v in advanced.items() if v is not None})
         if self.model:

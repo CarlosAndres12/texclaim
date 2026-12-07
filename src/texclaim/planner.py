@@ -200,13 +200,13 @@ def load_units(
             attributed_span=r["attributed_span"],
             other_keys=[
                 k for k in dict.fromkeys(keys_by_claim[r["claim_pk"]])
-                if k != r["bib_key"] and not is_figure_key(k)
+                if k != r["bib_key"] and not k.startswith("@")
             ],
             source_status=status, text_sha256=sha, source_language=r["source_language"],
             source_provider=r["source_provider"], source_version=r["source_version"],
             strategy=strategy, order=len(units), claim_scope=scope,
             prev_norm=r["prev_norm"], para_norm=r["para_norm"],
-            origin="figure" if figure else r["origin"],
+            origin="figure" if figure else "against" if r["bib_key"] == "@doc" else r["origin"],
             role=r["role"], claim_keys=[r["claim_key"]] if r["claim_key"] else [],
             claim_kind=kind, profile=profile, claim_type=ctype,
             self_pages=choice.pages if choice else None,

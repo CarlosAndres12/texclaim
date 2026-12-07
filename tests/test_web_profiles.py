@@ -96,6 +96,30 @@ def test_url_project_keeps_an_archived_copy(client, monkeypatch):  # noqa: F811
 
 
 def test_examples_open_as_projects(client):  # noqa: F811
-    for ex in ("policy_en", "news_en"):
+    for ex in ("policy_en", "news_en", "contract_en"):
         r = client.post("/api/projects/local", json={"path": str(EXAMPLES / ex)})
         assert r.status_code == 200, r.text
+
+
+def test_check_everything_against_a_document(client):  # noqa: F811
+    """Phase 26b: the contract example, a reference document, document checks, Word comments."""
+    import shutil
+
+    import pytest
+
+    if not shutil.which("pandoc"):
+        pytest.skip("pandoc not installed")
+    files = [("files", (f.name, f.read_bytes()))
+             for f in sorted((EXAMPLES / "contract_en").glob("*.*")) if f.is_file()]  # fmt: skip
+    pid = client.post("/api/projects", files=files).json()["id"]
+    bad = client.put(f"/api/projects/{pid}/settings", json={"against": "../../etc/passwd"})
+    assert bad.status_code == 400
+    _run(client, pid, against="contract.pdf")
+    assert client.get(f"/api/projects/{pid}/settings").json()["against"] == "contract.pdf"
+    rep = client.get(f"/api/projects/{pid}/report").json()
+    assert rep["reference_document"]["name"] == "contract.pdf" and rep["compiled_pdf"] is None
+    doc = [i for i in rep["integrity"] if i["group"] == "document"]
+    assert any(i["code"] == "CLAUSE_NOT_FOUND" and "11.2" in i["detail"] for i in doc)
+    r = client.get(f"/api/projects/{pid}/comments.docx")
+    assert r.status_code == 200 and r.content[:2] == b"PK"
+    assert 'filename="memo_texclaim_comments.docx"' in r.headers["content-disposition"]

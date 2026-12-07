@@ -181,5 +181,6 @@ def compiled_pdf(folder: Path, report: dict) -> Path | None:
         p = (folder / f).with_suffix(".pdf")
         if p.is_file():
             return p
-    cands = [p for p in folder.glob("*.pdf") if p.name != ANNOTATED_PDF]
+    ref = (report.get("reference_document") or {}).get("file")  # the document checked against
+    cands = [p for p in folder.glob("*.pdf") if p.name not in (ANNOTATED_PDF, ref)]
     return cands[0] if len(cands) == 1 else None

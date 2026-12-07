@@ -75,6 +75,7 @@ your manuscript.
 | Re-checks after your verdicts | When your verdict or link changes what a statement rests on: *Re-check at once* (the default; uses the model, within the budget), *Ask* (a button offers the re-check, with its cost), or *Never* |
 | Check statements about figures | Sentences that refer to a figure, and captions, are checked against the figure's image (on by default) |
 | Model that reads figures | Empty: the main model when it reads images (`cli:claude`, `cli:codex`, `cli:pi`, most API models); `none`: off |
+| Reference document | On the Overview: pick a file of the project (a contract, a policy, a report) and **Check everything against this document**. Every statement is checked against it, and clause numbers, amounts, dates and defined terms are also compared without a model. *Stop using it* returns to normal checks |
 | Re-check when files change | Local folders only: checks again 5 seconds after you (or an agent) save a file; only changed statements and those resting on them go to the model; stops at the maximum cost |
 | **Advanced** | Evidence (full text or passages), token limits, parallel checks, which sources to try and in what order, OpenAlex/arXiv limits, PDF folders, extra citation macros, how uncited statements are screened, how dependency links are found |
 
@@ -232,6 +233,27 @@ that closes the circle is drawn round the side.
 - With no links yet, the tab says so: run a check, or add a link in a claim's Relies on / Used by
   panel. **Check links** is at the top of the tab, as on the Claims page.
 
+### Links, footnotes and document checks
+
+Outside academic papers, a document without a bibliography still has sources: its links and
+its source footnotes ("Source: ...", a URL, a DOI, a short note with a year or a file name)
+become citations. Links to files of the project are read as sources, with the anchor
+(`audit.pdf#page=4`, `contract.md#clause-7-2`) as the place to look. Linked web pages are fetched
+only for news articles unless you turn fetching on (`--fetch-links`, or `web_fetch` in the
+project settings API); they are fetched with the same safety checks as a web page manuscript
+and, for news, archived. "According to X" is noted on the statement.
+
+The Overview lists **document checks**, found without a model: a clause or article that does not
+exist in the reference document, a capitalised term the source never defines, an amount or a date
+that appears nowhere in the source (and cannot be computed from its amounts, terms and dates), a
+change that does not match its two values ("fell 0.8 points, from 12.4% to 11.8%"), a date that
+does not follow from a stated term, and broken links. They are also in the reports and do not
+change verdicts.
+
+**Manuscript in Word with comments** (Overview → Downloads, or
+`texclaim export PAPER --format docx-comments`) writes a Word copy of the manuscript with a
+comment at each open finding and document check. Your file is not changed.
+
 ## 6. Verdicts
 
 | Verdict | Meaning |
@@ -256,7 +278,8 @@ can commit with the paper (the history goes to `verdicts.log.jsonl`, which is no
 ```bash
 texclaim config show | set NAME=VALUE | set SECRET_NAME | unset NAME | test [--model M] [--openalex] [--asta]
 texclaim check PAPER [--model M] [--claim-scope auto|sentence|two|paragraph] [--internal-section S] [--dry-run]
-texclaim export PAPER --format html|docx
+texclaim export PAPER --format html|docx|pdf|docx-comments
+texclaim check PAPER --against contract.pdf [--fetch-links|--no-fetch-links]
 texclaim check PAPER --profile compliance [--claim-types number,obligation] [--main policy.pdf|https://...]
 texclaim profile PAPER [academic|report|compliance|contract|news|statistics]
 texclaim claims PAPER [--mine] [--flagged] [--json]           # keys K-..., verdicts, rewritten text

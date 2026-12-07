@@ -23,8 +23,9 @@ SOURCES_DISAGREE = "SOURCES_DISAGREE"
 
 
 def truth_unit(bib_key: str) -> bool:
-    """Units that judge whether the statement is true (claim scope applies to them)."""
-    return bib_key == "@self" or bib_key.startswith("@corpus")
+    """Units that judge whether the statement is true (claim scope applies to them): the
+    manuscript itself, a folder of documents, the reference document of `check --against`."""
+    return bib_key in ("@self", "@doc") or bib_key.startswith("@corpus")
 
 
 def own_verdict(verdicts: list[str]) -> tuple[str | None, str | None]:

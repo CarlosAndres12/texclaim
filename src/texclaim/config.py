@@ -104,8 +104,22 @@ class FigureSettings(BaseModel):
     enabled: bool = True
 
 
+class LinkSettings(BaseModel):
+    """Links and source footnotes as citations in non-academic documents (PLAN_V4 §6.4, §6.8)."""
+
+    # fetch linked web pages: auto = on for the news profile, off otherwise (the check says how
+    # many were not fetched); on; off
+    web_fetch: Literal["auto", "on", "off"] = "auto"
+    # intranet address prefix -> local folder, e.g. {"https://intranet.example.com/docs/" =
+    # "/mnt/share/docs"}: links under the prefix are read from the folder, never fetched
+    folders: dict[str, str] = Field(default_factory=dict)
+    fetch_ttl_days: float = Field(default=7.0, ge=0)  # fetched pages are reused this long
+
+
 class Settings(BaseModel):
     main: str | None = None
+    # the reference document (`check --against`): every statement gets one check against it
+    against: str | None = None
     # what kind of document this is (texclaim.profiles): auto decides once per project and
     # stores the decision in .texclaim/profile.json
     profile: Literal["auto", "academic", "report", "compliance", "contract", "news",
@@ -133,6 +147,7 @@ class Settings(BaseModel):
     dependencies: DependencySettings = Field(default_factory=DependencySettings)
     cascade: CascadeSettings = Field(default_factory=CascadeSettings)
     figures: FigureSettings = Field(default_factory=FigureSettings)
+    links: LinkSettings = Field(default_factory=LinkSettings)
 
     def public_dict(self) -> dict[str, Any]:
         """Effective settings, safe to store (contains no secrets by construction)."""

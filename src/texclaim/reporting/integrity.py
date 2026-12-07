@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from rapidfuzz import fuzz
 
 from texclaim.db.state_store import transaction
+from texclaim.formats.citations import is_generated
 from texclaim.parser.bib_parser import arxiv_doi
 from texclaim.parser.claim_extractor import SELF_KEY
 from texclaim.pipeline import Prepared
@@ -80,6 +81,8 @@ def compute_integrity(
             )
             continue
         assert e is not None
+        if is_generated(key) and not e.doi and not e.arxiv_id:
+            continue  # a link or footnote without a DOI: no bibliography to check (§6.4)
         # OpenAlex first; Crossref when OpenAlex has no record
         w = r.work or r.metadata
         src = "OpenAlex" if r.work else (r.metadata_source or "Crossref")
@@ -185,7 +188,7 @@ def compute_integrity(
     seen: dict[tuple[str, str], str] = {}
     for key in first_use:
         e = bibdb.entries.get(key)
-        if not e:
+        if not e or (is_generated(key) and not e.doi):
             continue
         ids = [("doi", e.doi)] if e.doi else []
         if e.title and len(norm(e.title)) > 20:
@@ -210,7 +213,8 @@ def compute_integrity(
             )  # fmt: skip
 
     if "*" not in nocite:
-        uncited = sorted(set(bibdb.entries) - set(first_use) - nocite)
+        uncited = sorted(set(bibdb.entries) - set(first_use) - nocite
+                         - {k for k in bibdb.entries if is_generated(k)})  # fmt: skip
         if uncited:
             detail = f"{len(uncited)} .bib entries are never cited"
             if list_uncited:

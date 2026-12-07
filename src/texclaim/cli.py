@@ -181,6 +181,22 @@ def check(
             "(remembered for the project).",
         ),
     ] = None,
+    against: Annotated[
+        str | None,
+        typer.Option(
+            "--against",
+            help="A reference document (contract.pdf, a .docx, .md, .txt, .html …): every "
+            "statement is checked against it.",
+        ),
+    ] = None,
+    fetch_links: Annotated[
+        bool | None,
+        typer.Option(
+            "--fetch-links/--no-fetch-links",
+            help="Fetch linked web pages to check the statements that link to them (default: "
+            "on for news articles only).",
+        ),
+    ] = None,
     claim_types: Annotated[
         str | None,
         typer.Option(
@@ -291,6 +307,9 @@ def check(
                 "profile": profile,
                 "claim_types": [x.strip() for x in claim_types.split(",") if x.strip()]
                 if claim_types else None,
+                "against": against,
+                "links.web_fetch": None if fetch_links is None else (
+                    "on" if fetch_links else "off"),
             },
         )  # fmt: skip
         verifier = None if dry_run else make_verifier(settings, api_key)
@@ -1429,13 +1448,16 @@ def sources_export(
 @app.command("export")
 def export_report(
     folder: FolderArg = Path("."),
-    fmt: Annotated[str, typer.Option("--format", help="html | docx | pdf")] = "html",
+    fmt: Annotated[
+        str, typer.Option("--format", help="html | docx | pdf | docx-comments")
+    ] = "html",
     pdf: Annotated[
         Path | None,
         typer.Option("--pdf", help="Compiled manuscript PDF to annotate (default <main>.pdf)"),
     ] = None,
 ) -> None:
-    """Convert texclaim_report.md to HTML or Word, or annotate a copy of the compiled PDF."""
+    """Convert texclaim_report.md to HTML or Word, annotate a copy of the compiled PDF, or write
+    a Word copy of the manuscript with a comment at each finding (docx-comments)."""
     import json
 
     from texclaim.reporting.write import REPORT_JSON, REPORT_MD, convert_report
@@ -1443,8 +1465,22 @@ def export_report(
     md = folder / REPORT_MD
     if not md.exists():
         raise _fail(f"{md} not found; run `texclaim check` first")
-    if fmt not in ("html", "docx", "pdf"):
-        raise _fail("--format must be html, docx or pdf")
+    if fmt not in ("html", "docx", "pdf", "docx-comments"):
+        raise _fail("--format must be html, docx, pdf or docx-comments")
+    if fmt == "docx-comments":
+        from texclaim.reporting import review
+        from texclaim.reporting.docx_comments import export_comments_docx
+
+        rep = review.apply(json.loads((folder / REPORT_JSON).read_text(encoding="utf-8")), folder)
+        try:
+            out, res = export_comments_docx(folder, rep)
+        except (FileNotFoundError, RuntimeError) as e:
+            raise _fail(str(e)) from e
+        if res["unplaced"]:
+            typer.echo(f"{res['unplaced']} findings not located; listed in a comment on the first"
+                       " paragraph", err=True)  # fmt: skip
+        typer.echo(str(out))
+        return
     if fmt != "pdf":
         typer.echo(str(convert_report(md, fmt)))
         return

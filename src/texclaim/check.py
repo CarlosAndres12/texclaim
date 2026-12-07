@@ -156,6 +156,17 @@ def plan(
     return queue, reused
 
 
+def against_units(units: list[Unit], profile: str, claim_types) -> tuple[list[Unit], int]:
+    """Reference-document mode: one unit per statement, except the statement types that are not
+    checked (opinions by default outside academic; a kind a person set always keeps its unit)."""
+    from texclaim.profiles import checked_types, is_academic
+
+    wanted = None if is_academic(profile) else checked_types(profile, claim_types)
+    out = [u for u in units if u.origin != "against" or wanted is None or u.claim_kind
+           or (u.claim_type or "fact") in wanted]  # fmt: skip
+    return out, sum(1 for u in out if u.origin == "against")
+
+
 def human_set(folder: Path) -> Callable[[Unit], bool] | None:
     """Whether a person settled this unit, for every claim that uses the unit: a verdict at source
     scope on (claim, key), or at claim scope on a `@self`/`@corpus` unit; or a kind that is not
@@ -444,6 +455,13 @@ def _run_check_locked(folder, settings, verifier, opts, extractor, stop, handle_
                 notices.append(
                     f"internal checks: {internal_stats['kept']} of "
                     f"{internal_stats['candidates']} uncited statements selected for checking"
+                )
+        if settings.against:
+            units, n_against = against_units(units, prep.profile, settings.claim_types)
+            if prep.reference:
+                notices.append(
+                    f"reference document: {prep.reference['name']}; {n_against} statement(s) "
+                    "checked against it"
                 )
         if ctx is not None and ctx - 4000 < settings.evidence.full_text_max_tokens:
             notices.append(

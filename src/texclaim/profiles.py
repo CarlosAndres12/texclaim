@@ -78,9 +78,44 @@ def auto_profile(fmt) -> tuple[str, str]:
     return "report", "a document without a bibliography"
 
 
-def resolve(paper: Path, setting: str | None, fmt=None, *, write: bool = True) -> str:
+def peek(paper: Path, setting: str | None) -> str | None:
+    """The profile when it is already known (set, stored, or a project checked before profiles
+    existed), without deciding or writing anything; None when the first check decides it."""
+    if setting and setting != "auto":
+        return setting
+    current = stored(paper)
+    if current is not None:
+        return current["profile"]
+    return ACADEMIC if _checked_before(paper) else None
+
+
+_CONTRACT_WORDS = re.compile(
+    r"\b(agreement|contract|contrato|convenio|acuerdo|terms and conditions|t[eé]rminos y "
+    r"condiciones|addendum|amendment|adenda|lease|arrendamiento)\b",
+    re.I,
+)
+
+
+def _looks_like_contract(paper: Path, against: str) -> bool:
+    """The reference document of `check --against` is a contract (by its name or first page)."""
+    if _CONTRACT_WORDS.search(Path(against).stem.replace("_", " ").replace("-", " ")):
+        return True
+    try:
+        from texclaim.sources.docs import read_document
+
+        p = Path(against)
+        doc = read_document(p if p.is_absolute() else paper / p)
+        return bool(_CONTRACT_WORDS.search(doc.full_text[:3000]))
+    except Exception:  # noqa: BLE001 - unreadable: the check reports it
+        return False
+
+
+def resolve(
+    paper: Path, setting: str | None, fmt=None, *, write: bool = True, against: str | None = None
+) -> str:
     """The project's profile. An explicit setting wins and is remembered; `auto` uses the stored
-    decision, else decides once (academic for projects checked before profiles existed)."""
+    decision, else decides once (academic for projects checked before profiles existed). A
+    document checked against a contract (`against`) is decided as contract."""
     setting = setting or "auto"
     current = stored(paper)
     if setting != "auto":
@@ -91,6 +126,10 @@ def resolve(paper: Path, setting: str | None, fmt=None, *, write: bool = True) -
         return current["profile"]
     if _checked_before(paper):
         profile, reason = ACADEMIC, "checked before document profiles existed"
+    elif (against and getattr(fmt, "kind", "latex") != "latex"
+          and not getattr(fmt, "has_bibliography", False)
+          and _looks_like_contract(paper, against)):  # fmt: skip
+        profile, reason = "contract", "checked against a contract"
     else:
         profile, reason = auto_profile(fmt)
     if write:

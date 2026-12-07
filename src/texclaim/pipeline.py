@@ -34,6 +34,10 @@ class Prepared:
     figures: list = field(default_factory=list)  # texclaim.figures.Figure, in document order
     profile: str = "academic"  # texclaim.profiles
     notices: list[str] = field(default_factory=list)  # from the format conversion
+    links: list = field(default_factory=list)  # texclaim.formats.citations.Link (PLAN_V4 §6.4)
+    # the reference document of `check --against`: {"file", "name", "text_sha256", "pages"}
+    reference: dict | None = None
+    fmt: object = None  # texclaim.formats.Prepared
 
 
 def inventory_only(parsed: ParseResult) -> None:
@@ -78,12 +82,26 @@ def prepare(
     # Uncited sentences are always extracted: they are the claim inventory (verdicts can be set
     # on them). Without internal checks they get no `@self` unit, so nothing new is checked.
     fmt, parsed, profile = formats.parse(folder, settings)
-    if not settings.internal.enabled:
+    against = settings.against
+    if against:  # every statement is checked against the reference document
+        from texclaim import against as ag
+
+        ag.attach(parsed.claims)
+    elif not settings.internal.enabled:
         inventory_only(parsed)
     formats.remap(fmt, parsed)
+    notices = list(fmt.notices)
+    from texclaim import profiles
+
+    if not profiles.is_academic(profile):  # "according to X": recorded on the statement
+        from texclaim.formats.citations import attribution
+
+        for c in parsed.claims:
+            c.attribution = attribution(c.text_norm)
     bibdb = parse_bib_files(folder, parsed.root, parsed.bib_resources)
     cache = GlobalCache(paths.global_cache_dir(cache_dir))
     figures: list = []
+    reference: dict | None = None
     try:
         if settings.figures.enabled:
             from texclaim.figures.service import prepare_figures
@@ -93,6 +111,8 @@ def prepare(
         key = openalex_key or resolve_secret("openalex_api_key")
         stage("resolve, download and extract")
         validator = ExtractingValidator(cache, extractor)
+        # links and footnotes without a DOI are read by texclaim.sources.links, not looked up
+        non_academic = {x.key for x in fmt.links if x.key and not (x.doi or x.arxiv)}
         results, budget = asyncio.run(
             resolve_sources(
                 folder,
@@ -103,16 +123,58 @@ def prepare(
                 openalex_key=key,
                 validator=validator,
                 asta_key=resolve_secret("asta_api_key"),
+                skip=non_academic,
             )
         )
+        link_docs: dict = {}
+        if fmt.links:
+            from texclaim.sources.catalog import cited_keys
+            from texclaim.sources.links import resolve_links
+
+            ls = resolve_links(folder, fmt.links, set(cited_keys(parsed)), settings, profile,
+                               cache)  # fmt: skip
+            results.update(ls.results)
+            link_docs = ls.docs
+            if ls.not_fetched:
+                notices.append(
+                    f"{ls.not_fetched} linked web page(s) were not fetched, so the statements "
+                    "citing them were not checked against them: web fetching is on for news "
+                    'articles only; turn it on with --fetch-links (or links.web_fetch = "on")'
+                )
+            if ls.failed:
+                notices.append(f"{ls.failed} linked web page(s) could not be fetched; see the "
+                               "sources list for why")  # fmt: skip
+        ref_doc = None
+        if against:
+            from texclaim import against as ag
+
+            stage("reference document")
+            ref_doc, ref_file = ag.read_reference(folder, against, cache, extractor)
+            parsed.files.append(ref_file)
         log.debug("resolved %d sources", len(results))
         conn = open_db(folder)
         try:
             index_sources(conn, results, cache, extractor)
+            from texclaim.db.source_store import store_doc
+            from texclaim.text_utils import detect_language
+
+            for k, doc in link_docs.items():  # the non-PDF route: text only, no PDF blob
+                r = results[k]
+                r.text_sha256 = store_doc(conn, doc)
+                r.language = r.language or detect_language(doc.full_text[:5000])
+            if ref_doc is not None:
+                from texclaim import against as ag
+
+                sha = store_doc(conn, ref_doc)
+                name = ag.ref_path(folder, against).name
+                results[ag.REF_KEY] = ag.reference_result(
+                    sha, name, detect_language(ref_doc.full_text[:5000])
+                )
+                reference = {"file": ref_file.path, "name": name, "text_sha256": sha,
+                             "pages": len(ref_doc.pages)}  # fmt: skip
             spans: list = []
-            if settings.internal.enabled:
+            if settings.internal.enabled and not against:
                 from texclaim.internal import SELF_KEY, build_self_doc, self_result
-                from texclaim.text_utils import detect_language
 
                 doc = build_self_doc(parsed, spans)
                 if doc is not None:
@@ -136,6 +198,7 @@ def prepare(
             clean_renders(folder, conn)
             write_self_spans(conn, results.get("@self"), spans)
             results.pop("@self", None)  # the manuscript is not a cited work
+            results.pop("@doc", None)  # nor is the reference document
             for k in fig_results:  # nor are the figures
                 results.pop(k, None)
             gc_sources(conn)
@@ -143,4 +206,5 @@ def prepare(
             conn.close()
     finally:
         cache.close()
-    return Prepared(parsed, bibdb, results, budget, figures, profile, list(fmt.notices))
+    return Prepared(parsed, bibdb, results, budget, figures, profile, notices, list(fmt.links),
+                    reference, fmt)  # fmt: skip

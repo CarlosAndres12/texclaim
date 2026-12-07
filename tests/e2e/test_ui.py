@@ -1069,3 +1069,39 @@ def test_html_article_and_txt_memo_with_profiles(server, page: Page, tmp_path):
     expect(picker.get_by_test_id("verdict-true")).to_have_text("Compliant")
     expect(picker.get_by_test_id("verdict-not-supported")).to_have_text("Gap (no evidence)")
     expect(picker.get_by_test_id("verdict-cant-tell")).to_have_count(0)
+
+
+def test_contract_checked_against_the_reference_document(server, page: Page, tmp_path):
+    """Phase 26b: "Check everything against this document", a deterministic document check (a
+    clause that does not exist) and the Word copy with comments."""
+    import httpx
+
+    page.goto(server + "/?lang=en")
+    page.get_by_test_id("new-project").click()
+    page.get_by_label("Project name").fill("Hosting memo")
+    ex = EXAMPLES / "contract_en"
+    page.get_by_test_id("file-input").set_input_files(
+        [str(ex / "memo.docx"), str(ex / "contract.pdf")]
+    )
+    page.get_by_test_id("create-project").click()
+    expect(page).to_have_url(re.compile(r"/settings"))
+    pid = page.url.split("/projects/")[1].split("/")[0]
+    httpx.put(f"{server}/api/projects/{pid}/settings", json={"model": "demo", "offline": True})
+    page.goto(f"{server}/projects/{pid}?lang=en")
+    box = page.get_by_test_id("reference-doc")
+    expect(box.get_by_test_id("against-file")).to_contain_text("contract.pdf")
+    box.get_by_test_id("against-run").click()
+    expect(box.get_by_test_id("against-current")).to_contain_text("contract.pdf")
+    _wait_run(server, pid)
+    page.goto(f"{server}/projects/{pid}?lang=en")
+    checks = page.get_by_test_id("doc-checks")
+    expect(checks.get_by_test_id("doc-check-CLAUSE_NOT_FOUND")).to_contain_text("11.2")
+    with page.expect_download() as dl:
+        page.get_by_test_id("download-comments-docx").click()
+    path = tmp_path / "comments.docx"
+    dl.value.save_as(path)
+    assert dl.value.suggested_filename == "memo_texclaim_comments.docx"
+    import zipfile
+
+    with zipfile.ZipFile(path) as z:
+        assert "11.2" in z.read("word/comments.xml").decode()

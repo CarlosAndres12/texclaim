@@ -57,7 +57,7 @@ download limits, PDF folders, citation macros and screening. The same configurat
 Markdown, Word, ODT, RTF and EPUB need [pandoc](https://pandoc.org). Locations in reports are
 lines for Markdown and text, paragraphs (`¶`) for Word, ODT, RTF, EPUB and HTML, and pages for
 PDF. See `examples/` for one manuscript in each format, including a policy (`policy_en`) and a
-news article (`news_en`).
+news article (`news_en`), and a memo checked against a contract (`contract_en`).
 
 ### Document profiles
 
@@ -68,6 +68,18 @@ check (academic for LaTeX or anything with a bibliography, news for an HTML arti
 report) and kept in `.texclaim/profile.json`; set it with `--profile`, `texclaim profile` or the
 project settings. Compliance and contract profiles name verdicts in their own words (Compliant /
 Gap; Accurate / Misstated).
+
+### Links, footnotes and a reference document
+
+Without a bibliography, links and source footnotes are the citations: links to project files are
+read as sources (with their anchors as pinpoints), DOI and arXiv links are looked up like papers,
+and linked web pages are fetched with the guarded client (news articles by default,
+`--fetch-links` otherwise). `texclaim check memo/ --against contract.pdf` (or *Check everything
+against this document* in the app) checks every statement against one document, with
+clause-aware evidence. Free **document checks** report clauses that do not exist, undefined
+terms, amounts and dates absent from the source, arithmetic that does not add up and broken
+links. `texclaim export memo/ --format docx-comments` writes a Word copy of the manuscript with a
+comment at each finding. See `examples/contract_en`.
 
 ### Figures
 
