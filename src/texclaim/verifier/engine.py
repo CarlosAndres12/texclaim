@@ -29,6 +29,11 @@ def _structured(unit: Unit) -> bool:
     return unit.bib_key == "@doc" or (is_document(unit) and not unit.bib_key.startswith("@"))
 
 
+def corpus_free(unit: Unit) -> bool:
+    """`@corpus` passages were chosen at planning time (texclaim.corpus.units)."""
+    return unit.bib_key != "@corpus"
+
+
 @dataclass
 class Record:
     origin: str
@@ -55,6 +60,11 @@ class Record:
 def deterministic_record(unit: Unit) -> Record:
     """No usable source: UNCHECKABLE with the source status as reason (no LLM call)."""
     reason = unit.source_status
+    if reason == "CORPUS_EMPTY":  # no passage of the folder shares a word with the statement
+        return Record("deterministic", "NOT_FOUND", "NOT_IN_CORPUS", "corpus",
+                      analysis="no passage of the attached folders mentions this statement",
+                      what_source_says="the folder has nothing on this",
+                      prompt_version=PROMPT_VERSION)  # fmt: skip
     if reason not in {
         "MISSING_BIB_ENTRY", "MALFORMED_BIB_ENTRY", "NO_SOURCE", "SOURCE_IDENTITY_MISMATCH",
         "SCANNED_PDF", "EXTRACTION_FAILED", "FIGURE_NOT_RENDERED",
@@ -150,25 +160,30 @@ async def verify_unit(
     )
     mlang = claim_language(unit)
     slang = (unit.source_language or "").split("-")[0].lower()
-    if unit.strategy == "passages" and slang and slang != mlang:
+    if unit.strategy == "passages" and slang and slang != mlang and corpus_free(unit):
         terms = cache.get_terms(unit.claim_hash, slang) if cache else None
         if terms is None:
             terms = await verifier.translate(unit.attributed_span or unit.text_norm, slang)
             if cache:
                 cache.put_terms(unit.claim_hash, slang, terms)
         query += " " + terms
-    ev: Evidence = build_evidence(
-        conn,
-        strategy=unit.strategy,
-        text_sha256=unit.text_sha256,
-        query_text=query,
-        prenote=unit.prenote,
-        postnote=unit.postnote,
-        passage_budget_tokens=settings.evidence.passage_budget_tokens,
-        pages=unit.self_pages if unit.strategy == "full" else None,
-        paras=unit.self_paras if unit.strategy == "full" else None,
-        chunk_ids=unit.self_chunks if unit.strategy == "passages" else None,
-        statement=unit.text_norm if _structured(unit) else None,
+    corpus = unit.corpus_evidence if unit.bib_key == "@corpus" else None
+    ev: Evidence = (
+        corpus
+        if corpus is not None
+        else build_evidence(
+            conn,
+            strategy=unit.strategy,
+            text_sha256=unit.text_sha256,
+            query_text=query,
+            prenote=unit.prenote,
+            postnote=unit.postnote,
+            passage_budget_tokens=settings.evidence.passage_budget_tokens,
+            pages=unit.self_pages if unit.strategy == "full" else None,
+            paras=unit.self_paras if unit.strategy == "full" else None,
+            chunk_ids=unit.self_chunks if unit.strategy == "passages" else None,
+            statement=unit.text_norm if _structured(unit) else None,
+        )
     )
     if not ev.blocks:
         return Record("deterministic", "UNCHECKABLE", "EXTRACTION_FAILED", "none",
@@ -203,7 +218,8 @@ async def verify_unit(
         out = call.output
         final = finalize(
             out, ev,
-            unit.text_norm if getattr(unit, "origin", "cited") in ("internal", "figure") else None,
+            unit.text_norm if getattr(unit, "origin", "cited") in ("internal", "figure")
+            and corpus_free(unit) else None,  # a folder document may say it word for word
             figure=unit.is_figure,
         )  # fmt: skip
         if not final.problems:
@@ -215,6 +231,7 @@ async def verify_unit(
     coerce = (
         getattr(unit, "origin", "cited") == "internal"
         and not getattr(unit, "role", "")  # abstract/conclusion overstatements stay findings
+        and unit.bib_key != "@corpus"  # a folder that shows only part of it is a real gap
         and final.verdict == "PARTIALLY_SUPPORTED"
         and final.reason_code == "INSUFFICIENT_EVIDENCE"
     )  # a body measurement "partially supported for lack of evidence" is not a finding

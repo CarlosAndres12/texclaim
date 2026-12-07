@@ -60,6 +60,7 @@ export function displayKey(key: string | undefined | null, selfLabel: string) {
   if (!key) return "";
   if (key === "@self") return selfLabel;
   if (key === "@doc") return i18n.t("against.key");
+  if (key === "@corpus") return i18n.t("folder.key");
   const m = key.match(/^ref(\d+)$/);
   return m ? `[${m[1]}]` : key;
 }

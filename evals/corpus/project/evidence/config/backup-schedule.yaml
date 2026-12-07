@@ -1,0 +1,10 @@
+# backup schedule for EHR-PROD and file servers
+full:
+  day: sunday
+  time: '01:00'
+incremental:
+  frequency: daily
+  time: '01:00'
+offsite_replication:
+  target: second-region
+  frequency: nightly

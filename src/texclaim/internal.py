@@ -114,6 +114,8 @@ def build_self_doc(parsed: ParseResult, spans: list | None = None) -> ExtractedD
     for c in claims:
         if c.origin == "uncited":  # inventory only (table rows): never part of `@self`
             continue
+        if c.origin == "internal" and not any(k.bib_key == SELF_KEY for k in c.citations):
+            continue  # checked against a folder only (phase 27): not part of `@self` either
         para = _clean(c.para_norm or c.text_norm)
         if not para:
             continue
@@ -310,7 +312,15 @@ def select_units(
     )
     kept = [u for u in chosen if u.role or decisions.get(u.text_norm)]
     kept.sort(key=lambda u: (_ROLE_RANK.get(u.role, 2), u.order))
-    kept = kept[: settings.max_claims]
+    # max_claims counts statements: one statement may have a `@self` and a `@corpus` unit
+    statements: dict[str, None] = {}
+    for u in kept:
+        if len(statements) >= settings.max_claims and u.claim_hash not in statements:
+            continue
+        statements.setdefault(u.claim_hash, None)
+    kept = [u for u in kept if u.claim_hash in statements]
+    kept_n = len(statements)
     keep_keys = {u.unit_key for u in kept}
     out = [u for u in units if u.origin != "internal" or u.unit_key in keep_keys]
-    return out, {"candidates": len(chosen), "kept": len(kept), "cost": cost}
+    n_cand = len({u.claim_hash for u in chosen})
+    return out, {"candidates": n_cand, "kept": kept_n, "cost": cost}

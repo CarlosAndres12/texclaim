@@ -18,6 +18,8 @@ ALLOWED_EXT = {
     ".tex", ".bib", ".bbl", ".sty", ".cls", ".bst", ".md", ".markdown", ".docx", ".pdf",
     ".png", ".jpg", ".jpeg", ".gif", ".svg", ".eps", ".txt", ".csv", ".json", ".yaml", ".yml",
     ".toml", ".latexmkrc", ".html", ".htm", ".xhtml", ".odt", ".rtf", ".epub",
+    # documents of a folder of evidence (phase 27)
+    ".xlsx", ".tsv", ".pptx", ".eml", ".mbox", ".msg", ".vtt", ".srt", ".zip", ".xml",
 }  # fmt: skip
 MAX_UPLOAD_BYTES = 200 * 1024 * 1024
 MAX_FILES = 2000
@@ -78,6 +80,11 @@ class WebSettings:
     against: str | None = None
     web_fetch: str | None = None  # fetch linked web pages: auto | on | off (auto: news only)
     link_folders: dict[str, str] | None = None  # intranet URL prefix -> local folder
+    # folders of documents checked against (phase 27): [{"path": ..., "privacy": ...}]
+    corpus_folders: list[dict] | None = None
+    corpus_uncited: bool | None = None  # check uncited statements against the folders
+    allowed_providers: list[str] | None = None  # models that may read confidential folders
+    tool_cli_consent: bool | None = None  # cli:codex / cli:agy may read folder passages
 
     def overrides(self) -> dict:
         out = {
@@ -113,6 +120,10 @@ class WebSettings:
             "against": self.against or None,
             "links.web_fetch": self.web_fetch,
             "links.folders": self.link_folders,
+            "corpus.folders": self.corpus_folders,
+            "corpus.uncited": self.corpus_uncited,
+            "privacy.allowed_providers": self.allowed_providers,
+            "privacy.tool_cli_consent": self.tool_cli_consent,
         }
         out.update({k: v for k, v in advanced.items() if v is not None})
         if self.model:

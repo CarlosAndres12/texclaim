@@ -41,6 +41,59 @@ class VerdictError(ValueError):
     pass
 
 
+# sections other modules keep in verdicts.json: document metadata and precedence, and the folder
+# document chosen for a cited key when two matched equally well (texclaim.corpus)
+EXTRA_SECTIONS = ("documents", "matches")
+
+
+def load_section(paper: Path, name: str) -> dict[str, dict]:
+    items = _read_doc(paper).get(name)
+    if not isinstance(items, dict):
+        return {}
+    return {str(k): v for k, v in items.items() if isinstance(v, dict)}
+
+
+def set_section_item(paper: Path, name: str, key: str, rec: dict | None) -> dict | None:
+    """Set (or remove with None) one item of an extra section, under the lock, logged.
+    Returns the previous item."""
+    if name not in EXTRA_SECTIONS:
+        raise VerdictError(f"unknown section {name}")
+    from texclaim.init_project import ensure_gitignore
+
+    with _lock(paper):
+        if not _readable(paper):
+            raise VerdictError(f"{path(paper)} cannot be read; fix or remove it first")
+        doc = _read_doc(paper)
+        sec = load_section(paper, name)
+        prev = sec.get(key)
+        if rec is None:
+            sec.pop(key, None)
+        else:
+            sec[key] = rec
+        _log(paper, {
+            "at": datetime.now(UTC).isoformat(timespec="seconds"), "by": reviewer(),
+            "action": name, "target": key, "from": prev, "to": rec, "note": None,
+        })  # fmt: skip
+        ensure_gitignore(paper)
+        body = {"version": 1, **{k: v for k, v in doc.items() if k != "version"}}
+        body.setdefault("verdicts", {})
+        if sec:
+            body[name] = dict(sorted(sec.items()))
+        else:
+            body.pop(name, None)
+        p = path(paper)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=p.parent, prefix=".verdicts.")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                f.write(json.dumps(body, indent=2, ensure_ascii=False) + "\n")
+            os.replace(tmp, p)
+        except BaseException:
+            Path(tmp).unlink(missing_ok=True)
+            raise
+    return prev
+
+
 def label_of(verdict: str, reason: str | None = None) -> str:
     for label, (v, r) in LABELS.items():
         if v == verdict and r == reason:
@@ -142,6 +195,9 @@ def _write(
         body["links"] = dict(sorted(links.items()))
     if kinds:
         body["kinds"] = dict(sorted(kinds.items()))
+    for name, value in _read_doc(paper).items():  # documents, matches (phase 27) are kept
+        if name in EXTRA_SECTIONS and value and name not in body:
+            body[name] = value
     fd, tmp = tempfile.mkstemp(dir=p.parent, prefix=".verdicts.")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
@@ -167,7 +223,7 @@ def parse_evidence(value: str | dict | None) -> dict | None:
     if not value:
         return None
     if isinstance(value, dict):
-        out = {k: str(value[k])[:500] for k in ("doc", "page", "quote", "type", "date")
+        out = {k: str(value[k])[:500] for k in ("doc", "page", "quote", "type", "date", "sha")
                if value.get(k)}  # fmt: skip
         return out or None
     doc, _, page = str(value).partition("#")

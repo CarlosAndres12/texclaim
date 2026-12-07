@@ -254,6 +254,44 @@ change verdicts.
 `texclaim export PAPER --format docx-comments`) writes a Word copy of the manuscript with a
 comment at each open finding and document check. Your file is not changed.
 
+### A folder of documents
+
+When the evidence is a folder of files (an audit, policies, emails, meeting recordings'
+transcripts, spreadsheets, slides), attach it in **Settings → Folders of documents**: type the
+folder's path (a folder on this computer, or a subfolder of the project) and **Attach**. Choose
+its privacy:
+
+- **Public**: any model may read passages from it. Before a hosted model does, texclaim warns you.
+- **Confidential**: only the *allowed providers* may read it (by default local models and the
+  demo; agent CLIs count as hosted), for every request texclaim makes, and linked web pages are
+  not fetched.
+
+Codex and Antigravity cannot turn their tools off, so they never read folder passages unless you
+switch on *Let Codex or Antigravity read folder passages*.
+
+**Sources → Folder of documents** shows each folder, where its index is (texclaim keeps the
+documents' extracted text there; *texclaim corpus forget* deletes it), how many documents were
+read, and a warning when some could not be read (scanned PDFs and images need OCR first). *Index
+the folders* reads them now with a progress count; a check also does it, and later only new or
+changed files are read.
+
+Each statement without a citation is checked against the best passages of up to six documents.
+Cited sources that are in the folder (by DOI, file name or title) are read from it; when several
+documents match equally well, choose the right one in the panel. Superseded documents are left
+out: `audit-2023-final.pdf` replaces `audit-2023-draft.pdf`, version 2 replaces version 1, and
+an amendment prevails over the agreement it amends. If texclaim guessed wrong, edit a document's
+date, or use **Prefer** or **Exclude**; the next check uses your choice, and checks that quoted a
+document you excluded or that changed are marked *evidence changed*.
+
+The eye button shows **what a document supports or contradicts**. Quotes say which file, page,
+slide, spreadsheet cell or timestamp they come from. A statement the folders do not settle is
+*Not found* with reason "not in the folder"; it is not counted as a failure unless you ask for it
+(`--fail-on not_in_corpus`). **Overview → Downloads → Evidence matrix** gives one row per quote:
+claim, verdict, document, location, quote, reviewer and date, for Excel or as CSV.
+
+From the command line: `texclaim check memo/ --corpus evidence/`, `texclaim corpus index|status|
+search|forget DIR`, `texclaim doc list|show|set`, `texclaim export memo/ --format matrix`.
+
 ## 6. Verdicts
 
 | Verdict | Meaning |
@@ -307,3 +345,8 @@ Manuscript sentences and source passages are sent to the model you choose: an ag
 provider API, or a local model (Ollama, llama.cpp). For confidential work, use a local model.
 *Don't look up sources or bibliography online* (`--offline`) only stops the source and
 bibliography lookups; it does not keep your text on this computer.
+
+A folder of documents marked **Confidential** is read only by the models in *Allowed providers*
+(local models by default), and texclaim then fetches no linked web page. The folder's index in
+texclaim's cache holds the documents' extracted text; delete it with
+`texclaim corpus forget DIR`.

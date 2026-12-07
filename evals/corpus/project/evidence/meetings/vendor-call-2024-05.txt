@@ -1,0 +1,5 @@
+[00:00:30] Marta Silva: Thanks for joining. This is the quarterly service review with the backup provider.
+[00:02:10] Tom Becker: Under the original terms copies were kept for 30 days; we now keep them for 35 days on the standard tier.
+[00:05:40] Tom Becker: Backups are replicated to a second region every night.
+[00:07:15] Marta Silva: Good. Please send the availability report for April.
+[00:08:01] Tom Becker: Will do.

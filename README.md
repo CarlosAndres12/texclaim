@@ -81,6 +81,22 @@ terms, amounts and dates absent from the source, arithmetic that does not add up
 links. `texclaim export memo/ --format docx-comments` writes a Word copy of the manuscript with a
 comment at each finding. See `examples/contract_en`.
 
+### A folder of documents
+
+`texclaim check memo/ --corpus evidence/` checks the statements against a folder of evidence:
+PDFs, Word and other office files, spreadsheets, slides, emails (`.eml`, `.mbox`; `.msg` with
+`pip install 'texclaim[msg]'`), zip archives, meeting transcripts (`.vtt`, `.srt`), YAML/JSON and
+plain text. The folder is read once into an index in texclaim's cache (it stores the documents'
+extracted text; `texclaim corpus forget DIR` deletes it), and later checks read only new or
+changed files. Each statement is checked against the best passages of up to six documents;
+superseded drafts and versions are left out, amendments prevail over the agreement, and every
+quote says which file, page, slide, cell or timestamp it comes from. The report lists the
+documents consulted and the ones that could not be read (scans need OCR first);
+`texclaim doc show DOC` says what one document supports or contradicts, and `texclaim export
+memo/ --format matrix` writes the evidence matrix (claim, verdict, document, location, quote,
+reviewer, date) for Excel. A folder marked confidential (`--corpus-privacy confidential`) is read
+only by the models you allow (local ones by default).
+
 ### Figures
 
 Statements about your own figures are checked against the figure itself: a sentence that refers

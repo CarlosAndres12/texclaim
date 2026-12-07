@@ -80,6 +80,8 @@ def scope_text(scope: str, r) -> str:
 
 
 def is_deterministic(u: Unit) -> bool:
+    if u.bib_key == "@corpus":  # passages from the folder, or none at all (NOT_IN_CORPUS)
+        return u.source_status == "CORPUS_EMPTY"
     return u.source_status in DETERMINISTIC or (
         u.source_status in ("FULL_TEXT", "ABSTRACT_ONLY") and not u.text_sha256
     )

@@ -108,6 +108,11 @@ export interface WebSettings {
   against?: string | null;
   web_fetch?: "auto" | "on" | "off" | null;
   link_folders?: Record<string, string> | null;
+  /** folders of documents the statements are checked against (phase 27) */
+  corpus_folders?: CorpusFolderSetting[] | null;
+  corpus_uncited?: boolean | null;
+  allowed_providers?: string[] | null;
+  tool_cli_consent?: boolean | null;
 }
 
 export const DOC_PROFILES = ["academic", "report", "compliance", "contract", "news", "statistics"] as const;
@@ -205,6 +210,82 @@ export interface Quote {
   section?: string | null;
   char_start: number;
   char_end: number;
+  /** a passage from a folder document (phase 27): its provenance */
+  doc?: QuoteDoc | null;
+  timestamp?: string | null;
+  cell?: string | null;
+}
+
+export interface QuoteDoc {
+  folder: string;
+  path: string;
+  ref: string;
+  file_sha256: string;
+  date?: string | null;
+  title?: string | null;
+  indexed_at?: string | null;
+}
+
+export interface CorpusFolderSetting { path: string; privacy: "confidential" | "public" }
+
+export interface CorpusDocument {
+  ref: string;
+  folder: string;
+  path: string;
+  title: string;
+  format: string;
+  pages: number;
+  date: string | null;
+  version: string | null;
+  amendment: boolean;
+  authoritative: boolean;
+  exclude: boolean;
+  supersedes: string[];
+  superseded_by: string | null;
+  amends: string[];
+  how: Record<string, string>;
+  used: boolean;
+  duplicate_of?: number | null;
+  indexed_at: string;
+  /** in a report's corpus.documents: what its checks found */
+  checks?: number; supports?: number; partial?: number; contradicts?: number; not_found?: number;
+}
+
+export interface CorpusFolder {
+  path: string;
+  privacy?: "confidential" | "public";
+  indexed: boolean;
+  root?: string;
+  index?: string;
+  index_bytes?: number;
+  indexed_at?: string | null;
+  files?: number;
+  documents?: number;
+  unreadable_files?: number;
+  unreadable?: { path: string; status: string; reason: string }[];
+  error?: string;
+}
+
+export interface CorpusInfo {
+  folders: CorpusFolder[];
+  documents: CorpusDocument[];
+  coverage: { files?: number; unreadable_files?: number; documents?: number; unreadable_documents?: number };
+  ties: { key: string; candidates: string[] }[];
+  stores_text: boolean;
+  allowed_providers: string[];
+  tool_cli_consent: boolean;
+  privacy_notice?: string[];
+  privacy_error?: string;
+  error?: string;
+}
+
+export interface DocViewItem {
+  id: string; claim_key?: string; file: string; line: number; claim_text: string; verdict: Verdict;
+  quotes: Quote[]; evidence_changed?: { ref: string; why: string } | null;
+}
+export interface DocView {
+  document: Partial<CorpusDocument> & { ref: string };
+  supports: DocViewItem[]; partial: DocViewItem[]; contradicts: DocViewItem[]; not_found: DocViewItem[]; other: DocViewItem[];
 }
 
 export interface Unit {
@@ -528,6 +609,9 @@ export interface Report {
   links?: ClaimLink[];
   link_orphans?: { target: string; dependent: string; premise: string; status: string }[];
   figures?: FigureInfo[];
+  corpus?: (Omit<CorpusInfo, "allowed_providers" | "tool_cli_consent" | "stores_text"> & {
+    unreadable: { path: string; ref: string; status: string; reason: string }[];
+  }) | null;
 }
 
 export interface Outline {
@@ -613,7 +697,7 @@ export interface GraphData {
 
 export interface RunEvent {
   seq: number;
-  type: "start" | "stage" | "plan" | "unit" | "batch" | "notice" | "done" | "error";
+  type: "start" | "stage" | "plan" | "unit" | "batch" | "notice" | "index" | "done" | "error";
   t: number;
   [k: string]: unknown;
 }
@@ -720,6 +804,14 @@ export const api = {
     req<{ claim: string; previous: { kind: ClaimKind } | null; cascade?: RecheckEstimate | null }>(`/api/projects/${id}/kinds`, json("PUT", { claim, kind })),
   stale: (id: string) => req<StaleInfo>(`/api/projects/${id}/stale`),
   watch: (id: string) => req<WatchStatus>(`/api/projects/${id}/watch`),
+  corpus: (id: string) => req<CorpusInfo>(`/api/projects/${id}/corpus`),
+  indexCorpus: (id: string) => req<JobSnapshot>(`/api/projects/${id}/corpus/index`, json("POST", {})),
+  setDocument: (id: string, document: string, changes: Record<string, unknown>) =>
+    req<{ document: string; record: Record<string, unknown> | null }>(`/api/projects/${id}/corpus/documents`, json("PUT", { document, changes })),
+  setMatch: (id: string, key: string, document: string | null) =>
+    req<{ key: string; document: string | null }>(`/api/projects/${id}/corpus/matches`, json("PUT", { key, document })),
+  documentView: (id: string, document: string) =>
+    req<DocView>(`/api/projects/${id}/corpus/view?document=${encodeURIComponent(document)}`),
   graph: (id: string, rebuild = false) =>
     req<GraphData>(`/api/projects/${id}/graph${rebuild ? "?rebuild=true" : ""}`),
 };
@@ -732,6 +824,7 @@ export const urls = {
   corrections: (id: string) => `/api/projects/${id}/corrections.bib`,
   annotated: (id: string) => `/api/projects/${id}/annotated.pdf`,
   commentsDocx: (id: string) => `/api/projects/${id}/comments.docx`,
+  matrix: (id: string, fmt: "xlsx" | "csv") => `/api/projects/${id}/matrix.${fmt}`,
   /** a rendered figure from the image path in the report (.texclaim/figures/<sha>.png) */
   figure: (id: string, image: string) =>
     `/api/projects/${id}/figures/${image.split("/").pop()?.replace(/\.png$/, "")}.png`,

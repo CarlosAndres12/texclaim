@@ -14,7 +14,7 @@ import warnings
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from texclaim import paths
 
@@ -116,6 +116,47 @@ class LinkSettings(BaseModel):
     fetch_ttl_days: float = Field(default=7.0, ge=0)  # fetched pages are reused this long
 
 
+class CorpusFolder(BaseModel):
+    """One attached folder of documents and its privacy class (PLAN_V4 §6.8)."""
+
+    path: str  # relative to the paper folder, or absolute
+    # confidential: its passages go only to allowed providers and web fetching is off;
+    # public: any model (a warning names the hosted ones)
+    privacy: Literal["confidential", "public"] = "public"
+
+
+class CorpusSettings(BaseModel):
+    """Checks against folders of documents (PLAN_V4 §6.5, phase 27)."""
+
+    folders: list[CorpusFolder] = Field(default_factory=list)
+    # uncited statements get a `@corpus` unit (screening and internal.max_claims apply)
+    uncited: bool = True
+    documents: int = Field(default=6, ge=1, le=20)  # documents per statement
+    passages: int = Field(default=3, ge=1, le=10)  # passages per document
+    passage_budget_tokens: int = Field(default=6000, ge=500, le=60000)
+    workers: int | None = Field(default=None, ge=0, le=64)  # indexing processes (None = auto)
+
+    @field_validator("folders", mode="before")
+    @classmethod
+    def _strings(cls, v):
+        if isinstance(v, list):
+            return [{"path": x} if isinstance(x, str) else x for x in v]
+        return v
+
+
+class PrivacySettings(BaseModel):
+    """Which models may read a confidential folder (PLAN_V4 §6.8). Patterns use * and ?: e.g.
+    "llamacpp/*", "ollama/*", "azure/my-tenant-*", "cli:claude*". Agent CLIs (`cli:*`) count as
+    hosted. Covers verification, screening, translation, link checks and the vision model."""
+
+    allowed_providers: list[str] = Field(
+        default_factory=lambda: ["llamacpp/*", "ollama/*", "ollama_chat/*", "demo"]
+    )
+    # agent CLIs that cannot turn their tools off (cli:codex, cli:agy) read folder passages only
+    # with this consent (`--allow-tool-cli`)
+    tool_cli_consent: bool = False
+
+
 class Settings(BaseModel):
     main: str | None = None
     # the reference document (`check --against`): every statement gets one check against it
@@ -148,6 +189,8 @@ class Settings(BaseModel):
     cascade: CascadeSettings = Field(default_factory=CascadeSettings)
     figures: FigureSettings = Field(default_factory=FigureSettings)
     links: LinkSettings = Field(default_factory=LinkSettings)
+    corpus: CorpusSettings = Field(default_factory=CorpusSettings)
+    privacy: PrivacySettings = Field(default_factory=PrivacySettings)
 
     def public_dict(self) -> dict[str, Any]:
         """Effective settings, safe to store (contains no secrets by construction)."""
@@ -162,7 +205,9 @@ ENV_SETTINGS = {
     "TEXCLAIM_REPORT_LANGUAGE": "report_language",
     "TEXCLAIM_CLAIM_SCOPE": "claim_scope",
     "TEXCLAIM_MAX_USD": "budget.max_llm_usd_per_run",
+    "TEXCLAIM_ALLOWED_PROVIDERS": "privacy.allowed_providers",
 }
+_LIST_SETTINGS = {"privacy.allowed_providers"}  # comma-separated in the environment
 ENV_SECRETS = {"openalex_api_key": "OPENALEX_API_KEY", "asta_api_key": "ASTA_API_KEY"}
 
 
@@ -245,7 +290,10 @@ def load_settings(
         merged = _deep_merge(merged, read_paper_config(paper))
     for var, dotted in ENV_SETTINGS.items():
         if env.get(var):
-            _set_path(merged, dotted, env[var])
+            value = env[var]
+            if dotted in _LIST_SETTINGS:
+                value = [x.strip() for x in value.split(",") if x.strip()]
+            _set_path(merged, dotted, value)
     for dotted, value in (cli or {}).items():
         if value is not None:
             _set_path(merged, dotted, value)

@@ -1,0 +1,31 @@
+From: IT Operations <itops@harbor-clinics.example>
+To: ciso@harbor-clinics.example
+Date: Fri, 15 Mar 2024 08:30:00 +0000
+Subject: Quarterly restore test Q1 2024 - completed
+Message-ID: <38392205@harbor-clinics.example>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============8037325826493877132=="
+
+--===============8037325826493877132==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Hi Ana,
+
+The quarterly restore test for Q1 2024 was completed on 14 March 2024. The EH=
+R database was restored in 3 h 40 min from the nightly backup, within the 4-h=
+our recovery time objective. The restore log is attached.
+
+Regards,
+IT Operations
+
+--===============8037325826493877132==
+Content-Type: text/plain
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="restore-log.txt"
+MIME-Version: 1.0
+
+UmVzdG9yZSBqb2IgRUhSLVBST0QKUmVzdG9yZSBzdGFydGVkIDA5OjEwClJlc3RvcmUgY29tcGxl
+dGVkIDEyOjUwCkludGVncml0eSBjaGVjazogcGFzc2VkCg==
+
+--===============8037325826493877132==--

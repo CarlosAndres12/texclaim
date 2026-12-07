@@ -1,0 +1,8 @@
+profile = "compliance"
+claim_scope = "sentence"
+
+[corpus]
+folders = ["evidence"]
+
+[internal]
+screening = "none"

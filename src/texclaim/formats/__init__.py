@@ -137,7 +137,12 @@ def _candidates(paper: Path, exts: set[str], exclude: tuple[Path, ...] = ()) -> 
         for f in sorted(filenames):
             p = Path(dirpath) / f
             if p.suffix.lower() in exts and not f.startswith(("~$", ".", "texclaim_report")):
-                if p.stem.lower() not in SKIP_NAMES and p.resolve() not in exclude:
+                rp = p.resolve()
+                if (
+                    p.stem.lower() not in SKIP_NAMES
+                    and rp not in exclude
+                    and not any(rp.is_relative_to(d) for d in exclude if d.is_dir())
+                ):  # an attached folder of documents is never the manuscript
                     found.append(p)
     return found
 
@@ -438,6 +443,9 @@ def parse(paper: Path, settings, *, write_profile: bool = True):
 
     against = getattr(settings, "against", None)
     exclude = [against] if against and not re.match(r"^https?://", against, re.I) else []
+    corpus = getattr(settings, "corpus", None)
+    for f in getattr(corpus, "folders", None) or []:  # folders of documents (phase 27)
+        exclude.append(f.path)
     links_cfg = getattr(settings, "links", None)
     folders = dict(getattr(links_cfg, "folders", None) or {})
     known = profiles.peek(paper, settings.profile)

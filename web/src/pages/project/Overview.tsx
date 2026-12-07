@@ -3,9 +3,7 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import {
-  ArrowRight, FileArchive, FileCode2, FileJson, FileSearch, FileText, FileType2, ListChecks, MessageSquareText, Play,
-} from "lucide-react";
+import { ArrowRight, FileArchive, FileCode2, FileJson, FileSearch, FileText, FileType2, ListChecks, MessageSquareText, Play, Table2 } from "lucide-react";
 import type { IntegrityIssue, Project, Verdict } from "@/lib/api";
 import { api, shownVerdict, urls } from "@/lib/api";
 import { Select } from "@/components/ui/select";
@@ -306,6 +304,8 @@ export default function OverviewTab({ project }: { project: Project }) {
               {report.compiled_pdf && (
                 <li><a href={urls.annotated(project.id)} download data-testid="download-annotated" title={t("overview.annotatedHint", { file: report.compiled_pdf })} className="flex items-center gap-2.5 rounded-md py-1.5 text-ink-2 hover:text-foreground [&_svg]:size-4 [&_svg]:text-muted-foreground"><FileText />{t("overview.annotatedPdf")}</a></li>
               )}
+              <li><a href={urls.matrix(project.id, "xlsx")} download data-testid="download-matrix" title={t("folder.matrixHint")} className="flex items-center gap-2.5 rounded-md py-1.5 text-ink-2 hover:text-foreground [&_svg]:size-4 [&_svg]:text-muted-foreground"><Table2 />{t("folder.matrix")}</a></li>
+              <li><a href={urls.matrix(project.id, "csv")} download data-testid="download-matrix-csv" className="flex items-center gap-2.5 rounded-md py-1.5 text-ink-2 hover:text-foreground [&_svg]:size-4 [&_svg]:text-muted-foreground"><Table2 />{t("folder.matrixCsv")}</a></li>
               <li><a href={urls.sourcesZip(project.id)} download className="flex items-center gap-2.5 rounded-md py-1.5 text-ink-2 hover:text-foreground [&_svg]:size-4 [&_svg]:text-muted-foreground"><FileArchive />{t("overview.sourcesZip")}</a></li>
             </ul>
           </section>

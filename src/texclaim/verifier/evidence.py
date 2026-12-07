@@ -38,6 +38,10 @@ class Block:
     chunk_id: str | None = None
     # (block_start, block_end, full_text_start): maps block offsets back to the stored text
     segments: list[tuple[int, int, int]] = field(default_factory=list)
+    # a folder document's passage (`@corpus`): provenance, and the document's page starts,
+    # labels and page numbers (texclaim.corpus.retrieve)
+    doc: dict | None = None
+    doc_pages: tuple | None = None
 
 
 @dataclass
@@ -62,6 +66,11 @@ class Evidence:
     def locate(self, block: Block, start: int, end: int) -> dict:
         f0 = self.to_full_offset(block, start)
         f1 = self.to_full_offset(block, max(start, end - 1)) + 1
+        if block.doc is not None:  # a folder document: its own pages, cell or timestamp
+            from texclaim.corpus.retrieve import locate_in_doc
+
+            return {"block_id": block.id, "chunk_id": block.chunk_id, **locate_in_doc(
+                block, f0, f1), "char_start": f0, "char_end": f1, "doc": block.doc}  # fmt: skip
         page = self.page_at(f0) if block.chunk_id or len(block.segments) else block.page
         if not block.chunk_id:
             page = block.page

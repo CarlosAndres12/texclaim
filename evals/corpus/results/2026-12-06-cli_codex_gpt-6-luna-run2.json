@@ -1,0 +1,602 @@
+{
+  "model": "cli:codex/gpt-6-luna",
+  "date": "2026-12-06",
+  "status": "completed",
+  "statements": 44,
+  "checked": 44,
+  "coverage_statements": 1.0,
+  "documents": 44,
+  "unreadable_documents": 2,
+  "accuracy": 0.795,
+  "accuracy_numeric": 0.765,
+  "flag_precision": 0.846,
+  "flag_recall": 0.733,
+  "false_alarms": 2,
+  "confusion": {
+    "SUPPORTED -> UNCHECKABLE": 3,
+    "CONTRADICTED -> CONTRADICTED": 9,
+    "SUPPORTED -> SUPPORTED": 24,
+    "PARTIALLY_SUPPORTED -> UNCHECKABLE": 2,
+    "SUPPORTED -> PARTIALLY_SUPPORTED": 2,
+    "NOT_FOUND -> NOT_FOUND": 2,
+    "CONTRADICTED -> UNCHECKABLE": 1,
+    "CONTRADICTED -> SUPPORTED": 1
+  },
+  "llm_calls": 90,
+  "llm_cost_usd": 0.0,
+  "minutes": 8.7,
+  "rows": [
+    {
+      "id": "S01",
+      "label": "SUPPORTED",
+      "want": "SUPPORTED",
+      "got": "UNCHECKABLE",
+      "reason": "INSUFFICIENT_EVIDENCE",
+      "ok": false,
+      "quoted": [
+        "evidence/audit/internal-audit-2023-final.pdf"
+      ],
+      "numeric": true,
+      "analysis": "The 2023 final internal audit reports 96% encryption coverage of laptops, matching the sentence’s percentage, subject, and cited period. The passage does not specify full-disk encryption, so that detail is not established."
+    },
+    {
+      "id": "S02",
+      "label": "CONTRADICTED",
+      "want": "CONTRADICTED",
+      "got": "CONTRADICTED",
+      "reason": "NONE",
+      "ok": true,
+      "quoted": [
+        "evidence/inventory/laptop-inventory-2024-06.csv"
+      ],
+      "numeric": false,
+      "analysis": "The June 2024 inventory lists LT-0107 as not encrypted, so the claim that every laptop is encrypted is contradicted."
+    },
+    {
+      "id": "S03",
+      "label": "SUPPORTED",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "reason": "NONE",
+      "ok": true,
+      "quoted": [
+        "evidence/audit/internal-audit-2023-final.pdf"
+      ],
+      "numeric": true,
+      "analysis": "The final 2023 internal audit directly states both numbers in the sentence."
+    },
+    {
+      "id": "S04",
+      "label": "SUPPORTED",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "reason": "NONE",
+      "ok": true,
+      "quoted": [
+        "evidence/audit/internal-audit-2023-final.pdf"
+      ],
+      "numeric": true,
+      "analysis": "The final 2023 internal audit gives patch compliance within 30 days as 88%, matching the statement's period, measure, and percentage."
+    },
+    {
+      "id": "S05",
+      "label": "SUPPORTED",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "reason": "NONE",
+      "ok": true,
+      "quoted": [
+        "evidence/policies/acceptable-use-policy-v2.docx"
+      ],
+      "numeric": true,
+      "analysis": "The policy states the same automatic screen lock interval and inactivity period as the sentence."
+    },
+    {
+      "id": "S06",
+      "label": "SUPPORTED",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "reason": "NONE",
+      "ok": true,
+      "quoted": [
+        "evidence/reports/patch-compliance-2024-05.html"
+      ],
+      "numeric": true,
+      "analysis": "The May 2024 patch compliance report states that 93% of servers were patched within 30 days, matching the claim's amount, measure, and period."
+    },
+    {
+      "id": "S07",
+      "label": "CONTRADICTED",
+      "want": "CONTRADICTED",
+      "got": "CONTRADICTED",
+      "reason": "NONE",
+      "ok": true,
+      "quoted": [
+        "evidence/reports/patch-compliance-2024-05.html"
+      ],
+      "numeric": true,
+      "analysis": "The May 2024 report gives 89% for workstations patched within 30 days, not 95%."
+    },
+    {
+      "id": "S08",
+      "label": "CONTRADICTED",
+      "want": "CONTRADICTED",
+      "got": "CONTRADICTED",
+      "reason": "NONE",
+      "ok": true,
+      "quoted": [
+        "evidence/audit/external-pentest-2024-03.pdf"
+      ],
+      "numeric": false,
+      "analysis": "The March 2024 penetration test report states that it found one critical vulnerability, directly contradicting the sentence."
+    },
+    {
+      "id": "S09",
+      "label": "SUPPORTED",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "reason": "NONE",
+      "ok": true,
+      "quoted": [
+        "evidence/audit/external-pentest-2024-03.pdf"
+      ],
+      "numeric": true,
+      "analysis": "The March 2024 external penetration test report states that the critical patient portal vulnerability was remediated on 2 April 2024, matching the sentence."
+    },
+    {
+      "id": "S10",
+      "label": "SUPPORTED",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "reason": "NONE",
+      "ok": true,
+      "quoted": [
+        "evidence/meetings/steering-committee-2024-04-18.vtt",
+        "evidence/reports/vulnerability-scan-summary-2024-q1.txt"
+      ],
+      "numeric": false,
+      "analysis": "The 2024-04-18 steering committee meeting directly states that scans run weekly on all servers. The Q1 summary also reports weekly scans of 214 servers."
+    },
+    {
+      "id": "S11",
+      "label": "CONTRADICTED",
+      "want": "CONTRADICTED",
+      "got": "CONTRADICTED",
+      "reason": "NONE",
+      "ok": true,
+      "quoted": [
+        "evidence/reports/vulnerability-scan-summary-2024-q1.txt"
+      ],
+      "numeric": true,
+      "analysis": "The Q1 2024 vulnerability summary reports 0 critical vulnerabilities open at quarter end, while the statement says 3 were open on servers. The reported amount contradicts the statement."
+    },
+    {
+      "id": "S12",
+      "label": "PARTIALLY_SUPPORTED",
+      "want": "PARTIALLY_SUPPORTED",
+      "got": "UNCHECKABLE",
+      "reason": "INSUFFICIENT_EVIDENCE",
+      "ok": false,
+      "quoted": [
+        "evidence/meetings/steering-committee-2024-04-18.vtt",
+        "evidence/reports/vulnerability-scan-summary-2024-q1.txt"
+      ],
+      "numeric": true,
+      "analysis": "The passages support weekly scanning of 214 servers, but do not establish that every workstation is covered: D1.1 explicitly says workstation coverage is not reported. The statement therefore overstates the documented scope."
+    },
+    {
+      "id": "S13",
+      "label": "SUPPORTED",
+      "want": "SUPPORTED",
+      "got": "UNCHECKABLE",
+      "reason": "INSUFFICIENT_EVIDENCE",
+      "ok": false,
+      "quoted": [
+        "evidence/email/backup-restore-test-q1.eml"
+      ],
+      "numeric": true,
+      "analysis": "The Q1 2024 email reports a quarterly restore test and says the EHR database was restored in 3 h 40 min, which is under 4 hours. The passages do not establish that a test is performed every quarter beyond this reported test, so that broader cadence is only partially supported."
+    },
+    {
+      "id": "S14",
+      "label": "SUPPORTED",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "reason": "NONE",
+      "ok": true,
+      "quoted": [
+        "evidence/email/backup-restore-test-q1.eml",
+        "evidence/email/backup-restore-test-q1.eml!restore-log.txt"
+      ],
+      "numeric": true,
+      "analysis": "The Q1 2024 email states that the EHR database restore took 3 h 40 min. The attached log’s start and completion times confirm that duration."
+    },
+    {
+      "id": "S15",
+      "label": "PARTIALLY_SUPPORTED",
+      "want": "PARTIALLY_SUPPORTED",
+      "got": "UNCHECKABLE",
+      "reason": "INSUFFICIENT_EVIDENCE",
+      "ok": false,
+      "quoted": [
+        "evidence/email/backup-restore-test-q1.eml",
+        "evidence/email/backup-restore-test-q1.eml!restore-log.txt"
+      ],
+      "numeric": true,
+      "analysis": "The Q1 2024 test restored the EHR database within four hours. The log confirms a 3-hour-40-minute restore. The passages do not say that file servers were recovered in this test, so the claim about both systems is overstated."
+    },
+    {
+      "id": "S16",
+      "label": "SUPPORTED",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "reason": "NONE",
+      "ok": true,
+      "quoted": [
+        "evidence/contracts/backup-services-agreement-amendment-2024-01-15.pdf"
+      ],
+      "numeric": true,
+      "analysis": "The 2024 amendment replaces clause 4.2 with a 90-day retention period and prevails over the 2022 agreement. This matches the statement."
+    },
+    {
+      "id": "S17",
+      "label": "CONTRADICTED",
+      "want": "CONTRADICTED",
+      "got": "CONTRADICTED",
+      "reason": "NONE",
+      "ok": true,
+      "quoted": [
+        "evidence/contracts/backup-services-agreement-2022.pdf",
+        "evidence/contracts/backup-services-agreement-amendment-2024-01-15.pdf"
+      ],
+      "numeric": true,
+      "analysis": "The agreement states 99.5% monthly availability. The 2024 amendment replaces only clause 4.2 and says all other clauses remain unchanged, so the availability figure remains 99.5%, not 99.9%."
+    },
+    {
+      "id": "S18",
+      "label": "SUPPORTED",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "reason": "NONE",
+      "ok": true,
+      "quoted": [
+        "evidence/config/backup-schedule.yaml"
+      ],
+      "numeric": false,
+      "analysis": "The backup schedule specifies full backups on Sunday and daily incremental backups, directly supporting both parts of the sentence."
+    },
+    {
+      "id": "S19",
+      "label": "SUPPORTED",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "reason": "NONE",
+      "ok": true,
+      "quoted": [
+        "evidence/config/backup-schedule.yaml",
+        "evidence/meetings/vendor-call-2024-05.txt"
+      ],
+      "numeric": false,
+      "analysis": "The vendor-call transcript directly states that backups are replicated to a second region every night. The backup schedule also specifies nightly offsite replication to a second region."
+    },
+    {
+      "id": "S20",
+      "label": "SUPPORTED",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "reason": "NONE",
+      "ok": true,
+      "quoted": [
+        "evidence/email/mfa-rollout-complete.eml"
+      ],
+      "numeric": true,
+      "analysis": "The email states the same account count, services, and date as the sentence. Its wording supports enforcement as of 30 April 2024."
+    },
+    {
+      "id": "S21",
+      "label": "CONTRADICTED",
+      "want": "CONTRADICTED",
+      "got": "CONTRADICTED",
+      "reason": "NONE",
+      "ok": true,
+      "quoted": [
+        "evidence/email/mfa-rollout-complete.eml"
+      ],
+      "numeric": false,
+      "analysis": "The email identifies six service-account exceptions, so the statement that there are no exceptions is contradicted."
+    },
+    {
+      "id": "S22",
+      "label": "SUPPORTED",
+      "want": "SUPPORTED",
+      "got": "PARTIALLY_SUPPORTED",
+      "reason": "NONE",
+      "ok": false,
+      "quoted": [
+        "evidence/policies/password-standard.md"
+      ],
+      "numeric": true,
+      "analysis": "The approved password standard states the same 14-character minimum. It establishes that the requirement applies; it does not show whether users comply, so the obligation is partially supported under the statement-type instruction."
+    },
+    {
+      "id": "S23",
+      "label": "CONTRADICTED",
+      "want": "CONTRADICTED",
+      "got": "CONTRADICTED",
+      "reason": "NONE",
+      "ok": true,
+      "quoted": [
+        "evidence/other-org/riverside-security-policy.txt",
+        "evidence/policies/password-standard.md"
+      ],
+      "numeric": true,
+      "analysis": "The applicable password standard says periodic changes are not required and requires a change only after suspected compromise. D1.1 states a 90-day rule, but it is Riverside Health's policy and does not establish that requirement for the subject of this statement. The applicable evidence contradicts"
+    },
+    {
+      "id": "S24",
+      "label": "SUPPORTED",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "reason": "NONE",
+      "ok": true,
+      "quoted": [
+        "evidence/logs/access-review-2024-q1.md"
+      ],
+      "numeric": true,
+      "analysis": "The Q1 2024 EHR access review record states that 23 accounts were removed, matching the sentence's period and amount."
+    },
+    {
+      "id": "S25",
+      "label": "SUPPORTED",
+      "want": "SUPPORTED",
+      "got": "UNCHECKABLE",
+      "reason": "UNVERIFIABLE_EVIDENCE",
+      "ok": false,
+      "quoted": [],
+      "numeric": false,
+      "analysis": "The firewall configuration explicitly denies internet access to the rule named for blocking RDP. This supports the sentence."
+    },
+    {
+      "id": "S26",
+      "label": "SUPPORTED",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "reason": "NONE",
+      "ok": true,
+      "quoted": [
+        "evidence/meetings/steering-committee-2024-04-18.vtt"
+      ],
+      "numeric": true,
+      "analysis": "The 2024-04-18 meeting transcript states that the encryption keys are rotated every 90 days, matching the sentence."
+    },
+    {
+      "id": "S27",
+      "label": "SUPPORTED",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "reason": "NONE",
+      "ok": true,
+      "quoted": [
+        "evidence/hr/staff-headcount-2024.csv"
+      ],
+      "numeric": true,
+      "analysis": "The 1 April 2024 headcount sheet lists a total of 412 staff, matching the sentence’s date and amount."
+    },
+    {
+      "id": "S28",
+      "label": "SUPPORTED",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "reason": "NONE",
+      "ok": true,
+      "quoted": [
+        "evidence/training/training-completion-2024.xlsx"
+      ],
+      "numeric": true,
+      "analysis": "The 2024 completion sheet reports a total staff completion rate of 94.4%, which rounds to 94% and supports the sentence."
+    },
+    {
+      "id": "S29",
+      "label": "SUPPORTED",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "reason": "NONE",
+      "ok": true,
+      "quoted": [
+        "evidence/email/re-phishing-results.eml"
+      ],
+      "numeric": true,
+      "analysis": "The email reports a 4.2% click rate for the May 2024 simulation and 11% for the January campaign, matching the claim."
+    },
+    {
+      "id": "S30",
+      "label": "SUPPORTED",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "reason": "NONE",
+      "ok": true,
+      "quoted": [
+        "evidence/email/dpo-appointment.eml"
+      ],
+      "numeric": true,
+      "analysis": "The email states that Laura Gómez was appointed Data Protection Officer, effective 1 March 2024, matching the sentence."
+    },
+    {
+      "id": "S31",
+      "label": "NOT_IN_CORPUS",
+      "want": "NOT_FOUND",
+      "got": "NOT_FOUND",
+      "reason": "NOT_IN_CORPUS",
+      "ok": true,
+      "quoted": [],
+      "numeric": false,
+      "analysis": "The passages do not address staff receiving hardware security keys in 2024. The headcount document gives staff numbers but does not describe key distribution."
+    },
+    {
+      "id": "S32",
+      "label": "SUPPORTED",
+      "want": "SUPPORTED",
+      "got": "PARTIALLY_SUPPORTED",
+      "reason": "NONE",
+      "ok": false,
+      "quoted": [
+        "evidence/incident/irp-v3.docx"
+      ],
+      "numeric": true,
+      "analysis": "Version 3 of the incident response plan states a 72-hour notification requirement for breaches likely to risk people. The sentence matches the deadline but omits that condition and the point from which the deadline runs, so it overstates the requirement's scope."
+    },
+    {
+      "id": "S33",
+      "label": "SUPPORTED",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "reason": "NONE",
+      "ok": true,
+      "quoted": [
+        "evidence/incident/tabletop-exercise-2024-04-10.md",
+        "evidence/meetings/steering-committee-2024-04-18.vtt"
+      ],
+      "numeric": true,
+      "analysis": "The report is dated 10 April 2024, and the steering committee transcript says the incident response tabletop exercise was held on 10 April. Together, these support the stated date and exercise. The passages do not explicitly say the exercise tested the plan, but the report records lessons from the e"
+    },
+    {
+      "id": "S34",
+      "label": "CONTRADICTED",
+      "want": "CONTRADICTED",
+      "got": "CONTRADICTED",
+      "reason": "NONE",
+      "ok": true,
+      "quoted": [
+        "evidence/incident/tabletop-exercise-2024-04-10.md"
+      ],
+      "numeric": true,
+      "analysis": "The report for the 10 April 2024 tabletop exercise records 14 participants, not 20. The stated participant count is contradicted."
+    },
+    {
+      "id": "S35",
+      "label": "CONTRADICTED",
+      "want": "CONTRADICTED",
+      "got": "CONTRADICTED",
+      "reason": "NONE",
+      "ok": true,
+      "quoted": [
+        "evidence/email/incidents-2024.mbox!3"
+      ],
+      "numeric": false,
+      "analysis": "The 2024 incident email says the breach involving lab results for three patients was reported to the authority within the deadline. This contradicts the statement that no incident had to be reported in 2024."
+    },
+    {
+      "id": "S36",
+      "label": "SUPPORTED",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "reason": "NONE",
+      "ok": true,
+      "quoted": [
+        "evidence/email/incidents-2024.mbox!1"
+      ],
+      "numeric": true,
+      "analysis": "The 8 January 2024 incident report states that the lost laptop was encrypted and no patient data was exposed, matching the sentence."
+    },
+    {
+      "id": "S37",
+      "label": "SUPPORTED",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "reason": "NONE",
+      "ok": true,
+      "quoted": [
+        "evidence/email/incidents-2024.mbox!2"
+      ],
+      "numeric": true,
+      "analysis": "The February 2024 incident report states that the ransomware attempt was blocked before any file was encrypted, matching the sentence."
+    },
+    {
+      "id": "S38",
+      "label": "CONTRADICTED",
+      "want": "CONTRADICTED",
+      "got": "UNCHECKABLE",
+      "reason": "UNVERIFIABLE_EVIDENCE",
+      "ok": false,
+      "quoted": [],
+      "numeric": true,
+      "analysis": "The register lists three critical vendors. VaultLine and MediCloud were assessed within the 12 months before the register, but ScanCo's assessment date, 2022-11-03, is older than 12 months. Therefore, the claim that all critical vendors met the period is contradicted."
+    },
+    {
+      "id": "S39",
+      "label": "SUPPORTED",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "reason": "NONE",
+      "ok": true,
+      "quoted": [
+        "evidence/reports/siem-deployment-status.txt"
+      ],
+      "numeric": true,
+      "analysis": "The June 2024 status report states that 60% of log sources had been onboarded, matching the sentence’s percentage, subject, and period."
+    },
+    {
+      "id": "S40",
+      "label": "CONTRADICTED",
+      "want": "CONTRADICTED",
+      "got": "SUPPORTED",
+      "reason": "NONE",
+      "ok": false,
+      "quoted": [
+        "evidence/other-org/riverside-security-policy.txt"
+      ],
+      "numeric": true,
+      "analysis": "D1.1 states that Riverside's SIEM deployment was completed in March 2024, matching the sentence."
+    },
+    {
+      "id": "S41",
+      "label": "SUPPORTED",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "reason": "NONE",
+      "ok": true,
+      "quoted": [
+        "evidence/audit/soc2-readiness-assessment-2024.pdf"
+      ],
+      "numeric": true,
+      "analysis": "The May 2024 SOC 2 readiness assessment states exactly that 41 of 52 controls were in place, matching the sentence."
+    },
+    {
+      "id": "S42",
+      "label": "SUPPORTED",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "reason": "NONE",
+      "ok": true,
+      "quoted": [
+        "evidence/roadmap/security-roadmap-2024.pptx"
+      ],
+      "numeric": true,
+      "analysis": "The 2024 roadmap lists achieving SOC 2 Type I by Q4 2024 as a goal. This directly supports the statement’s aim and timeframe."
+    },
+    {
+      "id": "S43",
+      "label": "SUPPORTED",
+      "want": "SUPPORTED",
+      "got": "SUPPORTED",
+      "reason": "NONE",
+      "ok": true,
+      "quoted": [
+        "evidence/roadmap/security-roadmap-2024.pptx"
+      ],
+      "numeric": false,
+      "analysis": "The 2024 security roadmap states that a zero-trust networking pilot is planned in two clinics, matching the sentence."
+    },
+    {
+      "id": "S44",
+      "label": "NOT_IN_CORPUS",
+      "want": "NOT_FOUND",
+      "got": "NOT_FOUND",
+      "reason": "NOT_IN_CORPUS",
+      "ok": true,
+      "quoted": [],
+      "numeric": true,
+      "analysis": "The passages do not address a board-approved security budget or its amount in February 2024."
+    }
+  ]
+}
