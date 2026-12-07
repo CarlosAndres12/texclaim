@@ -81,6 +81,10 @@ LABELS: dict[str, dict] = {
         "stale": "{n} claims changed since this report; run `texclaim check` to re-check them.",
         "stale_files": "Files changed since this report ({files}); run `texclaim check`.",
         "figures": "Figures", "figure": "Figure",
+        "table_lookup": "Table lookup", "tl_ok": "matches", "tl_wrong": "does not match",
+        "tl_open": "not decided in code", "tl_stated": "stated",
+        "tl_kind": {"level": "value", "abs_change": "difference", "pct_change": "percent change",
+                    "ratio": "ratio"},
         "fig_intro": "Statements about the manuscript's figures, checked against each figure's "
         "image and data by a model that reads images.",
         "fig_list": "{n} figure(s) referred to: {ok} rendered, {bad} not rendered.",
@@ -187,6 +191,11 @@ LABELS: dict[str, dict] = {
         "stale_files": "Hay archivos que cambiaron desde este informe ({files}); ejecute "
         "`texclaim check`.",
         "figures": "Figuras", "figure": "Figura",
+        "table_lookup": "Búsqueda en tabla", "tl_ok": "coincide", "tl_wrong": "no coincide",
+        "tl_open": "sin decidir en código", "tl_stated": "dice",
+        "tl_kind": {"level": "valor", "abs_change": "diferencia",
+                    "pct_change": "variación relativa",
+                    "ratio": "cociente"},
         "fig_intro": "Afirmaciones sobre las figuras del manuscrito, contrastadas con la imagen y "
         "los datos de cada figura por un modelo que lee imágenes.",
         "fig_list": "{n} figura(s) citadas en el texto: {ok} generadas, {bad} sin generar.",
@@ -372,6 +381,27 @@ def _when(iso: str | None) -> str:
     return (iso.replace("T", " ")[:16] + " UTC") if iso else "-"
 
 
+def table_lookup_lines(tl: dict | None, L: dict) -> list[str]:
+    """The figures looked up in tables: each one's cells (file, sheet, cell) and the result."""
+    if not tl or not tl.get("figures"):
+        return []
+    out = ["", f"**{L.get('table_lookup', 'Table lookup')}:**"]
+    for fig in tl["figures"]:
+        cells = [c for c in fig.get("cells") or [] if c.get("cell")]
+        if not cells:
+            continue
+        kind = L.get("tl_kind", {}).get(fig.get("measure"), fig.get("measure") or "")
+        mark = {"ok": L.get("tl_ok", "matches"), "wrong": L.get("tl_wrong", "does not match")}
+        where = "; ".join(
+            f"`{esc(c['cell'])}` = {esc(c.get('value') or '')}"
+            + (f" ({esc(c['doc']['ref'])})" if (c.get("doc") or {}).get("ref") else "")
+            for c in cells
+        )
+        res = mark.get(fig.get("status"), L.get("tl_open", "not decided in code"))
+        out.append(f"- {esc(fig.get('text') or fig.get('value') or '')} ({kind}): {where} → {res}")
+    return out if len(out) > 2 else []
+
+
 def doc_where(q: dict, L: dict) -> str:
     """A folder quote's provenance: document, page / slide / sheet cell / timestamp, date, file
     SHA-256, index time."""
@@ -510,6 +540,7 @@ def _finding(f: dict, L: dict) -> str:
             out += ["", f'**{L["evidence"]}:** "{text}"  \n{fig_name(fig, L)}']
             continue
         out += ["", _quote(q, key, None if f["bib_key"] == "@self" else f["source_version"], L)]
+    out += table_lookup_lines(f.get("table_lookup"), L)
     if f["suggested_fix"]:
         out += ["", f"**{L['fix']}:** {esc(f['suggested_fix'])}"]
     rv = f.get("review")

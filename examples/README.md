@@ -134,3 +134,29 @@ Live run (2026-12-06, `cli:codex/gpt-6-luna`, 13 checks): every row as expected.
 
 Results sentences in the Results sections come out *Uncheckable*. They are the primary evidence,
 so this is expected.
+
+## `statistics_es/` (Spanish statistics brief checked against tables)
+
+A short note on the labour market (`informe.md`, profile statistics) with a folder of tables,
+`datos/`: an INE-style long CSV (`;`, decimal comma; unemployment rate by region, sex and
+quarter), an XLSX (employed persons in thousands, a title row and a wide layout) and a PC-Axis
+file (population by region and year, ISO-8859-15). The brief also has its own Table 1 and two
+links to the CSV. The figures are made up (INE-like, not INE data); `examples/build_statistics.py`
+regenerates the tables. Check it with `texclaim check examples/statistics_es --profile
+statistics --corpus datos`.
+
+| Where | Statement | Expected |
+| --- | --- | --- |
+| Resumen | Paro en España 10,61 % (2024T4) | Supported (`epa_tasa_paro_ccaa!D2`) |
+| Resumen | El paro nacional bajó un 1,15 % | False: it fell 1.15 percentage points (−9.8 %) |
+| Paro | Andalucía 16,75 % | False: misread value (15,75, `D8`) |
+| Paro | Andalucía bajó 1,85 puntos; mujeres 18,90 %; Madrid 8,94 %, 1,67 puntos bajo la media | Supported |
+| Paro | Tabla 1: Canarias supera en 3,52 puntos a la media | Supported (the brief's Table 1 and the CSV) |
+| Paro | Tabla 1: Extremadura del 17,95 % al 16,64 %, 1,13 puntos menos | False: wrong year-on-year change (1,31) |
+| Paro | Extremadura 16,64 %; redujo 1,31 puntos (links to the CSV) | Supported |
+| Paro | Menores de 25 años 24,9 % | Not in the tables (no age breakdown) |
+| Ocupación | Madrid +152.300 ocupados | False: 112.300 (`Ocupados!B9`, `C9`, thousands) |
+| Ocupación | Cataluña 3,72 millones; España +2,2 % | Supported |
+| Población | Cataluña superó los 8 millones en 2023 | False: wrong period (7.901.963 in 2023; 8.012.231 in 2024) |
+| Población | Andalucía 8,63 millones en 2024 | Supported |
+| Conclusiones | Brecha de género de 5,8 puntos en Andalucía | Supported (18,90 − 13,10) |

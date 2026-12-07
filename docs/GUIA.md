@@ -321,6 +321,30 @@ fecha, para Excel o en CSV.
 
 En la línea de comandos: `texclaim check memo/ --corpus evidencias/`, `texclaim corpus
 index|status|search|forget CARPETA`, `texclaim doc list|show|set`, `texclaim export memo/ --format
+
+### Tablas
+
+Fuera de los artículos académicos, las hojas de cálculo y las tablas estadísticas (archivos CSV,
+TSV, XLSX, ODS y PC-Axis `.px`, como los que publica el INE y otros institutos de estadística) se
+leen como tablas allí donde aparezcan: en una carpeta de documentos, como fuente enlazada, como
+documento de referencia, y las tablas de su propio documento cuando una frase se refiere a una
+(«como muestra la Tabla 1»).
+
+Para cada afirmación con un número, el modelo copia sus cifras en una ficha breve (qué se mide,
+dónde, cuándo, el valor y su unidad, y si es una variación, una diferencia, una variación en
+puntos porcentuales o un cociente). Después texclaim busca la celda por su cuenta: lee igual
+`11,2` que `11.2`, los separadores de miles, `%` y `€`, «miles» y «millones» en los títulos, y
+compara las etiquetas sin tener en cuenta tildes, mayúsculas, códigos («01 Andalucía») ni
+abreviaturas habituales, en español y en inglés. Admite el redondeo de la afirmación (15,8
+coincide con 15,75) y calcula variaciones, diferencias, puntos porcentuales y cocientes.
+
+Cuando encaja exactamente una celda, el veredicto se decide en ese momento, sin preguntar al
+modelo: *Verdadero* o *Falso*, con el archivo, la hoja y la celda (por ejemplo `Hoja1!C12`) y el
+cálculo. Un error típico que detecta es una variación en puntos porcentuales escrita como
+porcentaje. Cuando encajan varias filas, decide el modelo con esas filas delante; cuando no
+encaja ninguna, la tabla se revisa como texto, igual que cualquier otro documento. El hallazgo
+muestra un recuadro **Búsqueda en tabla** con cada cifra, sus celdas y si coinciden. Para
+desactivarlo, ponga `[tables] enabled = false` en el `.texclaim/config.toml` del proyecto.
 matrix`.
 
 ## 6. Veredictos

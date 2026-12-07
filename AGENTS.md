@@ -70,19 +70,40 @@ others use the usual words).
   for news articles; `--fetch-links/--no-fetch-links` or the project setting `web_fetch`
   (auto|on|off) changes it. **Ask the user before turning it on**: it contacts third-party sites.
 - `texclaim check memo/ --against contract.pdf` checks every statement against one document
-  (PDF, Word, ODT, RTF, EPUB, HTML, Markdown, text, CSV/TSV, XLSX). Reports get
+  (PDF, Word, ODT, RTF, EPUB, HTML, Markdown, text, CSV/TSV, XLSX, ODS, PC-Axis). Reports get
   `reference_document`; those checks have `bib_key` `@doc`. A contract checked this way uses the
   contract profile.
 - Free document checks go into `integrity[]` with `group: "document"`: `CLAUSE_NOT_FOUND`,
   `UNDEFINED_TERM`, `AMOUNT_NOT_IN_SOURCE`, `DATE_NOT_IN_SOURCE`, `ARITHMETIC_MISMATCH`,
   `DATE_ARITHMETIC`, `BROKEN_LINK`, `BROKEN_ANCHOR`. They never change a verdict.
 
+### Tables (statistics and other numbers)
+
+Outside academic profiles, CSV/TSV, XLSX, ODS and PC-Axis (`.px`) files are read as tables, not
+only as text: in folders, as cited (linked) files, as the `--against` document, and the
+manuscript's own tables (LaTeX `tabular`, Markdown pipe tables, Word tables) when a statement
+refers to one ("Tabla 2", `\ref{tab:x}`; pseudo-source `@tab:<n>`).
+
+- The model extracts each statement's figures once (indicator, place, period, value, unit,
+  change, difference, percentage points, ratio) into JSON, cached by statement text. The lookup,
+  rounding tolerance and arithmetic are code: `11,2` = `11.2`, thousands separators, `%`, `€`,
+  "miles"/"millones", accents, abbreviations and INE codes ("01 Andalucía") in labels.
+- One matching cell: the verdict is decided in code (`origin: "table"`, no model call for the
+  verdict): Supported within the stated rounding, Contradicted otherwise, with the cells and the
+  computation in `what_is_wrong`. Several matching rows: the model decides with those rows as
+  evidence. No match: the usual check over the rows as text.
+- Report JSON: `units[].table_lookup` (`status`, `verdict`, `figures[]` with `measure`,
+  `stated`, `computed`, `why` (`percent_vs_pp`, `direction`…) and `cells[]` with `source`,
+  `sheet`, `cell` (`Sheet1!C12`), `value`, `labels`, `doc`); quotes carry `cell`.
+- `[tables] enabled = false` in `config.toml` turns it off (tables are then rows as text). Academic
+  projects are unchanged.
+
 ### A folder of documents (evidence)
 
 `texclaim check memo/ --corpus evidence/` (repeatable; or `[corpus] folders = ["evidence"]` in
 `config.toml`, or the project setting `corpus_folders`) checks the statements against a folder
 of documents: PDF (scans are listed as unreadable, no OCR), Word, ODT, RTF, EPUB, HTML,
-Markdown, text, CSV/TSV/XLSX (rows as text), PowerPoint, email (`.eml`, `.mbox`; `.msg` needs
+Markdown, text, tables (CSV/TSV, XLSX, ODS, PC-Axis `.px`; see "Tables"), PowerPoint, email (`.eml`, `.mbox`; `.msg` needs
 `pip install 'texclaim[msg]'`), zip archives, transcripts (`.vtt`, `.srt`, speaker-labelled
 text), YAML/JSON/TOML and source files.
 

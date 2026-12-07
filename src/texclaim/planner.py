@@ -121,6 +121,11 @@ def load_units(
     from texclaim.figures.service import figure_rows
 
     fig_rows = {r["fig_key"]: r for r in figure_rows(conn)}
+    from texclaim.tables import TABLE_VERSION, is_table_key
+    from texclaim.tables.service import has_tables
+
+    tables_on = settings.tables.enabled
+    table_srcs: dict[str, bool] = {}
     layouts: dict[str, selfkeys.SelfLayout | None] = {}
     premises: dict[str, list[str]] | None = None
     rows = conn.execute(
@@ -186,6 +191,13 @@ def load_units(
         source = choice.source if choice else (sha or status)
         if figure and r["bib_key"] in fig_rows:  # the image, as well as the caption and data
             source = f"{source}:{fig_rows[r['bib_key']]['render_key']}"
+        tabled = False
+        if tables_on and sha and r["bib_key"] != "@self":  # figures looked up in its tables
+            if sha not in table_srcs:
+                table_srcs[sha] = has_tables(conn, sha)
+            tabled = table_srcs[sha]
+            if tabled:
+                source = f"{source}|tables:{TABLE_VERSION}"
         key = unit_key(**common, source=source, strategy=strategy, kind=kind,
                        profile=None if academic else profile, ctype=ctype)  # fmt: skip
         updates.append((key, r["citation_pk"]))
@@ -208,13 +220,15 @@ def load_units(
             source_provider=r["source_provider"], source_version=r["source_version"],
             strategy=strategy, order=len(units), claim_scope=scope,
             prev_norm=r["prev_norm"], para_norm=r["para_norm"],
-            origin="figure" if figure else "against" if r["bib_key"] == "@doc" else r["origin"],
+            origin="figure" if figure else "against" if r["bib_key"] == "@doc" else (
+                "table" if is_table_key(r["bib_key"]) else r["origin"]),
             role=r["role"], claim_keys=[r["claim_key"]] if r["claim_key"] else [],
             claim_kind=kind, profile=profile, claim_type=ctype,
             self_pages=choice.pages if choice else None,
             self_paras=choice.paras if choice else None,
             self_chunks=choice.chunks if choice else None, legacy_key=legacy,
             source_note=fig_rows[r["bib_key"]]["reason"] if r["bib_key"] in fig_rows else "",
+            has_tables=tabled,
         )  # fmt: skip
     if write_keys:
         conn.executemany("UPDATE citations SET unit_key=? WHERE citation_pk=?", updates)

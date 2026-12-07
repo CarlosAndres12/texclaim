@@ -21,7 +21,9 @@ def _swap_self_unit(u: dict, row, context: dict, run_id: str | None) -> None:
     u["needs_review"] = bool(row["needs_review"])
     u["quotes"] = [{**q, "section": None, "link": None}
                    for q in json.loads(row["evidence_json"] or "[]")]  # fmt: skip
-    u["verified_this_run"] = bool(run_id) and row["run_id"] == run_id and row["origin"] == "llm"
+    u["verified_this_run"] = (
+        bool(run_id) and row["run_id"] == run_id and row["origin"] in ("llm", "table")
+    )
     u["context"] = {"hash": row["context_hash"], "premises": context}
     if u.get("verdict_source") != "human":
         u["effective_verdict"] = u["verdict"]

@@ -94,6 +94,16 @@ class Library:
                 return f, row
         return None, None
 
+    def table_docs(self) -> list[tuple[str, object, Folder]]:
+        """(ref, document row, folder) of every usable table document (texclaim.tables)."""
+        out = []
+        for f in self.folders:
+            for row in f.corpus.table_documents():
+                ref = ref_of(f.path, row["path"])
+                if self.used(ref):
+                    out.append((ref, row, f))
+        return out
+
     def language(self) -> str | None:
         langs = [f.corpus.language() for f in self.folders]
         langs = [x for x in langs if x]

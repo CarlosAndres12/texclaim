@@ -1182,3 +1182,36 @@ def test_folder_of_documents_index_check_view_and_matrix(server, page: Page, tmp
     assert dl.value.suggested_filename.endswith("_evidence_matrix.xlsx")
     with zipfile.ZipFile(path) as z:
         assert consulted in z.read("xl/worksheets/sheet1.xml").decode()
+
+
+def test_statistics_table_lookup_with_cell_provenance(server, page: Page, tmp_path):
+    """Phase 27b: the statistics example (Spanish brief, INE-style CSV/XLSX/PC-Axis tables in a
+    folder) checked with the demo model: a figure looked up in a table, decided in code, with
+    the file and cell it came from."""
+    import shutil
+
+    import httpx
+
+    paper = tmp_path / "statistics_es"
+    shutil.copytree(EXAMPLES / "statistics_es", paper,
+                    ignore=shutil.ignore_patterns(".texclaim", "texclaim_report.*"))  # fmt: skip
+    pid = httpx.post(f"{server}/api/projects/local", json={"path": str(paper)}).json()["id"]
+    httpx.put(f"{server}/api/projects/{pid}/settings", json={
+        "model": "demo", "offline": True, "profile": "statistics", "screening": "none",
+        "corpus_folders": [{"path": "datos"}]}).raise_for_status()  # fmt: skip
+    httpx.post(f"{server}/api/projects/{pid}/runs", json={}).raise_for_status()
+    _wait_run(server, pid)
+    rep = httpx.get(f"{server}/api/projects/{pid}/report").json()
+    unit = next(u for u in rep["units"] if u["origin"] == "table" and "16,75" in u["claim_text"])
+    assert unit["verdict"] == "CONTRADICTED"
+
+    page.goto(f"{server}/projects/{pid}/findings?lang=en&all=1")
+    items = page.get_by_test_id("findings-list").locator("li button")
+    items.filter(has_text="16,75").first.click()
+    detail = page.get_by_test_id("finding-detail")
+    lookup = detail.get_by_test_id("table-lookup")
+    expect(lookup.get_by_test_id("table-cell").first).to_have_text("epa_tasa_paro_ccaa!D8")
+    expect(lookup).to_contain_text("15,75")
+    expect(lookup).to_contain_text("epa_tasa_paro_ccaa.csv")
+    expect(lookup).to_contain_text("does not match")
+    expect(detail.get_by_test_id("what-is-wrong")).to_contain_text("15,75")

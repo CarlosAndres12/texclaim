@@ -6,9 +6,10 @@ an `ExtractedDoc` (pages of text with labels: PDF pages, sections, slides, sheet
 timestamps) or a status saying why it cannot be read: `scanned` (a PDF without a text layer;
 OCR is not supported), `error`, `empty`, `unsupported` or `too_large`.
 
-Formats: PDF; Word, OpenDocument, RTF, EPUB, HTML, Markdown, text, CSV/TSV and XLSX (rows as text)
-through texclaim.sources.docs; email (`.eml`, `.mbox`; `.msg` with the optional `extract-msg`
-package) with quoted replies set apart and attachments read as documents of their own; zip
+Formats: PDF; Word, OpenDocument, RTF, EPUB, HTML, Markdown, text, and tables (CSV/TSV, XLSX, ODS,
+PC-Axis: rows as text plus the tables themselves for lookups) through texclaim.sources.docs;
+email (`.eml`, `.mbox`; `.msg` with the optional `extract-msg` package) with quoted replies set
+apart and attachments read as documents of their own; zip
 archives; PowerPoint (`.pptx`); transcripts (`.vtt`, `.srt`, speaker-labelled text) with
 timestamps as page labels; YAML/JSON/TOML and source files as plain text.
 """
@@ -29,7 +30,7 @@ from xml.etree import ElementTree as ET
 from texclaim.sources import docs
 from texclaim.sources.extractor import ExtractedDoc, Page
 
-READER_VERSION = 1  # bump when a reader changes what it extracts (re-reads every file)
+READER_VERSION = 2  # bump when a reader changes what it extracts (re-reads every file); 2: tables
 MAX_BYTES = docs.MAX_BYTES
 MAX_DEPTH = 2  # attachments of attachments, members of archives inside archives
 MAX_MEMBERS = 1000

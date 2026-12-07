@@ -136,6 +136,12 @@ def prepare(
 
             stage("figures")
             figures = prepare_figures(folder, parsed, fmt, cache.root)
+        tables: list = []
+        if settings.tables.enabled and not profiles.is_academic(profile):
+            from texclaim.tables import manuscript as mt
+
+            tables = mt.inventory(parsed, fmt.kind == "latex")
+            mt.attach(parsed.claims, tables)
         key = openalex_key or resolve_secret("openalex_api_key")
         stage("resolve, download and extract")
         validator = ExtractingValidator(cache, extractor)
@@ -230,6 +236,11 @@ def prepare(
             used = used_keys(parsed)
             fig_results = figure_results(conn, figures, used)
             results.update(fig_results)
+            if tables:  # the manuscript's own tables that statements refer to
+                from texclaim.tables import manuscript as mt
+
+                fig_results = {**fig_results, **mt.results(conn, tables, mt.used_keys(parsed))}
+                results.update(fig_results)
             write_snapshot(conn, parsed, bibdb, results)
             write_figures(conn, figures, used)
             clean_renders(folder, conn)
@@ -237,7 +248,7 @@ def prepare(
             results.pop("@self", None)  # the manuscript is not a cited work
             results.pop("@doc", None)  # nor is the reference document
             results.pop("@corpus", None)  # nor are the folders
-            for k in fig_results:  # nor are the figures
+            for k in fig_results:  # nor are the figures and tables
                 results.pop(k, None)
             gc_sources(conn)
         finally:

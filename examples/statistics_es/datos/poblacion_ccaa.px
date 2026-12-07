@@ -1,0 +1,25 @@
+CHARSET="ANSI";
+AXIS-VERSION="2000";
+CODEPAGE="iso-8859-15";
+LANGUAGE="es";
+CREATION-DATE="20241210 10:00";
+DECIMALS=0;
+SHOWDECIMALS=0;
+MATRIX="pob_ccaa";
+SUBJECT-AREA="Demografía y población";
+SUBJECT-CODE="pob";
+TITLE="Población residente por comunidad autónoma y periodo";
+CONTENTS="Población residente";
+STUB="Comunidades y Ciudades Autónomas";
+HEADING="Periodo";
+VALUES("Comunidades y Ciudades Autónomas")="Total Nacional","01 Andalucía","05 Canarias","09 Cataluña","11 Extremadura","13 Madrid, Comunidad de";
+VALUES("Periodo")="2023","2024";
+UNITS="personas";
+SOURCE="Instituto Nacional de Estadística (datos del ejemplo)";
+DATA=
+48085361 48619695
+8584147 8631862
+2213016 2238754
+7901963 8012231
+1054306 1053423
+6871903 7009268;

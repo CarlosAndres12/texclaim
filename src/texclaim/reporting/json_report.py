@@ -109,7 +109,7 @@ def build_report(
         " res.result_id, res.run_id AS result_run, res.origin, res.verdict, res.reason_code,"
         " res.citation_function, res.evidence_scope, res.claim_scope, res.analysis,"
         " res.what_is_wrong, res.what_source_says, res.suggested_fix, res.confidence,"
-        " res.evidence_json, res.needs_review, res.model, res.prompt_version,"
+        " res.evidence_json, res.needs_review, res.model, res.prompt_version, res.table_json,"
         " r.blob_sha256, r.doi, r.openalex_id, r.source_version, r.text_sha256, r.source_status,"
         " r.source_provider"
         " FROM citations c JOIN claims cl ON cl.claim_pk = c.claim_pk"
@@ -160,11 +160,13 @@ def build_report(
             "source_provider": r["source_provider"], "quotes": quotes,
             "verified_this_run": bool(run)
             and r["result_run"] == run["run_id"]
-            and r["origin"] == "llm",
+            and r["origin"] in ("llm", "table"),
             "suppressed": reason is not None, "suppression_reason": reason,
             "suppression_source": source, "claim_hash": r["claim_hash"],
             "review": rv.get(reviews, r["claim_hash"], r["bib_key"]), "claim_key": r["claim_key"],
         }  # fmt: skip
+        if r["table_json"]:  # figures looked up in tables (only units with tables have it)
+            units[r["unit_key"]]["table_lookup"] = json.loads(r["table_json"])
         units_by_claim.setdefault(r["claim_pk"], []).append(units[r["unit_key"]])
     unit_list = list(units.values())
     figures = _figures(conn, unit_list)

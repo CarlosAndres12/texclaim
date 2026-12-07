@@ -132,6 +132,7 @@ def _as_v3(paper):
     conn.executescript(
         "DROP VIEW current_results; DROP INDEX results_by_context; DROP TABLE unit_context;"
         " ALTER TABLE verification_results DROP COLUMN context_hash;"
+        " ALTER TABLE verification_results DROP COLUMN table_json; DROP TABLE source_tables;"
         " CREATE VIEW current_results AS SELECT r.* FROM verification_results r WHERE"
         " r.result_id = (SELECT MAX(result_id) FROM verification_results"
         " WHERE unit_key = r.unit_key);"

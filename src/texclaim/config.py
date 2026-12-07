@@ -104,6 +104,14 @@ class FigureSettings(BaseModel):
     enabled: bool = True
 
 
+class TableSettings(BaseModel):
+    """Figures looked up in tables and computed in code (PLAN_V4 §6.6, phase 27b)."""
+
+    # look the figures of statements up in CSV/TSV/XLSX/ODS/PC-Axis sources and in the
+    # manuscript's own tables (non-academic profiles); off = rows as text only
+    enabled: bool = True
+
+
 class LinkSettings(BaseModel):
     """Links and source footnotes as citations in non-academic documents (PLAN_V4 §6.4, §6.8)."""
 
@@ -188,6 +196,7 @@ class Settings(BaseModel):
     dependencies: DependencySettings = Field(default_factory=DependencySettings)
     cascade: CascadeSettings = Field(default_factory=CascadeSettings)
     figures: FigureSettings = Field(default_factory=FigureSettings)
+    tables: TableSettings = Field(default_factory=TableSettings)
     links: LinkSettings = Field(default_factory=LinkSettings)
     corpus: CorpusSettings = Field(default_factory=CorpusSettings)
     privacy: PrivacySettings = Field(default_factory=PrivacySettings)

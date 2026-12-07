@@ -7,26 +7,24 @@ first pages) or the 10 KB minimum: such a source is identified by its path, its 
 page title. PDFs still go through the PDF extractor (and its global text cache).
 
 Readers: PDF; Word, OpenDocument, RTF, EPUB (pandoc); HTML (the article cleaner); Markdown and
-plain text; CSV/TSV and XLSX (rows as text, one page per sheet, each cell named `Sheet!B12`);
+plain text; CSV/TSV, XLSX, ODS and PC-Axis (rows as text, one page per sheet, each cell named
+`Sheet!B12`, and the tables themselves in `meta["tables"]` for lookups, texclaim.tables);
 WebVTT/SRT transcripts (timestamps kept). Pages are the PDF's pages or the document's top-level
 sections, so evidence and quotes keep a location.
 """
 
 from __future__ import annotations
 
-import csv
-import io
 import re
 import subprocess
-import zipfile
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
 from texclaim.sources.extractor import ExtractedDoc, Page
 
 READABLE = {".pdf", ".docx", ".odt", ".rtf", ".epub", ".html", ".htm", ".xhtml", ".md",
-            ".markdown", ".txt", ".csv", ".tsv", ".xlsx", ".json", ".yaml", ".yml", ".toml",
-            ".vtt", ".srt"}  # fmt: skip
+            ".markdown", ".txt", ".csv", ".tsv", ".xlsx", ".ods", ".px", ".json", ".yaml",
+            ".yml", ".toml", ".vtt", ".srt"}  # fmt: skip
 PANDOC = {".docx": "docx", ".odt": "odt", ".rtf": "rtf", ".epub": "epub"}
 MAX_BYTES = 50 * 1024 * 1024
 
@@ -52,6 +50,8 @@ def read_document(
         except OSError as e:
             raise DocumentError(f"{path.name}: {e.strerror or e}") from e
     meta = {"file": path.name, "format": ext.lstrip(".")}
+    if ext in (".xlsx", ".ods", ".px"):
+        return _tables_doc(data, path.name, ext, meta)
     if ext == ".pdf":
         return _pdf(data, cache, extractor, meta)
     if ext in PANDOC:
@@ -67,9 +67,7 @@ def read_document(
         lead = "\n\n".join(x for x in conv.units[:2] if x) if conv.meta.get("title") else ""
         return _sections((lead + "\n\n" + md) if lead else md, meta, plain=True)
     if ext in (".csv", ".tsv"):
-        return _table_doc({path.stem: _csv_rows(text, "\t" if ext == ".tsv" else None)}, meta)
-    if ext == ".xlsx":
-        return _table_doc(_xlsx_rows(data), meta)
+        return _tables_doc(data, path.name, ext, meta)
     if ext in (".md", ".markdown"):
         return _sections(text, meta)
     return _sections(text, meta, plain=True)
@@ -181,87 +179,29 @@ def _clean(text: str, plain: bool) -> str:
     return re.sub(r"\n{3,}", "\n\n", text).strip()
 
 
-# ---- tables (rows as text; structured lookups are phase 27b) ---------------------------------
-def _col(n: int) -> str:
-    s = ""
-    n += 1
-    while n:
-        n, r = divmod(n - 1, 26)
-        s = chr(65 + r) + s
-    return s
+# ---- tables: rows as text, and the tables themselves for lookups (texclaim.tables) -----------
+def _tables_doc(data: bytes, name: str, ext: str, meta: dict) -> ExtractedDoc:
+    """One page per sheet, each cell named `Sheet!B12`; `meta["tables"]` keeps the tables."""
+    from texclaim.tables.read import TableError, read_tables
 
-
-def _csv_rows(text: str, delimiter: str | None) -> list[list[str]]:
-    if delimiter is None:
-        try:
-            delimiter = csv.Sniffer().sniff(text[:4096], delimiters=",;\t|").delimiter
-        except csv.Error:
-            delimiter = ","
-    return [row for row in csv.reader(io.StringIO(text), delimiter=delimiter)]
-
-
-def _table_doc(sheets: dict[str, list[list[str]]], meta: dict) -> ExtractedDoc:
+    try:
+        tables = read_tables(data, name, ext)
+    except TableError as e:
+        raise DocumentError(str(e)) from e
+    except (ET.ParseError, KeyError, ValueError) as e:
+        raise DocumentError(f"{name}: could not be read as a table ({type(e).__name__})") from e
     pages = []
-    for name, rows in sheets.items():
-        out = [f"Sheet {name}"]
-        for i, row in enumerate(rows, start=1):
-            cells = [f"{name}!{_col(j)}{i}: {v.strip()}" for j, v in enumerate(row) if v.strip()]
+    for t in tables:
+        out = [f"Sheet {t.sheet}"] + ([t.title] if t.title else [])
+        for i, row in enumerate(t.grid):
+            cells = [f"{t.ref(i, j)}: {v.strip()}" for j, v in enumerate(row) if v.strip()]
             if cells:
                 out.append(" | ".join(cells))
-        pages.append(Page(len(pages) + 1, name[:40], "\n".join(out)))
+        if t.notes:
+            out.append(t.notes)
+        if len(out) > 1:
+            pages.append(Page(len(pages) + 1, t.sheet[:40], "\n".join(out)))
     if not pages:
         raise DocumentError(f"{meta['file']} has no rows")
-    return ExtractedDoc(pages, {**meta, "n_pages": len(pages), "table": True})
-
-
-_NS = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
-_REL = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
-
-
-def _xlsx_rows(data: bytes) -> dict[str, list[list[str]]]:
-    """Cell values of every sheet (shared and inline strings, numbers as written)."""
-    try:
-        z = zipfile.ZipFile(io.BytesIO(data))
-    except zipfile.BadZipFile as e:
-        raise DocumentError("not a valid .xlsx file") from e
-    with z:
-        shared: list[str] = []
-        if "xl/sharedStrings.xml" in z.namelist():
-            root = ET.fromstring(z.read("xl/sharedStrings.xml"))
-            for si in root.findall("m:si", _NS):
-                shared.append("".join(t.text or "" for t in si.iter(f"{{{_NS['m']}}}t")))
-        wb = ET.fromstring(z.read("xl/workbook.xml"))
-        rels = ET.fromstring(z.read("xl/_rels/workbook.xml.rels"))
-        targets = {r.attrib["Id"]: r.attrib["Target"] for r in rels}
-        out: dict[str, list[list[str]]] = {}
-        for sh in wb.findall("m:sheets/m:sheet", _NS):
-            target = targets.get(sh.attrib.get(_REL, ""), "")
-            target = target.lstrip("/")
-            target = target if target.startswith("xl/") else f"xl/{target}"
-            if target not in z.namelist():
-                continue
-            root = ET.fromstring(z.read(target))
-            rows: dict[int, dict[int, str]] = {}
-            for c in root.iter(f"{{{_NS['m']}}}c"):
-                ref = c.attrib.get("r", "")
-                m = re.match(r"([A-Z]+)(\d+)", ref)
-                if not m:
-                    continue
-                col = 0
-                for ch in m.group(1):
-                    col = col * 26 + ord(ch) - 64
-                v = c.find("m:v", _NS)
-                t = c.attrib.get("t")
-                if t == "s" and v is not None and v.text is not None:
-                    val = shared[int(v.text)] if int(v.text) < len(shared) else ""
-                elif t == "inlineStr":
-                    val = "".join(x.text or "" for x in c.iter(f"{{{_NS['m']}}}t"))
-                else:
-                    val = v.text if v is not None and v.text is not None else ""
-                rows.setdefault(int(m.group(2)), {})[col - 1] = val
-            grid = []
-            for r in range(1, max(rows, default=0) + 1):
-                cells = rows.get(r, {})
-                grid.append([cells.get(j, "") for j in range(max(cells, default=-1) + 1)])
-            out[sh.attrib.get("name", f"Sheet{len(out) + 1}")] = grid
-        return out
+    return ExtractedDoc(pages, {**meta, "n_pages": len(pages), "table": True,
+                                "tables": [t.to_json() for t in tables if t.grid]})  # fmt: skip

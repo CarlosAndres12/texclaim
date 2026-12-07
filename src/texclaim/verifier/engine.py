@@ -55,6 +55,8 @@ class Record:
     output_tokens: int | None = None
     cost_usd: float | None = None
     raw_response: str | None = None
+    table_json: str = ""  # the table lookup the result rests on (texclaim.tables), JSON
+    calls: int = 1  # model calls it took (0: decided in code with a cached extraction)
 
 
 def deterministic_record(unit: Unit) -> Record:
@@ -90,15 +92,15 @@ def store_result(
         "INSERT INTO verification_results(unit_key, run_id, created_at, origin, verdict,"
         " reason_code, citation_function, evidence_scope, claim_scope, analysis, what_is_wrong,"
         " what_source_says, suggested_fix, confidence, evidence_json, needs_review, model,"
-        " prompt_version, input_tokens, output_tokens, cost_usd, raw_response, context_hash)"
-        " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        " prompt_version, input_tokens, output_tokens, cost_usd, raw_response, context_hash,"
+        " table_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         (
             unit_key, run_id, datetime.now(UTC).isoformat(), r.origin, r.verdict, r.reason_code,
             r.citation_function, r.evidence_scope, r.claim_scope, r.analysis, r.what_is_wrong,
             r.what_source_says, r.suggested_fix, r.confidence,
             json.dumps(r.evidence, ensure_ascii=False), int(r.needs_review), r.model,
             r.prompt_version, r.input_tokens, r.output_tokens, r.cost_usd, r.raw_response,
-            context_hash,
+            context_hash, r.table_json or "",
         ),
     )  # fmt: skip
     return cur.lastrowid
@@ -159,6 +161,26 @@ async def verify_unit(
         filter(None, [unit.text_norm, unit.attributed_span, unit.prenote, unit.postnote])
     )
     mlang = claim_language(unit)
+    table = None
+    if getattr(unit, "has_tables", False):  # figures looked up in tables first (phase 27b)
+        from texclaim.tables import service as tables
+
+        try:
+            table = await tables.attempt(unit, conn, verifier, cache, report_language, mlang)
+        except Exception as e:  # noqa: BLE001 - a table problem never stops the usual check
+            import logging
+
+            logging.getLogger(__name__).warning("table lookup failed: %s", e)
+            table = None
+        if table is not None and table.record is not None:
+            table.record.table_json = tables.info_json(table.info)
+            table.record.calls = table.calls
+            table.record.model = getattr(verifier, "model", None)
+            return table.record
+        if table is not None and table.note:
+            from dataclasses import replace
+
+            unit = replace(unit, table_note=table.note)
     slang = (unit.source_language or "").split("-")[0].lower()
     if unit.strategy == "passages" and slang and slang != mlang and corpus_free(unit):
         terms = cache.get_terms(unit.claim_hash, slang) if cache else None
@@ -185,6 +207,9 @@ async def verify_unit(
             statement=unit.text_norm if _structured(unit) else None,
         )
     )
+    if table is not None and table.blocks:  # the candidate rows come first
+        ev = Evidence(ev.strategy, ev.scope, table.blocks + ev.blocks, ev.page_labels,
+                      ev.page_starts)  # fmt: skip
     if not ev.blocks:
         return Record("deterministic", "UNCHECKABLE", "EXTRACTION_FAILED", "none",
                       prompt_version=PROMPT_VERSION)  # fmt: skip
@@ -244,6 +269,13 @@ async def verify_unit(
         final.quotes, False, getattr(verifier, "model", None), PROMPT_VERSION,
         in_tok, out_tok, cost, raw,
     )  # fmt: skip
+    if table is not None and table.info:
+        from texclaim.tables.service import info_json
+
+        rec.table_json = info_json(table.info)
+        rec.cost_usd = None if rec.cost_usd is None and not table.cost else (
+            (rec.cost_usd or 0.0) + table.cost)  # fmt: skip
+        rec.calls += table.calls
     if final.problems:
         rec.needs_review = True
         if final.quote_problem:
@@ -322,7 +354,7 @@ async def run_queue(
             async with write_lock:
                 store_result(conn, run_id, u.unit_key, rec, u.context_hash)
                 out.verified += 1
-                out.llm_calls += 1
+                out.llm_calls += rec.calls
                 out.cost_usd += rec.cost_usd or 0.0
             if on_result:
                 on_result(u, rec)

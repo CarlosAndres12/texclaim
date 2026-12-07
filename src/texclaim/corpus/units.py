@@ -9,6 +9,7 @@ a premise context (cascade rule R13).
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import sqlite3
 
 from texclaim.config import Settings
@@ -17,6 +18,8 @@ from texclaim.corpus.retrieve import build_evidence, select
 from texclaim.corpus.service import Library
 from texclaim.models import CitationRec, Unit
 from texclaim.planner import claim_language, unit_key
+from texclaim.tables import TABLE_VERSION
+from texclaim.tables.service import corpus_tables, wants
 
 
 def attach(claims) -> int:
@@ -111,6 +114,15 @@ def assign(
             u.source_status = "FULL_TEXT"
             source = sel.key_source(lib)
             u.corpus_evidence = build_evidence(lib, u.corpus_chunks)
+            if settings.tables.enabled and wants(u):  # figures looked up in the folder's tables
+                found = corpus_tables(lib, u.text_norm, [p.ref for p in sel.picks])
+                if found:
+                    u.corpus_tables = [(ref, doc, items) for ref, doc, items, _sha in found]
+                    u.has_tables = True
+                    shas = ",".join(f"{ref}={sha}" for ref, _d, _i, sha in found)
+                    source += f"|tables:{TABLE_VERSION}:" + hashlib.sha256(
+                        shas.encode()).hexdigest()[:16]  # fmt: skip
+                    stats["tables"] = stats.get("tables", 0) + 1
         old = u.unit_key
         u.unit_key = unit_key(
             claim_hash=u.claim_hash, bib_key=u.bib_key, prenote=u.prenote, postnote=u.postnote,
