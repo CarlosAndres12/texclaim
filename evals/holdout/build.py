@@ -808,6 +808,10 @@ def cmd_calibrate(a) -> None:
 MANIFEST_SKIP = ("cache/", "runs/", "tranche-b/cache/", "tranche-b/runs/")
 
 
+# Logs and the driver script change as runs append to them; they are not part of the sealed set.
+MANIFEST_SKIP_SUFFIXES = (".db-wal", ".db-shm", ".lock", ".log", "calls.jsonl", ".sh")
+
+
 def sealed_files() -> list[Path]:
     out = []
     for p in sorted(SEALED.rglob("*")):
@@ -815,7 +819,7 @@ def sealed_files() -> list[Path]:
             continue
         rel = p.relative_to(SEALED).as_posix()
         if rel.startswith(MANIFEST_SKIP) or "/.texclaim/logs/" in f"/{rel}" or \
-                rel.endswith((".db-wal", ".db-shm", ".lock")):  # fmt: skip
+                rel.endswith(MANIFEST_SKIP_SUFFIXES):  # fmt: skip
             continue
         out.append(p)
     return out

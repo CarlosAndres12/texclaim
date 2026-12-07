@@ -524,7 +524,10 @@ def main(argv: list[str] | None = None) -> int:
     models: set[str] = {str(cfg.get("model"))}
     started = time.perf_counter()
     for r in range(a.runs):
-        run_dir = base / f"r{r + 1}-{datetime.now(UTC):%Y%m%dT%H%M%S}"
+        stamp = f"{datetime.now(UTC):%Y%m%dT%H%M%S}"
+        n = 0
+        while (run_dir := base / f"r{r + 1}-{stamp}{f'-{n}' if n else ''}").exists():
+            n += 1  # a repeat (--burn) run can start within the same second
         cache = run_dir / "cache"
         run_dir.mkdir(parents=True)
         per: dict[str, dict] = {}
