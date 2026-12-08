@@ -1,0 +1,6 @@
+{"at": "2026-12-06T21:37:36", "role": "labeler_1", "doc": "gnn_en", "model": "gemini-4-neon-medium", "seconds": 3.1, "status": "QUOTA", "input_tokens": null, "output_tokens": null, "thinking_tokens": null}
+{"at": "2026-12-06T21:37:36", "role": "labeler_1", "doc": "eficiencia_es", "model": "gemini-4-neon-medium", "seconds": 3.3, "status": "QUOTA", "input_tokens": null, "output_tokens": null, "thinking_tokens": null}
+{"at": "2026-12-06T21:46:34", "role": "labeler_1", "doc": "eficiencia_es", "model": "gemini-4-neon-medium", "seconds": 156.9, "status": "SUCCESS", "input_tokens": 18809, "output_tokens": 20298, "thinking_tokens": 15378}
+{"at": "2026-12-06T21:46:47", "role": "labeler_1", "doc": "gnn_en", "model": "gemini-4-neon-medium", "seconds": 170.0, "status": "SUCCESS", "input_tokens": 18833, "output_tokens": 21690, "thinking_tokens": 13956}
+{"at": "2026-12-06T21:48:44", "role": "adjudicator", "doc": "eficiencia_es", "model": "gemini-4-hydrogen-high", "seconds": 129.8, "status": "SUCCESS", "input_tokens": 31563, "output_tokens": 35172, "thinking_tokens": 28399}
+{"at": "2026-12-06T21:49:08", "role": "adjudicator", "doc": "gnn_en", "model": "gemini-4-hydrogen-high", "seconds": 141.0, "status": "SUCCESS", "input_tokens": 36257, "output_tokens": 34115, "thinking_tokens": 24617}

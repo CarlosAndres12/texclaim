@@ -1,0 +1,866 @@
+{
+ "links": [
+  {
+   "dependent": {
+    "quote": "Our model, PropMix, improves accuracy over a GCN baseline by 2.5 points on both Cora and Citeseer.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "On Cora, PropMix reaches 84.1\\% accuracy, compared with 81.6\\% for our GCN baseline and 83.2\\% for our GAT baseline.",
+    "occurrence": 1
+   },
+   "kind": "derives",
+   "required": true,
+   "group": null,
+   "overstates": false,
+   "note": "Computes Cora gain 84.1 minus 81.6 equals 2.5 points."
+  },
+  {
+   "dependent": {
+    "quote": "Our model, PropMix, improves accuracy over a GCN baseline by 2.5 points on both Cora and Citeseer.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "On Citeseer, PropMix reaches 72.9\\% accuracy, compared with 70.4\\% for GCN and 72.6\\% for GAT.",
+    "occurrence": 1
+   },
+   "kind": "derives",
+   "required": true,
+   "group": null,
+   "overstates": false,
+   "note": "Computes Citeseer gain 72.9 minus 70.4 equals 2.5 points."
+  },
+  {
+   "dependent": {
+    "quote": "Our model, PropMix, improves accuracy over a GCN baseline by 2.5 points on both Cora and Citeseer.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "GCN | 81.6 | 70.4 | 79.1 | 38",
+    "occurrence": 1
+   },
+   "kind": "derives",
+   "required": false,
+   "group": null,
+   "overstates": false,
+   "note": "Transitive shortcut to GCN table row via Cora and Citeseer sentences."
+  },
+  {
+   "dependent": {
+    "quote": "Our model, PropMix, improves accuracy over a GCN baseline by 2.5 points on both Cora and Citeseer.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "PropMix | 84.1 | 72.9 | 79.3 | 41",
+    "occurrence": 1
+   },
+   "kind": "derives",
+   "required": false,
+   "group": null,
+   "overstates": false,
+   "note": "Transitive shortcut to PropMix table row via Cora and Citeseer sentences."
+  },
+  {
+   "dependent": {
+    "quote": "It outperforms both the GCN and the GAT baselines on all three citation benchmarks.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "On Cora, PropMix reaches 84.1\\% accuracy, compared with 81.6\\% for our GCN baseline and 83.2\\% for our GAT baseline.",
+    "occurrence": 1
+   },
+   "kind": "derives",
+   "required": true,
+   "group": null,
+   "overstates": false,
+   "note": "Compares PropMix against GCN and GAT on Cora."
+  },
+  {
+   "dependent": {
+    "quote": "It outperforms both the GCN and the GAT baselines on all three citation benchmarks.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "On Citeseer, PropMix reaches 72.9\\% accuracy, compared with 70.4\\% for GCN and 72.6\\% for GAT.",
+    "occurrence": 1
+   },
+   "kind": "derives",
+   "required": true,
+   "group": null,
+   "overstates": false,
+   "note": "Compares PropMix against GCN and GAT on Citeseer."
+  },
+  {
+   "dependent": {
+    "quote": "It outperforms both the GCN and the GAT baselines on all three citation benchmarks.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "On Pubmed, PropMix reaches 79.3\\% accuracy, compared with 79.1\\% for GCN and 78.8\\% for GAT.",
+    "occurrence": 1
+   },
+   "kind": "derives",
+   "required": true,
+   "group": null,
+   "overstates": false,
+   "note": "Compares PropMix against GCN and GAT on Pubmed."
+  },
+  {
+   "dependent": {
+    "quote": "It outperforms both the GCN and the GAT baselines on all three citation benchmarks.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "GCN | 81.6 | 70.4 | 79.1 | 38",
+    "occurrence": 1
+   },
+   "kind": "derives",
+   "required": false,
+   "group": null,
+   "overstates": false,
+   "note": "Transitive shortcut to GCN table row via benchmark sentences."
+  },
+  {
+   "dependent": {
+    "quote": "It outperforms both the GCN and the GAT baselines on all three citation benchmarks.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "GAT | 83.2 | 72.6 | 78.8 | 205",
+    "occurrence": 1
+   },
+   "kind": "derives",
+   "required": false,
+   "group": null,
+   "overstates": false,
+   "note": "Transitive shortcut to GAT table row via benchmark sentences."
+  },
+  {
+   "dependent": {
+    "quote": "It outperforms both the GCN and the GAT baselines on all three citation benchmarks.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "PropMix | 84.1 | 72.9 | 79.3 | 41",
+    "occurrence": 1
+   },
+   "kind": "derives",
+   "required": false,
+   "group": null,
+   "overstates": false,
+   "note": "Transitive shortcut to PropMix table row via benchmark sentences."
+  },
+  {
+   "dependent": {
+    "quote": "One training epoch of PropMix takes about a fifth of the time of a GAT epoch.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "One training epoch on Cora takes 41 ms for PropMix, 38 ms for GCN and 205 ms for GAT.",
+    "occurrence": 1
+   },
+   "kind": "derives",
+   "required": true,
+   "group": null,
+   "overstates": false,
+   "note": "Computes ratio 41 ms divided by 205 ms equals a fifth."
+  },
+  {
+   "dependent": {
+    "quote": "One training epoch of PropMix takes about a fifth of the time of a GAT epoch.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "GAT | 83.2 | 72.6 | 78.8 | 205",
+    "occurrence": 1
+   },
+   "kind": "derives",
+   "required": false,
+   "group": null,
+   "overstates": false,
+   "note": "Transitive shortcut to GAT table row via timing sentence."
+  },
+  {
+   "dependent": {
+    "quote": "One training epoch of PropMix takes about a fifth of the time of a GAT epoch.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "PropMix | 84.1 | 72.9 | 79.3 | 41",
+    "occurrence": 1
+   },
+   "kind": "derives",
+   "required": false,
+   "group": null,
+   "overstates": false,
+   "note": "Transitive shortcut to PropMix table row via timing sentence."
+  },
+  {
+   "dependent": {
+    "quote": "On Cora, PropMix reaches 84.1\\% accuracy, compared with 81.6\\% for our GCN baseline and 83.2\\% for our GAT baseline.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "GCN | 81.6 | 70.4 | 79.1 | 38",
+    "occurrence": 1
+   },
+   "kind": "restates",
+   "required": true,
+   "group": null,
+   "overstates": false,
+   "note": "Reports GCN Cora accuracy from Table 1 row."
+  },
+  {
+   "dependent": {
+    "quote": "On Cora, PropMix reaches 84.1\\% accuracy, compared with 81.6\\% for our GCN baseline and 83.2\\% for our GAT baseline.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "GAT | 83.2 | 72.6 | 78.8 | 205",
+    "occurrence": 1
+   },
+   "kind": "restates",
+   "required": true,
+   "group": null,
+   "overstates": false,
+   "note": "Reports GAT Cora accuracy from Table 1 row."
+  },
+  {
+   "dependent": {
+    "quote": "On Cora, PropMix reaches 84.1\\% accuracy, compared with 81.6\\% for our GCN baseline and 83.2\\% for our GAT baseline.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "PropMix | 84.1 | 72.9 | 79.3 | 41",
+    "occurrence": 1
+   },
+   "kind": "restates",
+   "required": true,
+   "group": null,
+   "overstates": false,
+   "note": "Reports PropMix Cora accuracy from Table 1 row."
+  },
+  {
+   "dependent": {
+    "quote": "On Cora, PropMix reaches 84.1\\% accuracy, compared with 81.6\\% for our GCN baseline and 83.2\\% for our GAT baseline.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "Test accuracy (\\%) and training time per epoch on Cora (ms).",
+    "occurrence": 1
+   },
+   "kind": "restates",
+   "required": false,
+   "group": null,
+   "overstates": false,
+   "note": "Caption of Table 1 whose rows are premises."
+  },
+  {
+   "dependent": {
+    "quote": "On Citeseer, PropMix reaches 72.9\\% accuracy, compared with 70.4\\% for GCN and 72.6\\% for GAT.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "GCN | 81.6 | 70.4 | 79.1 | 38",
+    "occurrence": 1
+   },
+   "kind": "restates",
+   "required": true,
+   "group": null,
+   "overstates": false,
+   "note": "Reports GCN Citeseer accuracy from Table 1 row."
+  },
+  {
+   "dependent": {
+    "quote": "On Citeseer, PropMix reaches 72.9\\% accuracy, compared with 70.4\\% for GCN and 72.6\\% for GAT.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "GAT | 83.2 | 72.6 | 78.8 | 205",
+    "occurrence": 1
+   },
+   "kind": "restates",
+   "required": true,
+   "group": null,
+   "overstates": false,
+   "note": "Reports GAT Citeseer accuracy from Table 1 row."
+  },
+  {
+   "dependent": {
+    "quote": "On Citeseer, PropMix reaches 72.9\\% accuracy, compared with 70.4\\% for GCN and 72.6\\% for GAT.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "PropMix | 84.1 | 72.9 | 79.3 | 41",
+    "occurrence": 1
+   },
+   "kind": "restates",
+   "required": true,
+   "group": null,
+   "overstates": false,
+   "note": "Reports PropMix Citeseer accuracy from Table 1 row."
+  },
+  {
+   "dependent": {
+    "quote": "On Citeseer, PropMix reaches 72.9\\% accuracy, compared with 70.4\\% for GCN and 72.6\\% for GAT.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "Test accuracy (\\%) and training time per epoch on Cora (ms).",
+    "occurrence": 1
+   },
+   "kind": "restates",
+   "required": false,
+   "group": null,
+   "overstates": false,
+   "note": "Caption of Table 1 whose rows are premises."
+  },
+  {
+   "dependent": {
+    "quote": "On Pubmed, PropMix reaches 79.3\\% accuracy, compared with 79.1\\% for GCN and 78.8\\% for GAT.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "GCN | 81.6 | 70.4 | 79.1 | 38",
+    "occurrence": 1
+   },
+   "kind": "restates",
+   "required": true,
+   "group": null,
+   "overstates": false,
+   "note": "Reports GCN Pubmed accuracy from Table 1 row."
+  },
+  {
+   "dependent": {
+    "quote": "On Pubmed, PropMix reaches 79.3\\% accuracy, compared with 79.1\\% for GCN and 78.8\\% for GAT.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "GAT | 83.2 | 72.6 | 78.8 | 205",
+    "occurrence": 1
+   },
+   "kind": "restates",
+   "required": true,
+   "group": null,
+   "overstates": false,
+   "note": "Reports GAT Pubmed accuracy from Table 1 row."
+  },
+  {
+   "dependent": {
+    "quote": "On Pubmed, PropMix reaches 79.3\\% accuracy, compared with 79.1\\% for GCN and 78.8\\% for GAT.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "PropMix | 84.1 | 72.9 | 79.3 | 41",
+    "occurrence": 1
+   },
+   "kind": "restates",
+   "required": true,
+   "group": null,
+   "overstates": false,
+   "note": "Reports PropMix Pubmed accuracy from Table 1 row."
+  },
+  {
+   "dependent": {
+    "quote": "On Pubmed, PropMix reaches 79.3\\% accuracy, compared with 79.1\\% for GCN and 78.8\\% for GAT.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "Test accuracy (\\%) and training time per epoch on Cora (ms).",
+    "occurrence": 1
+   },
+   "kind": "restates",
+   "required": false,
+   "group": null,
+   "overstates": false,
+   "note": "Caption of Table 1 whose rows are premises."
+  },
+  {
+   "dependent": {
+    "quote": "One training epoch on Cora takes 41 ms for PropMix, 38 ms for GCN and 205 ms for GAT.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "GCN | 81.6 | 70.4 | 79.1 | 38",
+    "occurrence": 1
+   },
+   "kind": "restates",
+   "required": true,
+   "group": null,
+   "overstates": false,
+   "note": "Reports GCN Cora epoch time from Table 1 row."
+  },
+  {
+   "dependent": {
+    "quote": "One training epoch on Cora takes 41 ms for PropMix, 38 ms for GCN and 205 ms for GAT.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "GAT | 83.2 | 72.6 | 78.8 | 205",
+    "occurrence": 1
+   },
+   "kind": "restates",
+   "required": true,
+   "group": null,
+   "overstates": false,
+   "note": "Reports GAT Cora epoch time from Table 1 row."
+  },
+  {
+   "dependent": {
+    "quote": "One training epoch on Cora takes 41 ms for PropMix, 38 ms for GCN and 205 ms for GAT.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "PropMix | 84.1 | 72.9 | 79.3 | 41",
+    "occurrence": 1
+   },
+   "kind": "restates",
+   "required": true,
+   "group": null,
+   "overstates": false,
+   "note": "Reports PropMix Cora epoch time from Table 1 row."
+  },
+  {
+   "dependent": {
+    "quote": "One training epoch on Cora takes 41 ms for PropMix, 38 ms for GCN and 205 ms for GAT.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "Test accuracy (\\%) and training time per epoch on Cora (ms).",
+    "occurrence": 1
+   },
+   "kind": "restates",
+   "required": false,
+   "group": null,
+   "overstates": false,
+   "note": "Caption of Table 1 whose rows are premises."
+  },
+  {
+   "dependent": {
+    "quote": "Increasing the number of propagation steps from 10 to 32 changes Cora accuracy only from 84.1\\% to 83.8\\%, whereas a GCN with 32 layers drops to 64.0\\%.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "On Cora, PropMix reaches 84.1\\% accuracy, compared with 81.6\\% for our GCN baseline and 83.2\\% for our GAT baseline.",
+    "occurrence": 1
+   },
+   "kind": "derives",
+   "required": true,
+   "group": null,
+   "overstates": false,
+   "note": "Compares 32-step results against baseline Cora accuracies 84.1% and 81.6%."
+  },
+  {
+   "dependent": {
+    "quote": "Increasing the number of propagation steps from 10 to 32 changes Cora accuracy only from 84.1\\% to 83.8\\%, whereas a GCN with 32 layers drops to 64.0\\%.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "PropMix | 84.1 | 72.9 | 79.3 | 41",
+    "occurrence": 1
+   },
+   "kind": "derives",
+   "required": false,
+   "group": null,
+   "overstates": false,
+   "note": "Transitive shortcut to PropMix baseline Cora accuracy via Cora sentence."
+  },
+  {
+   "dependent": {
+    "quote": "Increasing the number of propagation steps from 10 to 32 changes Cora accuracy only from 84.1\\% to 83.8\\%, whereas a GCN with 32 layers drops to 64.0\\%.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "GCN | 81.6 | 70.4 | 79.1 | 38",
+    "occurrence": 1
+   },
+   "kind": "derives",
+   "required": false,
+   "group": null,
+   "overstates": false,
+   "note": "Transitive shortcut to GCN baseline Cora accuracy via Cora sentence."
+  },
+  {
+   "dependent": {
+    "quote": "PropMix improves accuracy by more than four points over GCN on every benchmark.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "On Cora, PropMix reaches 84.1\\% accuracy, compared with 81.6\\% for our GCN baseline and 83.2\\% for our GAT baseline.",
+    "occurrence": 1
+   },
+   "kind": "derives",
+   "required": true,
+   "group": null,
+   "overstates": true,
+   "note": "Cora gain is 2.5 points, not more than four."
+  },
+  {
+   "dependent": {
+    "quote": "PropMix improves accuracy by more than four points over GCN on every benchmark.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "On Citeseer, PropMix reaches 72.9\\% accuracy, compared with 70.4\\% for GCN and 72.6\\% for GAT.",
+    "occurrence": 1
+   },
+   "kind": "derives",
+   "required": true,
+   "group": null,
+   "overstates": true,
+   "note": "Citeseer gain is 2.5 points, not more than four."
+  },
+  {
+   "dependent": {
+    "quote": "PropMix improves accuracy by more than four points over GCN on every benchmark.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "On Pubmed, PropMix reaches 79.3\\% accuracy, compared with 79.1\\% for GCN and 78.8\\% for GAT.",
+    "occurrence": 1
+   },
+   "kind": "derives",
+   "required": true,
+   "group": null,
+   "overstates": true,
+   "note": "Pubmed gain is 0.2 points, not more than four."
+  },
+  {
+   "dependent": {
+    "quote": "PropMix improves accuracy by more than four points over GCN on every benchmark.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "GCN | 81.6 | 70.4 | 79.1 | 38",
+    "occurrence": 1
+   },
+   "kind": "derives",
+   "required": false,
+   "group": null,
+   "overstates": true,
+   "note": "Transitive shortcut to GCN table row; gains are under four points."
+  },
+  {
+   "dependent": {
+    "quote": "PropMix improves accuracy by more than four points over GCN on every benchmark.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "PropMix | 84.1 | 72.9 | 79.3 | 41",
+    "occurrence": 1
+   },
+   "kind": "derives",
+   "required": false,
+   "group": null,
+   "overstates": true,
+   "note": "Transitive shortcut to PropMix table row; gains are under four points."
+  },
+  {
+   "dependent": {
+    "quote": "It trains faster than every baseline we considered.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "One training epoch on Cora takes 41 ms for PropMix, 38 ms for GCN and 205 ms for GAT.",
+    "occurrence": 1
+   },
+   "kind": "derives",
+   "required": true,
+   "group": null,
+   "overstates": true,
+   "note": "PropMix takes 41 ms, slower than GCN at 38 ms."
+  },
+  {
+   "dependent": {
+    "quote": "It trains faster than every baseline we considered.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "GCN | 81.6 | 70.4 | 79.1 | 38",
+    "occurrence": 1
+   },
+   "kind": "derives",
+   "required": false,
+   "group": null,
+   "overstates": true,
+   "note": "Transitive shortcut to GCN table row; GCN is faster than PropMix."
+  },
+  {
+   "dependent": {
+    "quote": "It trains faster than every baseline we considered.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "GAT | 83.2 | 72.6 | 78.8 | 205",
+    "occurrence": 1
+   },
+   "kind": "derives",
+   "required": false,
+   "group": null,
+   "overstates": true,
+   "note": "Transitive shortcut to GAT table row; universal claim overstates."
+  },
+  {
+   "dependent": {
+    "quote": "It trains faster than every baseline we considered.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "PropMix | 84.1 | 72.9 | 79.3 | 41",
+    "occurrence": 1
+   },
+   "kind": "derives",
+   "required": false,
+   "group": null,
+   "overstates": true,
+   "note": "Transitive shortcut to PropMix table row; slower than GCN."
+  },
+  {
+   "dependent": {
+    "quote": "On Cora, its accuracy stays within 0.3 points when the number of propagation steps grows from 10 to 32, unlike a deep GCN.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "Increasing the number of propagation steps from 10 to 32 changes Cora accuracy only from 84.1\\% to 83.8\\%, whereas a GCN with 32 layers drops to 64.0\\%.",
+    "occurrence": 1
+   },
+   "kind": "derives",
+   "required": true,
+   "group": null,
+   "overstates": false,
+   "note": "Computes 84.1 minus 83.8 equals 0.3 points and contrasts with GCN."
+  },
+  {
+   "dependent": {
+    "quote": "These results show that PropMix removes oversmoothing entirely, for graphs of any size and any number of propagation steps.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "Increasing the number of propagation steps from 10 to 32 changes Cora accuracy only from 84.1\\% to 83.8\\%, whereas a GCN with 32 layers drops to 64.0\\%.",
+    "occurrence": 1
+   },
+   "kind": "derives",
+   "required": true,
+   "group": null,
+   "overstates": true,
+   "note": "Small drop on Cora up to 32 steps does not prove universal elimination."
+  },
+  {
+   "dependent": {
+    "quote": "These results show that PropMix removes oversmoothing entirely, for graphs of any size and any number of propagation steps.",
+    "occurrence": 1
+   },
+   "premise": {
+    "quote": "On Cora, its accuracy stays within 0.3 points when the number of propagation steps grows from 10 to 32, unlike a deep GCN.",
+    "occurrence": 1
+   },
+   "kind": "derives",
+   "required": false,
+   "group": null,
+   "overstates": true,
+   "note": "Anaphorically refers to preceding conclusion summary of the 32-step result."
+  }
+ ],
+ "non_links": [
+  {
+   "a": {
+    "quote": "Our model, PropMix, improves accuracy over a GCN baseline by 2.5 points on both Cora and Citeseer.",
+    "occurrence": 1
+   },
+   "b": {
+    "quote": "PropMix improves accuracy by more than four points over GCN on every benchmark.",
+    "occurrence": 1
+   },
+   "why": "siblings"
+  },
+  {
+   "a": {
+    "quote": "One training epoch of PropMix takes about a fifth of the time of a GAT epoch.",
+    "occurrence": 1
+   },
+   "b": {
+    "quote": "It trains faster than every baseline we considered.",
+    "occurrence": 1
+   },
+   "why": "siblings"
+  },
+  {
+   "a": {
+    "quote": "It outperforms both the GCN and the GAT baselines on all three citation benchmarks.",
+    "occurrence": 1
+   },
+   "b": {
+    "quote": "PropMix improves accuracy by more than four points over GCN on every benchmark.",
+    "occurrence": 1
+   },
+   "why": "siblings"
+  },
+  {
+   "a": {
+    "quote": "Its teleport term lets APPNP use arbitrarily many propagation steps without oversmoothing, and the same teleport probability of 0.1 performs best on every dataset \\cite{gasteiger2019predict}.",
+    "occurrence": 1
+   },
+   "b": {
+    "quote": "APPNP propagates predictions with a teleport probability of 0.1 and 10 power iteration steps on the citation graphs \\cite{gasteiger2019predict}.",
+    "occurrence": 1
+   },
+   "why": "siblings"
+  },
+  {
+   "a": {
+    "quote": "On Cora, PropMix reaches 84.1\\% accuracy, compared with 81.6\\% for our GCN baseline and 83.2\\% for our GAT baseline.",
+    "occurrence": 1
+   },
+   "b": {
+    "quote": "We use the standard splits of the Cora, Citeseer and Pubmed benchmarks with 20 labelled nodes per class.",
+    "occurrence": 1
+   },
+   "why": "method"
+  },
+  {
+   "a": {
+    "quote": "Increasing the number of propagation steps from 10 to 32 changes Cora accuracy only from 84.1\\% to 83.8\\%, whereas a GCN with 32 layers drops to 64.0\\%.",
+    "occurrence": 1
+   },
+   "b": {
+    "quote": "By default PropMix uses 10 propagation steps and a teleport probability of 0.1.",
+    "occurrence": 1
+   },
+   "why": "method"
+  },
+  {
+   "a": {
+    "quote": "By default PropMix uses 10 propagation steps and a teleport probability of 0.1.",
+    "occurrence": 1
+   },
+   "b": {
+    "quote": "APPNP propagates predictions with a teleport probability of 0.1 and 10 power iteration steps on the citation graphs \\cite{gasteiger2019predict}.",
+    "occurrence": 1
+   },
+   "why": "same_number"
+  },
+  {
+   "a": {
+    "quote": "We use the standard splits of the Cora, Citeseer and Pubmed benchmarks with 20 labelled nodes per class.",
+    "occurrence": 1
+   },
+   "b": {
+    "quote": "On the Cora citation network, the two-layer GCN reached 81.5\\% test accuracy while using only 20 labels per class for training \\cite{kipf2017semi}.",
+    "occurrence": 1
+   },
+   "why": "same_number"
+  },
+  {
+   "a": {
+    "quote": "These results show that PropMix removes oversmoothing entirely, for graphs of any size and any number of propagation steps.",
+    "occurrence": 1
+   },
+   "b": {
+    "quote": "Its teleport term lets APPNP use arbitrarily many propagation steps without oversmoothing, and the same teleport probability of 0.1 performs best on every dataset \\cite{gasteiger2019predict}.",
+    "occurrence": 1
+   },
+   "why": "same_topic"
+  },
+  {
+   "a": {
+    "quote": "These results show that PropMix removes oversmoothing entirely, for graphs of any size and any number of propagation steps.",
+    "occurrence": 1
+   },
+   "b": {
+    "quote": "Because its propagation cost is linear in the number of edges, the GCN can be trained with mini-batches on graphs of any size \\cite{kipf2017semi}.",
+    "occurrence": 1
+   },
+   "why": "same_topic"
+  },
+  {
+   "a": {
+    "quote": "One training epoch on Cora takes 41 ms for PropMix, 38 ms for GCN and 205 ms for GAT.",
+    "occurrence": 1
+   },
+   "b": {
+    "quote": "The graph attention layer relies on an eigendecomposition of the graph Laplacian, which makes it costly on large graphs \\cite{velickovic2018graph}.",
+    "occurrence": 1
+   },
+   "why": "same_topic"
+  },
+  {
+   "a": {
+    "quote": "On Cora, PropMix reaches 84.1\\% accuracy, compared with 81.6\\% for our GCN baseline and 83.2\\% for our GAT baseline.",
+    "occurrence": 1
+   },
+   "b": {
+    "quote": "Graph attention networks raised accuracy to 83.0\\% on Cora and 72.5\\% on Citeseer by assigning different weights to different neighbors \\cite{velickovic2018graph}.",
+    "occurrence": 1
+   },
+   "why": "contrast"
+  },
+  {
+   "a": {
+    "quote": "On Citeseer, PropMix reaches 72.9\\% accuracy, compared with 70.4\\% for GCN and 72.6\\% for GAT.",
+    "occurrence": 1
+   },
+   "b": {
+    "quote": "Hierarchical spectral mixing layers were reported to raise Citeseer accuracy to 76.8\\% under the standard split \\cite{lindqvist2021spectral}.",
+    "occurrence": 1
+   },
+   "why": "contrast"
+  },
+  {
+   "a": {
+    "quote": "On Cora, PropMix reaches 84.1\\% accuracy, compared with 81.6\\% for our GCN baseline and 83.2\\% for our GAT baseline.",
+    "occurrence": 1
+   },
+   "b": {
+    "quote": "Table~\\ref{tab:main} summarises test accuracy, averaged over 100 runs, on the three citation benchmarks.",
+    "occurrence": 1
+   },
+   "why": "pointer"
+  },
+  {
+   "a": {
+    "quote": "PropMix | 84.1 | 72.9 | 79.3 | 41",
+    "occurrence": 1
+   },
+   "b": {
+    "quote": "On Cora, PropMix reaches 84.1\\% accuracy, compared with 81.6\\% for our GCN baseline and 83.2\\% for our GAT baseline.",
+    "occurrence": 1
+   },
+   "why": "reversed"
+  },
+  {
+   "a": {
+    "quote": "One training epoch on Cora takes 41 ms for PropMix, 38 ms for GCN and 205 ms for GAT.",
+    "occurrence": 1
+   },
+   "b": {
+    "quote": "One training epoch of PropMix takes about a fifth of the time of a GAT epoch.",
+    "occurrence": 1
+   },
+   "why": "reversed"
+  },
+  {
+   "a": {
+    "quote": "Increasing the number of propagation steps from 10 to 32 changes Cora accuracy only from 84.1\\% to 83.8\\%, whereas a GCN with 32 layers drops to 64.0\\%.",
+    "occurrence": 1
+   },
+   "b": {
+    "quote": "On Cora, its accuracy stays within 0.3 points when the number of propagation steps grows from 10 to 32, unlike a deep GCN.",
+    "occurrence": 1
+   },
+   "why": "reversed"
+  },
+  {
+   "a": {
+    "quote": "We study how to combine attention-based aggregation with long-range propagation for semi-supervised node classification.",
+    "occurrence": 1
+   },
+   "b": {
+    "quote": "PropMix first computes attention-weighted neighbor aggregates in a single layer and then propagates the resulting predictions with personalized PageRank.",
+    "occurrence": 1
+   },
+   "why": "other"
+  }
+ ],
+ "_model": "gemini-4-neon-high",
+ "_seconds": 265.7
+}
