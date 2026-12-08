@@ -173,7 +173,14 @@ def write_config(folder: Path, cfg: dict) -> None:
     import tomllib  # noqa: F401 - the file must stay valid TOML
 
     lines = [CHECK_CONFIG_HEAD, "[dependencies]"]
-    for k, v in sorted((cfg.get("dependencies") or {}).items()):
+    dep = dict(cfg.get("dependencies") or {})
+    # The scorer measures the link checks themselves, so the product's measured-model gate
+    # (a verified link stays suggested when its check model is not on the measured list) must
+    # not hide them: the configuration's own check models count as trusted here.
+    models = [cfg.get("model"), dep.get("verify_model"), *(dep.get("verify_models") or [])]
+    trusted = list(dep.get("trusted_models") or [])
+    dep["trusted_models"] = trusted + [m for m in models if m and m not in trusted]
+    for k, v in sorted(dep.items()):
         lines.append(f"{k} = {json.dumps(v)}")
     (folder / ".texclaim").mkdir(exist_ok=True)
     (folder / ".texclaim" / "config.toml").write_text("\n".join(lines) + "\n", encoding="utf-8")
