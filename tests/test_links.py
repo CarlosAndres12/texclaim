@@ -60,6 +60,16 @@ PLAN = {
 }
 
 
+@pytest.fixture(autouse=True)
+def _checked_links_cascade(monkeypatch):
+    """These tests cover what the checks let cascade (`dependencies.auto_cascade = checked`);
+    the default holds every automatic link for a person (test_auto_cascade_default_holds)."""
+    from texclaim.deps import service
+
+    real = service.hold_automatic
+    monkeypatch.setattr(service, "hold_automatic", lambda links, mode: real(links, "checked"))
+
+
 def responder(req):
     if req.unit.bib_key != "@self":
         return default_output(req)
@@ -423,3 +433,19 @@ def test_graph_keeps_linked_claims(paper):
     for x in rep["links"]:
         assert x["dependent"] in keys and x["premise"] in keys
     assert load_graph(paper)["version"] == GRAPH_VERSION
+
+
+def test_auto_cascade_default_holds(monkeypatch):
+    """By default (auto_cascade = confirmed) no automatic link cascades: an active one stays
+    suggested and is marked held; `checked` keeps it active."""
+    monkeypatch.undo()  # the real hold, not this module's checked-mode stand-in
+    from texclaim.config import DependencySettings
+    from texclaim.deps import detect as dd
+    from texclaim.deps import service
+
+    assert DependencySettings().auto_cascade == "confirmed"
+    links = [dd.Link("A", "B", "derives", "evidence", "active")]
+    assert service.hold_automatic(links, "confirmed") == 1
+    assert links[0].status == "suggested" and links[0].detail["held"] is True
+    links = [dd.Link("A", "B", "derives", "evidence", "active")]
+    assert service.hold_automatic(links, "checked") == 0 and links[0].status == "active"

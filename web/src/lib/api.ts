@@ -41,6 +41,7 @@ export interface GlobalConfig {
     links_verify?: string;
     links_verify_checks?: number;
     links_verify_tiebreak?: boolean;
+    links_auto_cascade?: string;
     figures_enabled?: boolean;
   };
   /** the model that reads figures by default, or why none does */
@@ -100,6 +101,8 @@ export interface WebSettings {
   links_verify_models?: (string | null)[] | null;
   /** two checks that disagree (one link, one none) are decided by a third check */
   links_verify_tiebreak?: boolean | null;
+  /** confirmed (default): automatic links wait for you; checked: verified links cascade */
+  links_auto_cascade?: "confirmed" | "checked" | null;
   cascade_recheck?: "ask" | "auto" | "never" | null;
   /** the model that reads figures; null = the main model when it can; "none" = off */
   vision_model?: string | null;

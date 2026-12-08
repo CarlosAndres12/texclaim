@@ -84,6 +84,11 @@ class DependencySettings(BaseModel):
     # independent model calls and cascades only when they agree; with no usable model (none,
     # demo) automatic links stay suggested. off = the detectors' own statuses (phase 24 rule).
     verify: Literal["model", "off"] = "model"
+    # Which automatic links pass verdicts on. confirmed (default since the held-out scoring of
+    # 2026-12-08, PLAN_LINKS L4/L5): none; an automatic link that would cascade stays suggested
+    # ("the checks agree; confirm to apply") until a person confirms it. checked: the links the
+    # blind checks verify (and, with verify = off, the detectors' active links) cascade.
+    auto_cascade: Literal["confirmed", "checked"] = "confirmed"
     verify_model: str | None = None  # default: the main model
     # one model per check, by position: check 1, check 2, and the tie-break or third check
     # ("" = verify_model); a stronger model can be chosen for any of them

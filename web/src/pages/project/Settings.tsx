@@ -351,6 +351,12 @@ function Advanced({ s, set }: { s: WebSettings; set: <K extends keyof WebSetting
             options={[{ value: "__default", label: t("advanced.default", { value: t(`advanced.rule.${ruleOf({ links_verify_checks: d?.links_verify_checks ?? 2, links_verify_tiebreak: d?.links_verify_tiebreak ?? true } as WebSettings)}`) }) },
               ...RULES.map((r) => ({ value: r.value, label: t(`advanced.rule.${r.value}`) }))]} /></div>
         </Row>
+        <Row label={t("advanced.autoCascade")} hint={t("advanced.autoCascadeHint")}>
+          <div className="w-96"><Select ariaLabel={t("advanced.autoCascade")} value={s.links_auto_cascade ?? "__default"}
+            onValueChange={(v) => set("links_auto_cascade", v === "__default" ? null : (v as "confirmed" | "checked"))}
+            options={[{ value: "__default", label: t("advanced.default", { value: t(`advanced.autoCascadeMode.${d?.links_auto_cascade ?? "confirmed"}`) }) },
+              ...["confirmed", "checked"].map((v) => ({ value: v, label: t(`advanced.autoCascadeMode.${v}`) }))]} /></div>
+        </Row>
         <CheckModels s={s} set={set} measured={cfg?.measured_models ?? []} suggestions={cfg?.suggested_models ?? []} />
       </div>
     </details>

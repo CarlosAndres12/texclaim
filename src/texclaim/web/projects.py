@@ -11,6 +11,7 @@ import zipfile
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Literal
 
 import platformdirs
 
@@ -72,6 +73,9 @@ class WebSettings:
     # one model per check (check 1, check 2, tie-break or check 3); None entries = the default
     links_verify_models: list[str | None] | None = None
     links_verify_tiebreak: bool | None = None  # a third check decides two that disagree
+    # confirmed (default): no automatic link cascades until you confirm it; checked: the links
+    # the blind checks verify cascade
+    links_auto_cascade: Literal["confirmed", "checked"] | None = None
     cascade_recheck: str | None = None  # ask | auto | never
     vision_model: str | None = None  # the model that reads figures; "none" = off
     figures_enabled: bool | None = None  # check statements about figures (default on)
@@ -123,6 +127,7 @@ class WebSettings:
                 else None
             ),
             "dependencies.verify_tiebreak": self.links_verify_tiebreak,
+            "dependencies.auto_cascade": self.links_auto_cascade,
             "cascade.recheck": self.cascade_recheck,
             "vision_model": self.vision_model or None,
             "figures.enabled": self.figures_enabled,
