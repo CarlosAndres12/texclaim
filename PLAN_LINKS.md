@@ -239,6 +239,9 @@ PATH=$PWD/.venv/bin:$PATH PYTHONPATH=$PWD/src python evals/holdout/score.py eval
 PATH=$PWD/.venv/bin:$PATH PYTHONPATH=$PWD/src python evals/holdout/score.py evals/holdout/configs/fallback_c_strict.json --runs 3
 ```
 
+Since the fast tier (section 6b) these lines score the fixed sample within 5 minutes; add `--full`
+for the complete measurement the primary had.
+
 ## 6. L4 Evaluation once, and L5 the decision (pre-registered)
 
 - **Primary configuration**, named now: two checks + tie-break, 8 per request, `detect = auto`.
@@ -274,6 +277,59 @@ PATH=$PWD/.venv/bin:$PATH PYTHONPATH=$PWD/src python evals/holdout/score.py eval
 - **After L5**: cause analysis of errors (only now may anyone read per-link rows); the set is declared
   used and moves to development; any further tuning needs a new set.
 - Per-genre and per-detector numbers are descriptive only (a few dozen links each).
+
+## 6b. Fast tier and answer bank (2026-12-08)
+
+The primary's full L4 scoring took about 10 hours: every candidate link and hard negative of 14
+documents, two checks and a tie-break, three fresh runs, each `cli:codex` call its own process (20-30
+s) with 4 in flight, and every run asked everything again. Evaluations now work differently:
+
+- **Answer bank.** Every model answer an evaluation uses is stored once, under the exact request (model,
+  framing or prompt text, inputs) and a **repeat index** (r0, r1, r2). A run looks every answer up
+  first and asks only for missing ones. Re-scoring an unchanged configuration makes no call; a prompt
+  change re-asks only that prompt; adding a tie-break asks only the tie-break items; a configuration
+  that is a subset of another (alternative (a), one check, is the first check of the primary) is
+  scored from the bank. Run-to-run variation (C5) comes from the repeat indices, each filled once,
+  not from asking again every run. Link checks are banked per item (the check key: model, framing,
+  prompt version, the exact rendered pair), so a sample, another batch size or another configuration
+  reuses them; other evals bank per request (`TEXCLAIM_ANSWER_BANK`, read by the agent-CLI and
+  LiteLLM verifiers only when set). The held-out bank is `~/texclaim-holdout/bank/answers.db`, written
+  and read only by `score.py`; other banks are `evals/<eval>/results/bank/answers.db` (not committed).
+- **Fast tier** (`score.py` default, `--fast`): a fixed stratified sample per decision document
+  (natural and real): 4 required gold links, 2 acceptable gold links, 4 hard negatives and 2 wrong
+  candidates of the free detectors, the first in the order of a hash of the two statements' texts,
+  the document and the pool (rule version 1; never chosen by looking at answers; stress documents
+  not sampled). About 120 items per repeat on 10 decision documents, 3 repeats, 12 calls in
+  flight: about 100 calls cold, which fit 300 s at the measured 0.6-0.7 calls per second (p50 16-21
+  s, p90 26 s per call, development set). A hard deadline (300 s) stops new calls 30 s before it and
+  ends calls still running at it; the run is then reported incomplete with what was scored, and the
+  next run continues from the bank. Warm (nothing new to ask): seconds.
+- **What the fast tier measures**: the checks themselves on the sample (acceptance of required and
+  acceptable gold links, specificity on hard negatives, rejection of wrong free-detector candidates,
+  direction errors, an estimated precision over the free detectors' candidates), with document
+  bootstrap and Wilson intervals. Per run, with about 40 required links, 20 acceptable, 40 negatives
+  and 20 wrong candidates, the 95 % Wilson intervals are about ±0.15 on check recall (0.35-0.65 at
+  0.5), 0.80-0.97 on specificity at 0.92, ±0.2 on the acceptable and wrong pools; pooled over the
+  three repeats about half as wide (not independent: the same items). It does not run model links,
+  the cascade metrics (precision of cascading links, over-propagation, missed caps) or the re-check:
+  those need the full tier.
+- **Full tier** (`--full`): today's complete measurement, now through the bank (the re-check's
+  `texclaim check` requests too) and with 12 calls in flight and model links in parallel.
+- **Ledger**: every scoring appends a row with mode (fast/full), sample hash, bank hits and misses and
+  whether it was complete (a second table, added by `score.py` the first time). A second complete
+  scoring of the same configuration (full) or configuration and sample (fast) is still refused unless
+  `--burn`; an incomplete scoring may be continued (its answers are kept, nothing is re-drawn). The
+  primary's full L4 row stays the reference. The frozen L4 configurations and `L4.sha256` are
+  unchanged.
+
+**How L4/L5 use it.** The L5 decision stands on the primary's full scoring (it failed; the cascade now
+waits for a person). Fallback (c) and alternative (b) are measured first on the fast tier
+(`score.py configs/fallback_c_strict.json`, `configs/alt_b_second_model.json`; about 5 minutes each
+cold, their `cli:claude` checks being new). A configuration that looks able to pass the bars there
+gets a full scoring, which reuses every banked answer; as section 6 says, it would still need a fresh
+set before it cascades by default. `score.py --dev` runs the same tiers on the development papers
+(its own folder, bank and ledger under `evals/holdout/results-dev/`, no refusal); `make eval-fast
+MODEL=...` runs every evaluation's fast tier side by side within 300 s (see `evals/RESULTS.md`).
 
 ## 7. Order and size
 

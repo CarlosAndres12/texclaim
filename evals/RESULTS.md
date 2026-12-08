@@ -26,3 +26,30 @@ The rows of the table above whose source is one of the manuscript's own figures 
 | Model | Findings precision | Findings recall | False alarms | Verdict accuracy | CONTRADICTED | NOT_FOUND | SUPPORTED | UNCHECKABLE | Date |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `cli:codex/gpt-6-luna` | 1.00 (15/15) | 1.00 (15/15) | 0.00 (0/20) | 1.00 (37/37) | 1.00 (15/15) | 1.00 (2/2) | 1.00 (18/18) | 1.00 (2/2) | 2026-12-07 |
+
+## Fast tiers
+
+Kept as written by `python evals/papers.py --table` (everything from this heading on). Every model
+evaluation has a fast tier (the default) and a full one (`--full`); `make eval-fast MODEL=<model>`
+runs every fast tier side by side within 300 s (`evals/fast.py`). Each answers from its own answer
+bank first (`evals/<eval>/results/bank/`, not committed), so a run with nothing changed makes no
+model call; a tier the deadline cuts reports itself incomplete and the next run continues. Fast
+results go to `results/fast/` or `*-fast.json` (not committed, never in the tables above).
+Throughput measured with `cli:codex/gpt-6-luna`, 12 calls in flight: 14-21 s per call (p50), 26 s
+(p90), about 0.6-0.7 calls per second.
+
+| Tier | Fast sample | Cold (empty bank) | Warm |
+| --- | --- | --- | --- |
+| Held-out links (`holdout/score.py`) | per decision document 4 required, 2 acceptable gold links, 4 hard negatives, 2 wrong candidates; 3 repeats | about 100 calls, 150-200 s (estimate from the measured throughput) | seconds |
+| Development links (`score.py --dev`) | the same rule on the 3 natural development papers (24 items) | measured 21 calls, 49 s | measured 2 s, 0 calls; alternative (a) after the primary: 0 calls, 1 s |
+| Synthetic papers (`papers.py --set synthetic`) | 1 gold item per paper and intended verdict, every unit of its key (18 of 47 keys, 58 of 128 items), original and planted | 144 requests, about 240 s (2 per verdict was cut at 278 s with 54 calls refused, measured) | measured 13 s, 0 calls |
+| Example papers (`papers.py`) | 2 per paper and verdict (12 of 19 keys) | about 50 calls, 90-120 s (estimate) | about 15 s |
+| Links (`deps/score.py`) | `gnn_en`, `eficiencia_es` | about 55 calls, 100-150 s (estimate) | about 10 s |
+| Folder of documents (`corpus/run.py check`) | the whole set (44 statements) | about 90 calls, 140-180 s (estimate) | about 4 s |
+| Tables (`tables/run.py`) | the whole set (31 statements) | about 85 calls, 130-170 s (estimate) | about 4 s |
+| Quotes (`quotes/run.py`) | the whole set (31 items) | about 57 calls, about 90 s if calls take the measured time (the full run took 44 min at 4 in flight; not measured since) | about 2 s |
+| Cascade, corpus recall | no model | under 2 s | under 2 s |
+
+Warm times other than the measured ones come from a run with a stand-in CLI (no model process
+started). A cold `make eval-fast` asks every tier at once (several hundred requests with 24 calls in
+flight) and does not complete in 300 s; its tiers continue on the next run.

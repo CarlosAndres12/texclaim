@@ -119,12 +119,12 @@ POOLS = ("required", "acceptable", "negative", "wrong")
 # (2 checks + tie-break, 8 items per request, 3 repeat indices) fits 300 s at the measured
 # cli:codex throughput (DECISIONS.md, "Fast tier size"); stress documents are diagnostics.
 FAST_SIZES = {
-    "natural": {"required": 3, "acceptable": 1, "negative": 3, "wrong": 1},
-    "real": {"required": 3, "acceptable": 1, "negative": 3, "wrong": 1},
+    "natural": {"required": 4, "acceptable": 2, "negative": 4, "wrong": 2},
+    "real": {"required": 4, "acceptable": 2, "negative": 4, "wrong": 2},
     "stress": {"required": 0, "acceptable": 0, "negative": 0, "wrong": 0},
 }
 FAST_DEADLINE = 300.0  # seconds of wall time for a fast run
-CALL_MARGIN = 45.0  # no new call this close to the deadline: about the measured p90 of one call
+CALL_MARGIN = 30.0  # no new call this close to the deadline: the measured p90 of one call is 26 s
 
 
 # ---- configuration, manifest and ledger --------------------------------------------------------
@@ -642,18 +642,17 @@ def table(runs: list[dict], title: str) -> str:
 
 
 # ---- fast tier: the sample --------------------------------------------------------------------
-@dataclasses.dataclass
 class FastDoc:
-    """One document of the fast tier: its statements, gold, and the sampled pairs per pool."""
+    """One document of the fast tier: its statements, gold, the sampled pairs per pool, and how
+    many free-detector candidates are gold links (`detected_gold`) or not (`detected_wrong`).
+    (A plain class: this file is also loaded without being a registered module.)"""
 
-    doc: str
-    stratum: str
-    sents: list
-    gold: dict
-    pools: dict[str, list[tuple[str, str]]]
-    detected_gold: int  # free-detector candidates that are gold links
-    detected_wrong: int  # free-detector candidates that are not
-    settings: object
+    def __init__(self, doc: str, stratum: str, sents: list, gold: dict,
+                 pools: dict[str, list[tuple[str, str]]], detected_gold: int,
+                 detected_wrong: int, settings) -> None:  # fmt: skip
+        self.doc, self.stratum, self.sents, self.gold, self.pools = doc, stratum, sents, gold, pools
+        self.detected_gold, self.detected_wrong, self.settings = (detected_gold, detected_wrong,
+                                                                  settings)  # fmt: skip
 
 
 def pick(pool: list[tuple[str, str]], k: int, doc: str, name: str,
@@ -818,15 +817,27 @@ def fast_metrics(per: dict[str, dict]) -> dict:
         "specificity": pool("negative", lambda c: (c["answered"] - c["verified"], c["answered"])),
         "reject_wrong": pool("wrong", lambda c: (c["answered"] - c["verified"], c["answered"])),
         "direction_gold": stats.cluster({d: gold_dir(r) for d, r in per.items()}),
-        "answered": stats.cluster({d: (sum(c["answered"] for c in r["pools"].values()),
-                                       sum(c["n"] for c in r["pools"].values()))
-                                   for d, r in per.items()}),  # fmt: skip
+        "answered": stats.cluster(
+            {
+                d: (
+                    sum(c["answered"] for c in r["pools"].values()),
+                    sum(c["n"] for c in r["pools"].values()),
+                )
+                for d, r in per.items()
+            }
+        ),  # fmt: skip
     }
 
     def counts(r):
         a, b, w = r["pools"]["required"], r["pools"]["acceptable"], r["pools"]["wrong"]
-        return (r["detected_gold"], r["detected_wrong"], a["verified"] + b["verified"],
-                a["answered"] + b["answered"], w["verified"], w["answered"])
+        return (
+            r["detected_gold"],
+            r["detected_wrong"],
+            a["verified"] + b["verified"],
+            a["answered"] + b["answered"],
+            w["verified"],
+            w["answered"],
+        )
 
     m["est_precision"] = stats.stratified_precision({d: counts(r) for d, r in per.items()})
     m["pools"] = {n: {k: sum(r["pools"][n][k] for r in per.values())
@@ -853,8 +864,11 @@ def fast_table(runs: list[dict], infos: list[dict], title: str) -> str:
     out.append("| Count | " + " | ".join(f"Run {i + 1}" for i in range(len(runs))) + " |")
     out.append("| " + " | ".join(["---"] * (len(runs) + 1)) + " |")
     for name in POOLS:
-        out.append(f"| sampled {name} (answered) | " + " | ".join(
-            f"{r['pools'][name]['n']} ({r['pools'][name]['answered']})" for r in runs) + " |")
+        out.append(
+            f"| sampled {name} (answered) | "
+            + " | ".join(f"{r['pools'][name]['n']} ({r['pools'][name]['answered']})" for r in runs)
+            + " |"
+        )
     out.append("| wrong `repeats` verified | " + " | ".join(str(r["wrong_repeats"]) for r in runs)
                + " |")  # fmt: skip
     if infos:
@@ -982,7 +996,7 @@ def run_full(a, cfg: dict, chash: str, mhash: str, root: Path, deadline, burn: b
 
         lc = answer_bank.BankLinks(bank, r, GlobalCache(cache), session)
         env = {answer_bank.ENV_PATH: str(a.bank), answer_bank.ENV_REPEAT: str(r),
-               answer_bank.ENV_SESSION: session}  # fmt: skip
+               answer_bank.ENV_SESSION: f"{session}-recheck"}  # fmt: skip
         try:
             with (run_dir / "rows.jsonl").open("w", encoding="utf-8") as rows_f:
                 for doc, _stratum in docs:
@@ -1004,7 +1018,7 @@ def run_full(a, cfg: dict, chash: str, mhash: str, root: Path, deadline, burn: b
         (run_dir / "per_document.json").write_text(json.dumps(per, indent=1) + "\n",
                                                    encoding="utf-8")  # fmt: skip
         per_run.append(per)
-    use = bank.usage(session)
+    use = bank.usage(f"{session}-recheck")
     bank.close()
     strata = dict(docs)
     out = [f"## {cfg.get('name', 'configuration')} (`{chash[:16]}`), full tier, {a.runs} run(s), "
@@ -1039,16 +1053,32 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--runs", type=int, default=3, help="repeat indices r0.. (default 3)")
     ap.add_argument("--burn", action="store_true", help="score a configuration already scored")
     ap.add_argument("--recheck-sample", type=int, default=10, help="full tier only")
-    ap.add_argument("--deadline", type=float, default=None,
-                    help=f"wall-clock seconds (fast default {FAST_DEADLINE:.0f}; full: none)")
-    ap.add_argument("--margin", type=float, default=CALL_MARGIN,
-                    help="no new model call this many seconds before the deadline")
-    ap.add_argument("--concurrency", type=int, default=None,
-                    help="model calls in flight (default 12 for agent CLIs, else 4)")
-    ap.add_argument("--dev", action="store_true",
-                    help="score the development papers (evals/holdout/results-dev/)")
-    ap.add_argument("--sizes", default=None,
-                    help="--dev only: items per document, e.g. required=3,negative=3")
+    ap.add_argument(
+        "--deadline",
+        type=float,
+        default=None,
+        help=f"wall-clock seconds (fast default {FAST_DEADLINE:.0f}; full: none)",
+    )
+    ap.add_argument(
+        "--margin",
+        type=float,
+        default=CALL_MARGIN,
+        help="no new model call this many seconds before the deadline",
+    )
+    ap.add_argument(
+        "--concurrency",
+        type=int,
+        default=None,
+        help="model calls in flight (default 12 for agent CLIs, else 4)",
+    )
+    ap.add_argument(
+        "--dev",
+        action="store_true",
+        help="score the development papers (evals/holdout/results-dev/)",
+    )
+    ap.add_argument(
+        "--sizes", default=None, help="--dev only: items per document, e.g. required=3,negative=3"
+    )
     ap.add_argument("--root", type=Path, default=None, help=argparse.SUPPRESS)
     ap.add_argument("--manifest", type=Path, default=None, help=argparse.SUPPRESS)
     ap.add_argument("--ledger", type=Path, default=None, help=argparse.SUPPRESS)

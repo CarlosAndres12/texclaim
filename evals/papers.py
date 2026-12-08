@@ -16,6 +16,12 @@ were checked against the cited papers' text. `--set all` runs both.
 The perturbed copy starts from the original's state, so only the changed claims call the model.
 Results go to evals/results/<date>-<set>-<model>.json; `--table` prints the comparison of every
 results file as Markdown (also written to evals/RESULTS.md).
+
+`--fast` (the default) checks a fixed sample (`fast_sample`: one or two gold items per paper and
+intended verdict, every unit of their keys, original and planted copy), the papers side by side,
+within a 300-s deadline, answers from the answer bank `evals/results/bank/answers.db`; results
+go to evals/results/fast/ (never into the comparison table). `--full` checks everything
+(`fasttier.py` lists the shared options).
 """
 
 from __future__ import annotations
@@ -30,6 +36,7 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 
+import fasttier
 from metrics import FLAGGING, wilson
 
 HERE = Path(__file__).resolve().parent
@@ -84,11 +91,19 @@ def plant(folder: Path, items: list[dict]) -> int:
     return n
 
 
-def check(folder: Path, model: str, max_cost: float, offline: bool) -> tuple[dict, float, int]:
+def check(folder: Path, model: str, max_cost: float, offline: bool,
+          keys: list[str] | None = None, concurrency: int | None = None
+          ) -> tuple[dict, float, int]:  # fmt: skip
+    """`texclaim check` in a subprocess (it inherits the answer bank and deadline from the
+    environment); `keys`: only the units citing them (`--only-key`)."""
     cmd = [sys.executable, "-c", "from texclaim.cli import app; app()", "check", str(folder),
            "--model", model, "--max-cost", str(max_cost), "--fail-on", "none"]  # fmt: skip
     if offline:
         cmd.append("--offline")
+    for k in keys or []:
+        cmd += ["--only-key", k]
+    if concurrency:
+        cmd += ["--concurrency", str(concurrency)]
     t0 = time.perf_counter()
     p = subprocess.run(cmd, capture_output=True, text=True)
     secs = time.perf_counter() - t0
@@ -161,26 +176,65 @@ def _fresh_copy(src: Path, dst: Path, carry_state: bool = False) -> None:
         shutil.move(saved, dst / ".texclaim")
 
 
+FAST_HEADING = "## Fast tiers"  # RESULTS.md from this heading on is kept by --table
+# fast tier: gold items per paper and intended verdict (their keys checked), per set; sized so a
+# cold run fits 300 s at 12 calls in flight (synthetic: 2 per verdict needed about 220 calls)
+FAST_PER_VERDICT = {"papers": 2, "synthetic": 1}
+SAMPLE_RULE = "papers-fast-v1"
+
+
+def fast_sample(
+    items: list[dict], name: str, which: str = "papers"
+) -> tuple[list[str], list[dict]]:
+    """The fast tier's fixed sample of one paper: `FAST_PER_VERDICT[which]` gold items per intended
+    verdict, drawn by a seeded hash of (line, key); every gold item citing a drawn key is scored
+    (the check covers whole keys, `--only-key`). Never chosen by an answer."""
+    from fasttier import stratified
+
+    drawn = stratified(items, FAST_PER_VERDICT[which], lambda g: f"{g['line']}:{g['key']}",
+                       lambda g: g["expect"][0], f"{SAMPLE_RULE}:{name}")  # fmt: skip
+    keys = sorted({g["key"] for g in drawn})
+    return keys, [g for g in items if g["key"] in keys]
+
+
 def run(model: str, max_cost: float, offline: bool, keep: Path | None,
-        which: str = "papers") -> dict:  # fmt: skip
+        which: str = "papers", fast: bool = False,
+        concurrency: int | None = None) -> dict:  # fmt: skip
+    """Check every paper and its planted copy (fast: the fixed sample's keys only, the papers
+    side by side)."""
+    from concurrent.futures import ThreadPoolExecutor
+
     gold = load_gold(which)
+    sets = papers(which)
+    per = max(2, (concurrency or 4) // max(1, len(sets))) if fast else concurrency
+
+    def one(base: Path, name: str, src: Path) -> tuple[list[dict], list[dict]]:
+        items = [g for g in gold if g["paper"] == name]
+        keys = None
+        if fast:
+            keys, items = fast_sample(items, name, which)
+        rows, runs = [], []
+        orig = base / name
+        _fresh_copy(src, orig)
+        rep, secs, code = check(orig, model, max_cost, offline, keys, per)
+        rows += score(rep, items, perturbed=False)
+        runs.append(_run_info(name, rep, secs, code))
+        planted = base / f"{name}+planted"
+        _fresh_copy(orig, planted, carry_state=True)  # unchanged claims are reused
+        plant(planted, items)
+        rep, secs, code = check(planted, model, max_cost, offline, keys, per)
+        rows += score(rep, items, perturbed=True)
+        runs.append(_run_info(f"{name}+planted", rep, secs, code))
+        return rows, runs
+
     rows: list[dict] = []
     runs = []
     with tempfile.TemporaryDirectory() as tmp:
         base = keep or Path(tmp)
-        for name, src in papers(which).items():
-            items = [g for g in gold if g["paper"] == name]
-            orig = base / name
-            _fresh_copy(src, orig)
-            rep, secs, code = check(orig, model, max_cost, offline)
-            rows += score(rep, items, perturbed=False)
-            runs.append(_run_info(name, rep, secs, code))
-            planted = base / f"{name}+planted"
-            _fresh_copy(orig, planted, carry_state=True)  # unchanged claims are reused
-            plant(planted, items)
-            rep, secs, code = check(planted, model, max_cost, offline)
-            rows += score(rep, items, perturbed=True)
-            runs.append(_run_info(f"{name}+planted", rep, secs, code))
+        with ThreadPoolExecutor(max_workers=len(sets) if fast else 1) as ex:
+            for r, u in ex.map(lambda kv: one(base, *kv), sets.items()):
+                rows += r
+                runs += u
     figs = [r for r in rows if r["key"].startswith("@fig:")]  # statements about figures
     return {
         "model": model, "set": which, "date": datetime.now(UTC).isoformat(), **summarize(rows),
@@ -266,12 +320,20 @@ def main(argv: list[str] | None = None) -> int:
         help="papers: the example manuscripts (default); synthetic: evals/papers/",
     )
     ap.add_argument("--table", action="store_true", help="print and save the comparison table")
+    fasttier.add_args(ap, HERE / "results" / "bank" / "answers.db")
     a = ap.parse_args(argv)
+    tier = fasttier.setup(a, a.model, f"papers-{a.set}") if a.model else None
+    complete = True
     for which in (SETS if a.set == "all" else (a.set,)) if a.model else ():
-        res = run(a.model, a.max_cost, a.offline, a.keep, which)
-        a.out.mkdir(parents=True, exist_ok=True)
+        res = run(a.model, a.max_cost, a.offline, a.keep, which, fast=not a.full,
+                  concurrency=tier.concurrency)  # fmt: skip
+        res["mode"] = "full" if a.full else "fast"
+        complete = complete and all(r["status"] == "completed" for r in res["runs"])
+        # fast results (a sample) go apart, so the comparison table keeps full runs only
+        out = a.out if a.full else a.out / "fast"
+        out.mkdir(parents=True, exist_ok=True)
         safe = a.model.replace("/", "_").replace(":", "_")
-        path = a.out / f"{datetime.now(UTC):%Y-%m-%d}-{which}-{safe}.json"
+        path = out / f"{datetime.now(UTC):%Y-%m-%d}-{which}-{safe}.json"
         path.write_text(json.dumps(res, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         print(f"wrote {path}")
         for k in ("findings_precision", "findings_recall", "false_alarm_rate", "verdict_accuracy"):
@@ -293,10 +355,15 @@ def main(argv: list[str] | None = None) -> int:
             for v, r in f["by_verdict"].items():
                 print(f"  figures {v}: {_fmt(r)}")
         print(f"cost ${res['cost_usd']:.4f} · {res['llm_calls']} calls · {res['seconds']:.0f} s")
+    if tier is not None:
+        tier.finish(complete=complete)
     if a.table:
         t = table(a.out)
         syn = table(a.out, "synthetic")
         fig = figure_table(a.out)
+        res_md = HERE / "RESULTS.md"
+        old = res_md.read_text(encoding="utf-8") if res_md.exists() else ""
+        kept = old[old.index(FAST_HEADING) :] if FAST_HEADING in old else ""
         (HERE / "RESULTS.md").write_text(
             "# Model comparison\n\n"
             "Generated by `python evals/papers.py --table` from `evals/results/*.json`. "
@@ -309,7 +376,8 @@ def main(argv: list[str] | None = None) -> int:
                "Mermaid flowchart that cannot be rendered here), read by the same model as "
                "vision model. Columns after Verdict accuracy: accuracy per intended verdict "
                "(CONTRADICTED = planted errors: trend reversed, wrong order, value misread).\n\n"
-               + fig + "\n" if fig else ""),
+               + fig + "\n" if fig else "")
+            + ("\n" + kept if kept else ""),
             encoding="utf-8",
         )  # fmt: skip
         print(t + "\n\n" + syn)

@@ -16,6 +16,12 @@ report with --reports DIR) and scores the report's `links[]`:
 A report claim matches a gold line when the line falls inside the claim's lines (table rows: one
 line of slack, the parser places some rows on the line before). Results go to
 evals/deps/results/<date>-<model>.json and the table in evals/deps/RESULTS.md.
+
+`--fast` (the default with --model) checks two fixed papers (`FAST_NAMES`) side by side within a
+300-s deadline, answers from the answer bank `evals/deps/results/bank/answers.db`, results in
+`results/fast/`; `--full` checks all four (`evals/fasttier.py` lists the shared options). The
+copies set `auto_cascade = "checked"`, so the links the checks verify pass verdicts on as before
+the L5 default.
 """
 
 from __future__ import annotations
@@ -33,7 +39,15 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PAPERS = HERE.parent / "papers"
+sys.path.insert(0, str(HERE.parent))
+import fasttier  # noqa: E402
+
 NAMES = ["gnn_en", "vision_es", "rl_en", "eficiencia_es"]
+# the fast tier's fixed papers: the first English and the first Spanish paper by name
+FAST_NAMES = ["gnn_en", "eficiencia_es"]
+# this eval measures which links pass verdicts on, so the product default that holds every
+# automatic link for a person (PLAN_LINKS L5) is turned off in its copies
+PAPER_CONFIG = '[dependencies]\nauto_cascade = "checked"\n'
 
 
 def load_gold(name: str) -> list[dict]:
@@ -112,9 +126,12 @@ def _sum(parts: list[dict]) -> dict:
     return out
 
 
-def check(folder: Path, model: str, llm: bool = False) -> tuple[dict, float]:
+def check(folder: Path, model: str, llm: bool = False,
+          concurrency: int | None = None) -> tuple[dict, float]:  # fmt: skip
     cli = [sys.executable, "-c", "from texclaim.cli import app; app()"]
     cmd = cli + ["check", str(folder), "--model", model, "--internal", "--fail-on", "none"]
+    if concurrency:
+        cmd += ["--concurrency", str(concurrency)]
     t0 = time.perf_counter()
     p = subprocess.run(cmd, capture_output=True, text=True)
     if llm:  # model links on top of the free ones (cached: a re-run makes no calls)
@@ -127,33 +144,46 @@ def check(folder: Path, model: str, llm: bool = False) -> tuple[dict, float]:
     return json.loads(rep.read_text(encoding="utf-8")), time.perf_counter() - t0
 
 
-def run(model: str | None, reports: Path | None, keep: Path | None, llm: bool = False) -> dict:
-    per = {}
+def run(model: str | None, reports: Path | None, keep: Path | None, llm: bool = False,
+        fast: bool = False, concurrency: int | None = None) -> dict:  # fmt: skip
+    """Check (or read) every paper and score its links; fast: `FAST_NAMES` side by side."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    names = FAST_NAMES if fast else NAMES
+    per_check = max(2, (concurrency or 4) // len(names)) if fast else concurrency
+
+    def one(base: Path, name: str) -> dict:
+        if reports is not None:
+            rep = json.loads((reports / name / "texclaim_report.json").read_text("utf-8"))
+            secs = 0.0
+        else:
+            dst = base / name
+            if not (dst / ".texclaim").is_dir():  # --keep: an earlier copy keeps its state
+                shutil.rmtree(dst, ignore_errors=True)
+                shutil.copytree(
+                    PAPERS / name,
+                    dst,
+                    ignore=shutil.ignore_patterns("gold.jsonl", "texclaim_*"),
+                )
+            (dst / ".texclaim").mkdir(exist_ok=True)
+            (dst / ".texclaim" / "config.toml").write_text(PAPER_CONFIG, encoding="utf-8")
+            rep, secs = check(dst, model, llm, per_check)
+        res = score_report(rep, load_gold(name))
+        res["seconds"] = round(secs, 1)
+        res["models"] = rep["run"]["models"]
+        res["llm_calls"] = rep["run"]["llm_calls"]
+        res["status"] = rep["run"].get("status")
+        return res
+
     with tempfile.TemporaryDirectory() as tmp:
         base = keep or Path(tmp)
-        for name in NAMES:
-            if reports is not None:
-                rep = json.loads((reports / name / "texclaim_report.json").read_text("utf-8"))
-                secs = 0.0
-            else:
-                dst = base / name
-                if not (dst / ".texclaim").is_dir():  # --keep: an earlier copy keeps its state
-                    shutil.rmtree(dst, ignore_errors=True)
-                    shutil.copytree(
-                        PAPERS / name,
-                        dst,
-                        ignore=shutil.ignore_patterns("gold.jsonl", "texclaim_*"),
-                    )
-                rep, secs = check(dst, model, llm)
-            res = score_report(rep, load_gold(name))
-            res["seconds"] = round(secs, 1)
-            res["models"] = rep["run"]["models"]
-            res["llm_calls"] = rep["run"]["llm_calls"]
-            per[name] = res
+        with ThreadPoolExecutor(max_workers=len(names) if fast else 1) as ex:
+            per = dict(zip(names, ex.map(lambda n: one(base, n), names), strict=True))
     return {
         "model": model or ",".join(sorted({m for r in per.values() for m in r["models"]})),
         "date": datetime.now(UTC).isoformat(),
         "detect": "llm" if llm else "free",
+        "mode": "fast" if fast else "full",
         **_sum(list(per.values())),
         "papers": per,
     }
@@ -198,9 +228,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--llm", action="store_true", help="also ask the model for links (--model)")
     ap.add_argument("--table", action="store_true", help="print and save the comparison table")
     ap.add_argument("--label", help="name of this configuration in the table and the file name")
+    fasttier.add_args(ap, HERE / "results" / "bank" / "answers.db")
     a = ap.parse_args(argv)
+    tier = fasttier.setup(a, a.model, "deps") if a.model else None
     if a.model or a.reports:
-        res = run(a.model, a.reports, a.keep, a.llm)
+        fast = not a.full and a.reports is None
+        res = run(a.model, a.reports, a.keep, a.llm, fast=fast,
+                  concurrency=tier.concurrency if tier else None)  # fmt: skip
+        if fast:
+            a.out = a.out / "fast"  # a sample of the papers: never in the comparison table
         if a.reports and a.llm:
             res["detect"] = "llm"  # the reports were made with `links detect --llm`
         a.out.mkdir(parents=True, exist_ok=True)
@@ -215,6 +251,10 @@ def main(argv: list[str] | None = None) -> int:
         for k in ("active", "suggested", "all"):
             print(f"{k}: precision {_fmt(res[k]['precision'])} · recall {_fmt(res[k]['recall'])}")
         print(f"kind accuracy {_fmt(res['kind_accuracy'])}")
+        if tier is not None:
+            tier.finish(
+                complete=all(r.get("status") == "completed" for r in res["papers"].values())
+            )
     if a.table:
         print(table(a.out))
     if not (a.model or a.reports or a.table):

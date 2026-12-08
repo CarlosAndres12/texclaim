@@ -74,9 +74,24 @@ def request_key(kind: str, model: str | None, payload: Any) -> str:
     return f"{kind}:" + hashlib.sha256(body.encode()).hexdigest()
 
 
+def _retry(fn, tries: int = 40):
+    """Run `fn`, waiting and retrying while another process holds the file (several evals and
+    their `texclaim check` subprocesses share one bank)."""
+    delay = 0.05
+    for i in range(tries):
+        try:
+            return fn()
+        except sqlite3.OperationalError as e:
+            if ("locked" not in str(e) and "busy" not in str(e)) or i == tries - 1:
+                raise
+            time.sleep(delay)
+            delay = min(1.0, delay * 2)
+    return None
+
+
 class AnswerBank:
     """A SQLite file of answers keyed by (request key, repeat index). Safe for threads and for
-    several processes (WAL, busy timeout)."""
+    several processes (WAL, busy timeout, retries)."""
 
     def __init__(self, path: Path | str) -> None:
         self.path = Path(path)
@@ -85,54 +100,58 @@ class AnswerBank:
         self._db = sqlite3.connect(self.path, isolation_level=None, timeout=30,
                                    check_same_thread=False)  # fmt: skip
         self._db.execute("PRAGMA busy_timeout=30000")
-        self._db.execute("PRAGMA journal_mode=WAL")
-        self._db.executescript(_SCHEMA)
+
+        def init() -> None:
+            mode = self._db.execute("PRAGMA journal_mode").fetchone()[0]
+            if str(mode).lower() != "wal":  # set once; it stays with the file
+                self._db.execute("PRAGMA journal_mode=WAL")
+            self._db.executescript(_SCHEMA)
+
+        _retry(init)
+
+    def _exec(self, sql: str, args: tuple = ()):
+        with self._lock:
+            return _retry(lambda: self._db.execute(sql, args).fetchall())
 
     def close(self) -> None:
         with self._lock:
             self._db.close()
 
     def get(self, key: str, rep: int = 0) -> Any | None:
-        with self._lock:
-            row = self._db.execute("SELECT value FROM answers WHERE key=? AND rep=?",
-                                   (key, int(rep))).fetchone()  # fmt: skip
-        return None if row is None else json.loads(row[0])
+        rows = self._exec("SELECT value FROM answers WHERE key=? AND rep=?", (key, int(rep)))
+        return json.loads(rows[0][0]) if rows else None
 
     def put(self, key: str, rep: int, value: Any, *, kind: str = "", model: str | None = None,
             seconds: float | None = None) -> None:  # fmt: skip
-        with self._lock:
-            self._db.execute(
-                "INSERT OR REPLACE INTO answers VALUES (?,?,?,?,?,?,?)",
-                (key, int(rep), kind, model or "", json.dumps(value, ensure_ascii=False),
-                 seconds, datetime.now(UTC).isoformat()),
-            )  # fmt: skip
+        self._exec(
+            "INSERT OR REPLACE INTO answers VALUES (?,?,?,?,?,?,?)",
+            (key, int(rep), kind, model or "", json.dumps(value, ensure_ascii=False),
+             seconds, datetime.now(UTC).isoformat()),
+        )  # fmt: skip
 
     def note(self, session: str | None, event: str, model: str | None = None,
              seconds: float | None = None) -> None:  # fmt: skip
         """Count one event of a run: hit, miss (asked and stored), refused (deadline), call
         (one request to the model, with its time)."""
-        with self._lock:
-            self._db.execute("INSERT INTO events VALUES (?,?,?,?,?)",
-                             (session or "", event, model or "", seconds,
-                              datetime.now(UTC).isoformat()))  # fmt: skip
+        self._exec("INSERT INTO events VALUES (?,?,?,?,?)",
+                   (session or "", event, model or "", seconds,
+                    datetime.now(UTC).isoformat()))  # fmt: skip
 
     def usage(self, session: str) -> dict:
         """Counts of a run: hits, misses, refused, calls and their times (p50, p90, mean)."""
-        with self._lock:
-            rows = self._db.execute("SELECT event, seconds FROM events WHERE session=?",
-                                    (session,)).fetchall()  # fmt: skip
+        rows = self._exec("SELECT event, seconds FROM events WHERE session=?", (session,))
+        names = {"hit": "hits", "miss": "misses", "refused": "refused", "call": "calls"}
         out = {"hits": 0, "misses": 0, "refused": 0, "calls": 0}
         secs = []
         for ev, s in rows:
-            out[ev] = out.get(ev, 0) + 1
+            out[names.get(ev, ev)] = out.get(names.get(ev, ev), 0) + 1
             if ev == "call" and s is not None:
                 secs.append(s)
         out.update(call_times(secs))
         return out
 
     def size(self) -> int:
-        with self._lock:
-            return self._db.execute("SELECT COUNT(*) FROM answers").fetchone()[0]
+        return self._exec("SELECT COUNT(*) FROM answers")[0][0]
 
 
 def call_times(secs: list[float]) -> dict:
@@ -248,7 +267,7 @@ class BankLinks:
         return getattr(self.base, name)
 
 
-# ---- a deadline and a shared cap on calls in flight ------------------------------------------------
+# ---- a deadline and a shared cap on calls in flight -----------------------------------------
 class Deadline:
     """A wall-clock budget: new calls stop `margin` seconds before the end (a call started then
     would not finish in time), and calls still running at the end are ended. `seconds` 0 or
