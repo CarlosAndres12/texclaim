@@ -3,7 +3,8 @@ with a measured remote or subscription model and the blind link checks on: `want
 
 Dependents are the summary, conclusion and checked body statements. Each gets up to six numbered
 candidates (the premises other detectors found first, then the most similar sentences allowed by
-the direction rule, with a bonus for shared numbers). One request per batch of eight dependents.
+the direction rule, with a bonus for shared numbers). One request per batch of eight dependents,
+several at a time (`budget.concurrency`).
 The answer is cached in the global cache **per dependent** (its text, its candidates' texts and
 the model; PLAN_LINKS L3), so an edit re-asks only the statements it touches, not every batch,
 and an unchanged document costs nothing the second time (`texclaim clean` keeps the cache).
@@ -132,9 +133,10 @@ def dep_key(dep: Sent, cands: list[Sent], model: str | None) -> str:
     ).encode()).hexdigest()  # fmt: skip
 
 
-async def _run(work, verifier, cache, model, max_usd=None, estimate=0.0):
-    """Cached answers per dependent; the rest asked in batches of BATCH. Returns (links,
-    calls, cost, budget_exhausted)."""
+async def _run(work, verifier, cache, model, max_usd=None, estimate=0.0, concurrency=1):
+    """Cached answers per dependent; the rest asked in batches of BATCH, up to `concurrency`
+    requests at a time. Returns (links, calls, cost, budget_exhausted). No request starts once
+    the next one could pass `max_usd` (requests in flight count at their estimate)."""
     links: list[dict] = []
     todo = []
     for d, cs in work:
@@ -143,27 +145,41 @@ async def _run(work, verifier, cache, model, max_usd=None, estimate=0.0):
             links += got
         else:
             todo.append((d, cs))
-    calls, cost, exhausted = 0, 0.0, False
+    st = {"calls": 0, "cost": 0.0, "reserved": 0.0, "exhausted": False}
     if verifier is None or not hasattr(verifier, "ask"):
-        return links, calls, cost, exhausted
-    for i in range(0, len(todo), BATCH):
-        batch = todo[i : i + BATCH]
-        est = max(estimate, cost / calls if calls else 0.0)
-        if max_usd is not None and cost + est > max_usd + 1e-12:
-            exhausted = True
-            break
-        raw, c = await verifier.ask(messages(batch))
-        calls += 1
-        cost += c or 0.0
+        return links, 0, 0.0, False
+    sem = asyncio.Semaphore(max(1, concurrency))
+    batches = [todo[i : i + BATCH] for i in range(0, len(todo), BATCH)]
+    found: list[list[dict]] = [[] for _ in batches]
+
+    async def one(n: int, batch: list) -> None:
+        async with sem:
+            if st["exhausted"]:
+                return
+            est = max(estimate, st["cost"] / st["calls"] if st["calls"] else 0.0)
+            if max_usd is not None and st["cost"] + st["reserved"] + est > max_usd + 1e-12:
+                st["exhausted"] = True
+                return
+            st["reserved"] += est
+            try:
+                raw, c = await verifier.ask(messages(batch))
+            finally:
+                st["reserved"] -= est
+            st["calls"] += 1
+            st["cost"] += c or 0.0
         got = parse(raw or "", batch) if raw is not None else None
         if got is None:
-            continue
+            return
         for d, cs in batch:
             mine = [x for x in got if x["dependent"] == d.text]
             if cache is not None:
                 cache.put_links(dep_key(d, cs, model), mine)
-            links += mine
-    return links, calls, cost, exhausted
+            found[n] += mine
+
+    await asyncio.gather(*(one(n, b) for n, b in enumerate(batches)))
+    for got in found:  # batch order, whatever order the answers came in
+        links += got
+    return links, st["calls"], st["cost"], st["exhausted"]
 
 
 def _work(sents: list[Sent], found: list[Link]) -> list[tuple[Sent, list[Sent]]]:
@@ -196,15 +212,17 @@ def model_links(
     max_usd: float | None = None,
     estimate_usd: float = 0.0,
     stats: dict | None = None,
+    concurrency: int = 1,
 ) -> tuple[list[Link], int, float]:
     """Links proposed by the model (cached per dependent). Returns (links, model calls, cost).
     They are suggested (`dependencies.evidence_links = "active"` makes them active) until the
     blind checks verify them: with the best model measured, 77% of them were right
     (evals/deps/RESULTS.md), below the 85% bar for active links. No request starts once the
-    next one could pass `max_usd` (`stats["budget_exhausted"]` is then set)."""
+    next one could pass `max_usd` (`stats["budget_exhausted"]` is then set). Up to `concurrency`
+    requests run at a time."""
     work = _work(sents, found)
     items, calls, cost, exhausted = asyncio.run(
-        _run(work, verifier, cache, model, max_usd, estimate_usd)
+        _run(work, verifier, cache, model, max_usd, estimate_usd, concurrency)
     )
     if stats is not None:
         stats["budget_exhausted"] = exhausted

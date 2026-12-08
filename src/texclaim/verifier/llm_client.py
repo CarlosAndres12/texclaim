@@ -66,6 +66,19 @@ def output_model_for(request: VerifyRequest) -> type[VerifierOutput]:
     return output_model(request.unit)
 
 
+class _BankedResponse:
+    """A completion read back from an evaluation's answer bank: the text and token counts (its
+    cost is not known, so `completion_cost` fails and the caller records none)."""
+
+    def __init__(self, d: dict) -> None:
+        from types import SimpleNamespace
+
+        msg = SimpleNamespace(content=d.get("content") or "")
+        self.choices = [SimpleNamespace(message=msg)]
+        self.usage = SimpleNamespace(prompt_tokens=d.get("prompt_tokens"),
+                                     completion_tokens=d.get("completion_tokens"))  # fmt: skip
+
+
 @dataclass
 class LiteLLMVerifier:
     model: str
@@ -87,6 +100,32 @@ class LiteLLMVerifier:
             self.timeout, self.num_retries = local_server.LOCAL_TIMEOUT, 1
 
     async def _complete(self, **kw):
+        """One completion. Evaluations may answer it from their answer bank
+        (`texclaim.verifier.bank`: only when `TEXCLAIM_ANSWER_BANK` is set)."""
+        import os
+
+        from texclaim.verifier import bank
+
+        if not os.environ.get(bank.ENV_PATH) and not os.environ.get(bank.ENV_STOP):
+            return await self._complete_now(**kw)
+        fmt = kw.get("response_format")
+        if isinstance(fmt, type) and hasattr(fmt, "model_json_schema"):
+            fmt = fmt.model_json_schema()
+        payload = {"messages": kw.get("messages"), "response_format": fmt,
+                   "max_tokens": kw.get("max_tokens"), "temperature": kw.get("temperature"),
+                   "seed": kw.get("seed")}  # fmt: skip
+
+        async def call() -> dict:
+            resp = await self._complete_now(**kw)
+            usage = getattr(resp, "usage", None)
+            return {"content": resp.choices[0].message.content or "",
+                    "prompt_tokens": getattr(usage, "prompt_tokens", None),
+                    "completion_tokens": getattr(usage, "completion_tokens", None)}  # fmt: skip
+
+        got = await bank.banked("litellm", self.model, payload, call)
+        return _BankedResponse(got)
+
+    async def _complete_now(self, **kw):
         if self._gate is None:
             return await self._litellm.acompletion(**kw)
         async with self._gate:
