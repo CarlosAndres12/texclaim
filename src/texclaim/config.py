@@ -70,9 +70,11 @@ class InternalSettings(BaseModel):
 class DependencySettings(BaseModel):
     """Links between claims of the document (PLAN_V4 §4)."""
 
-    # free: duplicates, evidence and cue links (no model calls); llm: also ask the model for
-    # links (batched, cached); off: no automatic links (yours still apply)
-    detect: Literal["free", "llm", "off"] = "free"
+    # auto (default): the free detectors, plus model links when the blind link checks are on
+    # and the main model is a measured remote or subscription model (PLAN_LINKS L3); free:
+    # duplicates, evidence and cue links (no model calls); llm: always ask the model for links
+    # too (batched, cached per statement); off: no automatic links (yours still apply)
+    detect: Literal["auto", "free", "llm", "off"] = "auto"
     # evidence links from internal checks: auto = active for models whose measured accuracy is
     # at least 0.85 (texclaim.deps.detect.MEASURED_ACCURACY), suggested for the others
     evidence_links: Literal["auto", "active", "suggested"] = "auto"
@@ -83,8 +85,14 @@ class DependencySettings(BaseModel):
     # demo) automatic links stay suggested. off = the detectors' own statuses (phase 24 rule).
     verify: Literal["model", "off"] = "model"
     verify_model: str | None = None  # default: the main model
-    verify_models: list[str] = Field(default_factory=list)  # one model per check, by position
+    # one model per check, by position: check 1, check 2, and the tie-break or third check
+    # ("" = verify_model); a stronger model can be chosen for any of them
+    verify_models: list[str] = Field(default_factory=list)
     verify_checks: int = Field(default=2, ge=1, le=3)  # independent checks per link
+    # two checks that disagree (one says the link holds, the other no link) are decided by a
+    # third check (framing `reviewer`, model verify_models[2]): verified when 2 of 3 say it holds
+    # and none says the reverse (PLAN_LINKS L3)
+    verify_tiebreak: bool = True
     verify_batch: int = Field(default=8, ge=1, le=20)  # links per request (8: evals/deps)
 
 

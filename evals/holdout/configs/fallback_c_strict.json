@@ -1,0 +1,13 @@
+{
+ "name": "fallback_c_strict",
+ "model": "cli:codex/gpt-6-luna",
+ "dependencies": {
+  "detect": "auto",
+  "verify": "model",
+  "verify_checks": 3,
+  "verify_batch": 8,
+  "verify_tiebreak": false,
+  "verify_models": ["cli:codex/gpt-6-luna", "cli:claude", "cli:codex/gpt-6-luna"]
+ },
+ "llm": false
+}

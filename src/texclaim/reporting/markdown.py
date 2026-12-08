@@ -55,6 +55,7 @@ LABELS: dict[str, dict] = {
         "links are not used until you confirm them (`texclaim links confirm`). Automatic links "
         "are active only when independent blind checks by a model agree.",
         "link_checks": {"verified": "checked by {n} independent checks",
+                        "tiebreak": "2 of 3 independent checks agree",
                         "split": "the {n} independent checks disagree",
                         "reversed": "the {n} independent checks say it runs the other way",
                         "incomplete": "not checked yet"},
@@ -67,6 +68,7 @@ LABELS: dict[str, dict] = {
         "methods": {"duplicate": "duplicate", "evidence": "internal check", "cue": "cue",
                     "model": "model", "human": "you"},
         "premise_removed": "a premise you linked was removed",
+        "overstates": "claims more than this statement shows (a note only)",
         "cascade": "Inherited verdicts",
         "cascade_intro": "These statements rest on others that were found false, unsupported "
         "or only partly true. Their verdict is inherited, not a new check: re-check them with "
@@ -174,6 +176,7 @@ LABELS: dict[str, dict] = {
         "vínculo automático solo es activo cuando lo confirman comprobaciones ciegas e "
         "independientes de un modelo.",
         "link_checks": {"verified": "comprobado por {n} comprobaciones independientes",
+                        "tiebreak": "2 de 3 comprobaciones independientes coinciden",
                         "split": "las {n} comprobaciones independientes no coinciden",
                         "reversed": "las {n} comprobaciones independientes lo ven al revés",
                         "incomplete": "aún sin comprobar"},
@@ -186,6 +189,7 @@ LABELS: dict[str, dict] = {
         "methods": {"duplicate": "duplicado", "evidence": "verificación interna", "cue": "indicio",
                     "model": "modelo", "human": "usted"},
         "premise_removed": "se eliminó una premisa que usted vinculó",
+        "overstates": "afirma más de lo que muestra esta afirmación (solo una nota)",
         "cascade": "Veredictos heredados",
         "cascade_intro": "Estas afirmaciones se apoyan en otras que resultaron falsas, sin "
         "respaldo o solo parcialmente verdaderas. Su veredicto es heredado, no una nueva "
@@ -768,8 +772,12 @@ def _dependency_section(rep: dict, L: dict) -> list[str]:
                      L["link_status"].get(x["status"], x["status"]),
                      L["methods"].get(method, method)]  # fmt: skip
             ch = x.get("checks") or {}
-            if ch.get("outcome") in L["link_checks"]:
+            if ch.get("outcome") == "verified" and ch.get("tiebreak"):
+                parts.append(L["link_checks"]["tiebreak"])
+            elif ch.get("outcome") in L["link_checks"]:
                 parts.append(L["link_checks"][ch["outcome"]].format(n=len(ch.get("items") or [])))
+            if ch.get("outcome") == "verified" and ch.get("overstates_premise"):
+                parts.append(L["overstates"])
             lines.append(f"  - {L['relies_on']} `{p.get('file')}:{p.get('line')}` "
                          f"({' · '.join(parts)}): {esc(p.get('text', '')[:140])}")  # fmt: skip
     for c in removed:

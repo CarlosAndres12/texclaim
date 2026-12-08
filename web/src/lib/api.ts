@@ -40,6 +40,7 @@ export interface GlobalConfig {
     evidence_links: string;
     links_verify?: string;
     links_verify_checks?: number;
+    links_verify_tiebreak?: boolean;
     figures_enabled?: boolean;
   };
   /** the model that reads figures by default, or why none does */
@@ -95,6 +96,10 @@ export interface WebSettings {
   links_verify?: string | null;
   links_verify_model?: string | null;
   links_verify_checks?: number | null;
+  /** one model per check, by position (check 1, check 2, tie-break or check 3); null = default */
+  links_verify_models?: (string | null)[] | null;
+  /** two checks that disagree (one link, one none) are decided by a third check */
+  links_verify_tiebreak?: boolean | null;
   cascade_recheck?: "ask" | "auto" | "never" | null;
   /** the model that reads figures; null = the main model when it can; "none" = off */
   vision_model?: string | null;
@@ -610,6 +615,10 @@ export interface LinkCheck {
   confidence: "high" | "medium" | "low";
   framing: string;
   model: string;
+  /** the answer said the statement rests on the other but claims more than it shows */
+  overstates?: boolean;
+  /** this check was the tie-break of two checks that disagreed */
+  tiebreak?: boolean;
 }
 
 /** The checks of a link: verified (all agree), rejected (all say no link), split, reversed,
@@ -619,6 +628,10 @@ export interface LinkChecks {
   items: (LinkCheck | null)[];
   /** verified, but a check model is not on the measured list: the link stays suggested */
   unmeasured?: boolean;
+  /** verified by 2 of 3 checks: the tie-break decided between two that disagreed */
+  tiebreak?: boolean;
+  /** a note only (never cascades): the dependent claims more than the premise shows */
+  overstates_premise?: boolean;
 }
 
 /** `dependent` rests on `premise` (PLAN_V4 §4). */

@@ -46,6 +46,21 @@ class LinkView:
         return prem, dep
 
 
+def overstated(links: list[dict]) -> dict[str, list[str]]:
+    """Dependent -> premises the blind checks say it rests on but claims more than they show
+    (`checks.overstates_premise`, PLAN_LINKS L3). A note for the report and the link row only:
+    it never changes a cap, a finding, a prompt or a unit key. Links a person rejected are left
+    out."""
+    out: dict[str, list[str]] = {}
+    for x in links:
+        ch = x.get("checks") or {}
+        if x["status"] == "rejected" or ch.get("outcome") != "verified":
+            continue
+        if ch.get("overstates_premise"):
+            out.setdefault(x["dependent"], []).append(x["premise"])
+    return out
+
+
 def endpoint(c: ClaimRow) -> dict:
     """What a human link record keeps about one end, for re-anchoring."""
     return {"text": c.text, "file": c.file, "line": c.line, "prev": c.prev, "next": c.next,

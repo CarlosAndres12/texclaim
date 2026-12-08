@@ -415,6 +415,47 @@ def test_project_advanced_settings(server, page: Page):
     assert "arxiv" not in s["source_order"] and s["concurrency"] == 2
 
 
+def test_choose_check_models_in_settings(server, page: Page):
+    """PLAN_LINKS L3: the rule (one, two, two + tie-break, three) and one model per check are
+    chosen in Settings, saved to the project and shown as measured or not."""
+    import httpx
+
+    pid = _create_latex_project(server)
+    httpx.put(f"{server}/api/projects/{pid}/settings", json={"model": "cli:codex/gpt-6-luna"})
+    page.goto(f"{server}/projects/{pid}/settings?lang=en")
+    page.get_by_test_id("advanced").locator("summary").click()
+    rule = page.get_by_role("combobox", name="How links are checked")
+    expect(rule).to_contain_text("a third decides when they disagree")  # the default
+    rule.click()
+    page.get_by_role("option", name="Three checks must all agree (stricter)").click()
+    models = page.get_by_test_id("check-models")
+    expect(models.get_by_test_id("check-model-1")).to_have_attribute(
+        "placeholder", "cli:codex/gpt-6-luna")  # fmt: skip
+    models.get_by_test_id("check-model-2").fill("cli:claude")
+    models.get_by_test_id("check-model-3").fill("openai/some-new-model")
+    expect(models.get_by_test_id("check-model-3-unmeasured")).to_contain_text(
+        "Not on the measured list")  # fmt: skip
+    expect(models.get_by_test_id("check-model-2-unmeasured")).to_have_count(0)
+    expect(page.get_by_test_id("save-settings")).to_have_text("Saved", timeout=5000)
+    s = httpx.get(f"{server}/api/projects/{pid}/settings").json()
+    assert s["links_verify_checks"] == 3 and s["links_verify_tiebreak"] is False
+    assert s["links_verify_models"] == [None, "cli:claude", "openai/some-new-model"]
+    # back to two checks with the tie-break, the stronger model deciding the ties
+    page.reload()
+    page.get_by_test_id("advanced").locator("summary").click()
+    expect(page.get_by_test_id("check-model-2")).to_have_value("cli:claude")
+    page.get_by_role("combobox", name="How links are checked").click()
+    page.get_by_role(
+        "option", name="Two checks; a third decides when they disagree", exact=True
+    ).click()
+    page.get_by_test_id("check-model-3").fill("cli:claude")
+    page.get_by_test_id("check-model-2").fill("")
+    expect(page.get_by_test_id("save-settings")).to_have_text("Saved", timeout=5000)
+    s = httpx.get(f"{server}/api/projects/{pid}/settings").json()
+    assert s["links_verify_checks"] == 2 and s["links_verify_tiebreak"] is True
+    assert s["links_verify_models"] == [None, None, "cli:claude"]
+
+
 def test_overview_hero_and_project_model_badge(server, page: Page):
     import httpx
 
@@ -789,7 +830,11 @@ def test_check_links_button_estimate_progress_outcome(server, page: Page, monkey
     expect(outcome).to_have_attribute("data-calls", str(n))
     assert len(calls) == n
     log = httpx.get(f"{server}/api/projects/{pid}/runs/current").json()["log"]
-    assert [e for e in log if e["type"] == "batch"][-1]["done"] == n
+    # batch events count the check requests; model links (detect = auto) are the rest
+    ml = (httpx.get(f"{server}/api/projects/{pid}/links/estimate").json().get("model_links")
+          or {})  # fmt: skip
+    assert ml.get("calls", 0) == 0  # now cached
+    assert 1 <= [e for e in log if e["type"] == "batch"][-1]["done"] <= n
     # the link the checks verified now passes verdicts on
     page.get_by_test_id("claims-search").fill("compact model reaches 91.2")
     page.get_by_test_id("claim-row").first.locator("button").first.click()

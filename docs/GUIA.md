@@ -151,8 +151,11 @@ verificación a partir de:
 - oraciones repetidas palabra por palabra;
 - las citas de su propio texto que usaron las verificaciones internas;
 - palabras como "por lo tanto", "therefore", "Tabla 2", un `\ref` o la misma cifra con su unidad;
-- opcionalmente, el modelo (*Vínculos de dependencia* en **Avanzado**: una llamada por cada ocho
-  afirmaciones, guardada en caché).
+- el modelo (*Vínculos de dependencia* en **Avanzado**: una llamada por cada ocho afirmaciones,
+  guardada en caché por afirmación, de modo que una edición solo vuelve a preguntar por las
+  afirmaciones que toca). Por defecto (*Automático*) solo se pregunta al modelo si la comprobación
+  de vínculos está activada y el modelo del proyecto es un modelo medido remoto o de suscripción;
+  *Gratis* nunca le pregunta. Estas peticiones cuentan dentro del costo máximo de la verificación.
 
 **Comprobación de vínculos.** Un vínculo propuesto solo transmite veredictos después de que el
 modelo lo haya comprobado *a ciegas* dos veces: cada comprobación ve solo las dos oraciones (con
@@ -165,6 +168,13 @@ solo se trata como copia exacta si ambas lo dicen. Esto ocurre solo con un model
 modelos medidos** (aquellos cuya exactitud se midió; **Avanzado** los nombra, y
 `cli:codex/gpt-6-luna` es uno). Con cualquier otro modelo el vínculo queda sugerido y dice *Las
 comprobaciones coinciden; confirme para aplicarlo*.
+
+Cuando las dos comprobaciones no coinciden, porque una encuentra el vínculo y la otra no, por
+defecto decide una tercera (formulada de otro modo): el vínculo queda verificado si 2 de las 3
+dicen que existe y ninguna dice que va en sentido contrario, y el panel dice *2 de 3
+comprobaciones del modelo coinciden*. Una comprobación también puede responder que una afirmación
+se apoya en la otra pero afirma más de lo que esta muestra; el vínculo dice entonces *Afirma más de
+lo que muestra esta afirmación*. Es solo una nota: nunca cambia un veredicto ni es un hallazgo.
 
 Las demás respuestas dejan el vínculo como sugerencia: *Las comprobaciones del modelo no coinciden;
 decida usted*; *Las comprobaciones creen que va en sentido contrario* (con **Invertir**, que le da
@@ -181,7 +191,13 @@ sin comprobar quedan como sugerencias). Las respuestas se guardan en caché, as�
 no pregunta nada al modelo. Espera mientras hay una verificación en curso. Con la demo o sin modelo
 no se comprueba nada y los vínculos automáticos quedan sugeridos. `--dry-run` cuenta las
 comprobaciones que haría falta hacer y se pagan dentro del costo máximo de la verificación.
-*Comprobación de vínculos* y *Comprobaciones por vínculo* (1–3) están en **Avanzado**; con la
+*Comprobación de vínculos*, *Cómo se comprueban los vínculos* (una comprobación, dos que deben
+coincidir, dos con una tercera que decide si no coinciden, o tres que deben coincidir) y *Modelo de
+cada comprobación* (comprobación 1, comprobación 2 y el desempate o tercera comprobación; vacío usa
+el modelo del proyecto, así que puede elegir un modelo más potente para cualquiera) están en
+**Avanzado**. Un modelo que no está en la lista de medidos solo sugiere los vínculos en que
+coinciden sus comprobaciones. Si una versión nueva cambia la pregunta de las comprobaciones,
+`--dry-run` dice cuántos vínculos se comprobarán de nuevo. Con la
 comprobación desactivada deciden los detectores como antes (las oraciones repetidas y las citas de
 modelos medidos son activas). La evaluación que justifica el valor predeterminado está en
 `evals/deps/RESULTS.md`.
@@ -468,7 +484,7 @@ texclaim links add|confirm|reject|clear DEPENDIENTE PREMISA ARTICULO [--kind der
 texclaim links kind DEPENDIENTE PREMISA restates ARTICULO     # solo el tipo; un vínculo sugerido sigue sugerido
 texclaim links reverse DEPENDIENTE PREMISA ARTICULO           # invierte un vínculo (lo rechaza y añade el contrario)
 texclaim links detect ARTICULO [--llm]
-texclaim links verify ARTICULO [--model MODELO] [--checks 2]
+texclaim links verify ARTICULO [--model MODELO] [--checks 2] [--models M1,M2,M3] [--no-tiebreak]
 texclaim cascade explain L90 ARTICULO [--json]               # por qué una afirmación tiene su veredicto
 texclaim cascade preview L52 false ARTICULO                  # qué cambiaría (no se guarda nada)
 texclaim kind L52 assumption ARTICULO                        # fact, result, assumption, definition, opinion, forecast, obligation, procedure, clear

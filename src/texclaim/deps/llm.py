@@ -1,10 +1,13 @@
-"""Model links (PLAN_V4 §4.2 step 4, opt-in with `dependencies.detect = "llm"`).
+"""Model links (PLAN_V4 §4.2 step 4; `dependencies.detect = "llm"`, or "auto", the default,
+with a measured remote or subscription model and the blind link checks on: `wanted`).
 
 Dependents are the summary, conclusion and checked body statements. Each gets up to six numbered
 candidates (the premises other detectors found first, then the most similar sentences allowed by
-the direction rule, with a bonus for shared numbers). One request per batch of eight dependents;
-the answer is cached in the global cache by the batch's content and the model, so an unchanged
-document costs nothing the second time and `texclaim clean` keeps it.
+the direction rule, with a bonus for shared numbers). One request per batch of eight dependents.
+The answer is cached in the global cache **per dependent** (its text, its candidates' texts and
+the model; PLAN_LINKS L3), so an edit re-asks only the statements it touches, not every batch,
+and an unchanged document costs nothing the second time (`texclaim clean` keeps the cache).
+Requests stop at the run's maximum cost (`max_usd`).
 """
 
 from __future__ import annotations
@@ -97,6 +100,22 @@ def parse(raw: str, batch: list[tuple[Sent, list[Sent]]]) -> list[dict] | None:
     return out
 
 
+def wanted(settings, model: str | None) -> bool:
+    """Whether model links run: `detect = llm`, or `auto` with the blind link checks on and a
+    measured remote or subscription model (never a local model, the demo or an unmeasured one)."""
+    from texclaim.deps.detect import trusted
+    from texclaim.verifier import local_server
+
+    dep = settings.dependencies
+    if dep.detect == "llm":
+        return True
+    if dep.detect != "auto" or dep.verify != "model" or not model or model == "demo":
+        return False
+    if local_server.is_local(model):
+        return False
+    return trusted(model, "auto", dep.trusted_models)
+
+
 def dependents(sents: list[Sent]) -> list[Sent]:
     return [
         s for s in sents
@@ -105,24 +124,65 @@ def dependents(sents: list[Sent]) -> list[Sent]:
     ]  # fmt: skip
 
 
-async def _run(batches, verifier, cache, model):
+def dep_key(dep: Sent, cands: list[Sent], model: str | None) -> str:
+    """Cache key of one dependent's answer: its text, its candidates' texts and the model."""
+    return "mlink:" + hashlib.sha256(json.dumps(
+        [LINKS_PROMPT_VERSION, model or "", dep.text, [c.text for c in cands]],
+        ensure_ascii=False,
+    ).encode()).hexdigest()  # fmt: skip
+
+
+async def _run(work, verifier, cache, model, max_usd=None, estimate=0.0):
+    """Cached answers per dependent; the rest asked in batches of BATCH. Returns (links,
+    calls, cost, budget_exhausted)."""
     links: list[dict] = []
-    calls, cost = 0, 0.0
-    for batch in batches:
-        key = hashlib.sha256(json.dumps(
-            [LINKS_PROMPT_VERSION, model, [(d.text, [c.text for c in cs]) for d, cs in batch]],
-            ensure_ascii=False,
-        ).encode()).hexdigest()  # fmt: skip
-        got = cache.get_links(key) if cache is not None else None
-        if got is None and verifier is not None and hasattr(verifier, "ask"):
-            raw, c = await verifier.ask(messages(batch))
-            calls += 1
-            cost += c or 0.0
-            got = parse(raw or "", batch) if raw is not None else None
-            if got is not None and cache is not None:
-                cache.put_links(key, got)
-        links += got or []
-    return links, calls, cost
+    todo = []
+    for d, cs in work:
+        got = cache.get_links(dep_key(d, cs, model)) if cache is not None else None
+        if got is not None:
+            links += got
+        else:
+            todo.append((d, cs))
+    calls, cost, exhausted = 0, 0.0, False
+    if verifier is None or not hasattr(verifier, "ask"):
+        return links, calls, cost, exhausted
+    for i in range(0, len(todo), BATCH):
+        batch = todo[i : i + BATCH]
+        est = max(estimate, cost / calls if calls else 0.0)
+        if max_usd is not None and cost + est > max_usd + 1e-12:
+            exhausted = True
+            break
+        raw, c = await verifier.ask(messages(batch))
+        calls += 1
+        cost += c or 0.0
+        got = parse(raw or "", batch) if raw is not None else None
+        if got is None:
+            continue
+        for d, cs in batch:
+            mine = [x for x in got if x["dependent"] == d.text]
+            if cache is not None:
+                cache.put_links(dep_key(d, cs, model), mine)
+            links += mine
+    return links, calls, cost, exhausted
+
+
+def _work(sents: list[Sent], found: list[Link]) -> list[tuple[Sent, list[Sent]]]:
+    first: dict[str, list[str]] = {}
+    for ln in found:
+        first.setdefault(ln.dependent, []).append(ln.premise)
+    work = [(d, candidates(d, sents, first.get(d.key, []))) for d in dependents(sents)]
+    return [(d, cs) for d, cs in work if cs]
+
+
+def estimate(sents: list[Sent], found: list[Link], cache, model: str | None) -> dict:
+    """For `--dry-run` and "Check links": the dependents model links would ask about, how many
+    are cached, and the requests the rest need (no model call)."""
+    work = _work(sents, found)
+    cached = 0
+    if cache is not None:
+        cached = sum(1 for d, cs in work if cache.get_links(dep_key(d, cs, model)) is not None)
+    left = len(work) - cached
+    return {"dependents": len(work), "cached": cached, "calls": -(-left // BATCH)}
 
 
 def model_links(
@@ -133,18 +193,21 @@ def model_links(
     *,
     model: str | None,
     setting: str = "auto",
+    max_usd: float | None = None,
+    estimate_usd: float = 0.0,
+    stats: dict | None = None,
 ) -> tuple[list[Link], int, float]:
-    """Links proposed by the model (cached). Returns (links, model calls, cost). They are
-    suggested (`dependencies.evidence_links = "active"` makes them active): with the best model
-    measured, 77% of them were right (evals/deps/RESULTS.md), below the 85% bar for active
-    links."""
-    first: dict[str, list[str]] = {}
-    for ln in found:
-        first.setdefault(ln.dependent, []).append(ln.premise)
-    work = [(d, candidates(d, sents, first.get(d.key, []))) for d in dependents(sents)]
-    work = [(d, cs) for d, cs in work if cs]
-    batches = [work[i : i + BATCH] for i in range(0, len(work), BATCH)]
-    items, calls, cost = asyncio.run(_run(batches, verifier, cache, model))
+    """Links proposed by the model (cached per dependent). Returns (links, model calls, cost).
+    They are suggested (`dependencies.evidence_links = "active"` makes them active) until the
+    blind checks verify them: with the best model measured, 77% of them were right
+    (evals/deps/RESULTS.md), below the 85% bar for active links. No request starts once the
+    next one could pass `max_usd` (`stats["budget_exhausted"]` is then set)."""
+    work = _work(sents, found)
+    items, calls, cost, exhausted = asyncio.run(
+        _run(work, verifier, cache, model, max_usd, estimate_usd)
+    )
+    if stats is not None:
+        stats["budget_exhausted"] = exhausted
     # the cache stores texts, so a moved sentence keeps its answer; map back to current keys
     by_text: dict[str, list[Sent]] = {}
     for s in sents:

@@ -94,7 +94,7 @@ def test_cluster_bootstrap_and_agreement():
     assert stats.kappa([("a", "a"), ("b", "b")]) == 1.0
 
 
-# ---- score.py end to end on a development "sealed" folder -------------------------------------
+# ---- score.py end to end on a development "sealed" folder ----
 class GoldChecker:
     """A fake model for link checks: it answers from the development gold, by sentence text."""
 
@@ -238,3 +238,57 @@ def test_recheck_after_counts_capped_statements(tmp_path, dev_states, monkeypatc
     after, calls = score.recheck_after(folder, prem.key, {"model": "demo"}, tmp_path / "cache")
     assert after is not None and calls >= 0
     assert not (tmp_path / "doc.recheck").exists()
+
+
+# ---- the frozen L4 configurations (PLAN_LINKS L3) ----
+CONFIGS = HOLD / "configs"
+
+
+def test_frozen_l4_configs_match_their_hashes_and_load(tmp_path):
+    from texclaim.config import load_settings
+    from texclaim.deps import detect as dd
+    from texclaim.deps import service as ls
+
+    files = sorted(CONFIGS.glob("*.json"))
+    assert [f.stem for f in files] == ["alt_a_one_check", "alt_b_second_model",
+                                       "fallback_c_strict", "primary"]  # fmt: skip
+    recorded = {}
+    for ln in (CONFIGS / "L4.sha256").read_text().splitlines():
+        if ln.strip() and not ln.startswith("#"):
+            fh, chash, name = ln.split()
+            recorded[name] = (fh, chash)
+    loaded = {}
+    for f in files:
+        cfg = json.loads(f.read_text())
+        fh, chash = recorded[f.name]
+        assert score.sha256(f) == fh, f.name
+        assert score.config_hash(cfg) == chash, f"{f.name}: the configuration changed"
+        folder = tmp_path / f.stem
+        folder.mkdir()
+        score.write_config(folder, cfg)
+        s = load_settings(folder, cli={"model": cfg["model"]})
+        dep = s.dependencies
+        assert dep.detect == "auto" and dep.verify == "model" and dep.verify_batch == 8
+        # every check model counts as trusted in the scored run (commit 8c9ca2a)
+        assert ls.measured(s)
+        assert all(dd.trusted(m, "auto", dep.trusted_models) for _f, m in ls.check_models(s))
+        loaded[f.stem] = dep
+    assert loaded["primary"].verify_checks == 2 and loaded["primary"].verify_tiebreak
+    assert loaded["alt_a_one_check"].verify_checks == 1
+    assert "cli:claude" in loaded["alt_b_second_model"].verify_models
+    c = loaded["fallback_c_strict"]
+    assert c.verify_checks == 3 and not c.verify_tiebreak and c.verify_models[1] == "cli:claude"
+
+
+def test_score_runs_the_primary_shape_on_dev_papers(tmp_path, sealed, monkeypatch, capsys):
+    root, manifest, texts = sealed
+    fake = GoldChecker(texts)
+    import texclaim.check
+
+    monkeypatch.setattr(texclaim.check, "make_verifier", lambda s: fake)
+    cfg = json.loads((CONFIGS / "primary.json").read_text())
+    cfg = {**cfg, "name": "primary-shape", "model": "fake/gold"}
+    assert run_score(tmp_path, root, manifest, cfg, "--runs", "1") == 0
+    out = capsys.readouterr().out
+    m = re.search(r"\| Precision of cascading links, lenient[^|]*\| (\S+)", out)
+    assert m and float(m.group(1)) == 1.0

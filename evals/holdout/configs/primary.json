@@ -1,0 +1,12 @@
+{
+ "name": "primary",
+ "model": "cli:codex/gpt-6-luna",
+ "dependencies": {
+  "detect": "auto",
+  "verify": "model",
+  "verify_checks": 2,
+  "verify_batch": 8,
+  "verify_tiebreak": true
+ },
+ "llm": false
+}

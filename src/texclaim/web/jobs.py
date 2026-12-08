@@ -268,7 +268,9 @@ class JobManager:
                 "links": st["links"], "active": st["active"], "suggested": st["suggested"],
                 "rejected": st["rejected"], "verified": v.get("verified", 0),
                 "not_confirmed": v.get("rejected", 0), "unsure": v.get("unsure", 0),
-                "unmeasured": v.get("unmeasured", 0), "calls": v.get("calls", 0),
+                "unmeasured": v.get("unmeasured", 0),
+                # every request of the job: the checks and the model links
+                "calls": int(st.get("model_calls") or 0), "check_calls": v.get("calls", 0),
                 "cached": v.get("cached", 0), "cost": round(job.cost, 6),
                 "budget_exhausted": bool(v.get("budget_exhausted")), "model": v.get("model"),
                 "dry_run": False,

@@ -189,6 +189,58 @@ function ListField({ value, placeholder, onChange, label }: {
   );
 }
 
+/** How many checks a link gets and whether a third decides when two disagree (PLAN_LINKS L3). */
+const RULES = [
+  { value: "one", checks: 1, tiebreak: false },
+  { value: "two", checks: 2, tiebreak: false },
+  { value: "tiebreak", checks: 2, tiebreak: true },
+  { value: "three", checks: 3, tiebreak: false },
+] as const;
+
+function ruleOf(s: Pick<WebSettings, "links_verify_checks" | "links_verify_tiebreak">): string {
+  if (s.links_verify_checks == null && s.links_verify_tiebreak == null) return "__default";
+  const checks = s.links_verify_checks ?? 2;
+  if (checks === 1) return "one";
+  if (checks === 3) return "three";
+  return s.links_verify_tiebreak === false ? "two" : "tiebreak";
+}
+
+/** One model per check (check 1, check 2, the tie-break or third check), so a stronger model can
+ * be chosen for any of them. Empty = the project's model. A model not on the measured list only
+ * suggests the links its checks agree on. */
+function CheckModels({ s, set, measured, suggestions }: { s: WebSettings; set: <K extends keyof WebSettings>(k: K, v: WebSettings[K]) => void; measured: string[]; suggestions: string[] }) {
+  const { t } = useTranslation();
+  const models = s.links_verify_models ?? [];
+  const base = s.links_verify_model || s.model || "";
+  const update = (i: number, v: string) => {
+    const next = [0, 1, 2].map((j) => (j === i ? v.trim() || null : models[j] ?? null));
+    set("links_verify_models", next.some((x) => x) ? next : null);
+  };
+  const slots = ["check1", "check2", "check3"] as const;
+  return (
+    <Row label={t("advanced.checkModels")} hint={t("advanced.checkModelsHint")}>
+      <div className="space-y-2" data-testid="check-models">
+        <datalist id="check-model-list">{[...new Set([...measured, ...suggestions])].filter((m) => m !== "demo").map((m) => <option key={m} value={m} />)}</datalist>
+        {slots.map((slot, i) => {
+          const value = models[i] ?? "";
+          const shown = value || base;
+          const known = !shown || measured.includes(shown);
+          return (
+            <div key={slot} className="grid items-center gap-1.5 sm:grid-cols-[160px_1fr]">
+              <Label htmlFor={`check-model-${i + 1}`} className="text-xs font-normal text-ink-2">{t(`advanced.checkSlot.${slot}`)}</Label>
+              <div className="min-w-0">
+                <Input id={`check-model-${i + 1}`} list="check-model-list" className="font-mono md:w-96" placeholder={base || t("advanced.checkModelDefault")}
+                  value={value} onChange={(e) => update(i, e.target.value)} data-testid={`check-model-${i + 1}`} />
+                {!known && <p className="mt-0.5 text-[11px] text-partial" data-testid={`check-model-${i + 1}-unmeasured`}>{t("advanced.checkModelUnmeasured")}</p>}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </Row>
+  );
+}
+
 function Advanced({ s, set }: { s: WebSettings; set: <K extends keyof WebSettings>(k: K, v: WebSettings[K]) => void }) {
   const { t } = useTranslation();
   const { data: cfg } = useQuery({ queryKey: ["config"], queryFn: api.config, staleTime: 60_000 });
@@ -269,8 +321,8 @@ function Advanced({ s, set }: { s: WebSettings; set: <K extends keyof WebSetting
         <Row label={t("advanced.linksDetect")} hint={t("advanced.linksDetectHint")}>
           <div className="w-64"><Select ariaLabel={t("advanced.linksDetect")} value={s.links_detect ?? "__default"}
             onValueChange={(v) => set("links_detect", v === "__default" ? null : v)}
-            options={[{ value: "__default", label: t("advanced.default", { value: t(`advanced.links.${d?.links_detect ?? "free"}`) }) },
-              ...["free", "llm", "off"].map((v) => ({ value: v, label: t(`advanced.links.${v}`) }))]} /></div>
+            options={[{ value: "__default", label: t("advanced.default", { value: t(`advanced.links.${d?.links_detect ?? "auto"}`) }) },
+              ...["auto", "free", "llm", "off"].map((v) => ({ value: v, label: t(`advanced.links.${v}`) }))]} /></div>
         </Row>
         <Row label={t("advanced.evidenceLinks")} hint={t("advanced.evidenceLinksHint")}>
           <div className="w-64"><Select ariaLabel={t("advanced.evidenceLinks")} value={s.evidence_links ?? "__default"}
@@ -289,12 +341,17 @@ function Advanced({ s, set }: { s: WebSettings; set: <K extends keyof WebSetting
             </p>
           ) : null}
         </Row>
-        <Row label={t("advanced.verifyChecks")} hint={t("advanced.verifyChecksHint")}>
-          <div className="w-64"><Select ariaLabel={t("advanced.verifyChecks")} value={s.links_verify_checks != null ? String(s.links_verify_checks) : "__default"}
-            onValueChange={(v) => set("links_verify_checks", v === "__default" ? null : Number(v))}
-            options={[{ value: "__default", label: t("advanced.default", { value: String(d?.links_verify_checks ?? 2) }) },
-              ...["1", "2", "3"].map((v) => ({ value: v, label: v }))]} /></div>
+        <Row label={t("advanced.verifyRule")} hint={t("advanced.verifyRuleHint")}>
+          <div className="w-96"><Select ariaLabel={t("advanced.verifyRule")} value={ruleOf(s)}
+            onValueChange={(v) => {
+              const r = RULES.find((x) => x.value === v);
+              set("links_verify_checks", r ? r.checks : null);
+              set("links_verify_tiebreak", r ? r.tiebreak : null);
+            }}
+            options={[{ value: "__default", label: t("advanced.default", { value: t(`advanced.rule.${ruleOf({ links_verify_checks: d?.links_verify_checks ?? 2, links_verify_tiebreak: d?.links_verify_tiebreak ?? true } as WebSettings)}`) }) },
+              ...RULES.map((r) => ({ value: r.value, label: t(`advanced.rule.${r.value}`) }))]} /></div>
         </Row>
+        <CheckModels s={s} set={set} measured={cfg?.measured_models ?? []} suggestions={cfg?.suggested_models ?? []} />
       </div>
     </details>
   );

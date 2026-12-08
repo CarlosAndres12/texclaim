@@ -150,6 +150,95 @@ L1–L5 do not clash with PLAN_V4.
   `--dry-run` with the links to re-check and the re-checks it would cause (re-checks are automatic by
   default); a test checks a second unchanged run makes 0 calls.
 
+### L3 results (2026-12-08, development set only, `cli:codex/gpt-6-luna` unless named)
+
+Development set: the four papers in `evals/papers/` (64 gold links, 80 gold caps), 112 candidates
+seen in all three runs, 190 hard negatives (paper 1 of each set). Result files:
+`evals/deps/results/2026-12-08-verify-p2-*-v2r{1,2,3}.json` (prompt 2),
+`...-p3-*-v3r{1,2,3}.json` (prompt 3, same candidates as the matching prompt-2 run) and
+`...-p3-cli_claude-b8-claude3.json`. Tables: `python evals/deps/verify_eval.py variation FILES...`.
+
+**Variation (prompt 2, three fresh collections).** The model often answers differently on a rerun:
+the direction differs between runs for 45 % (`if_false`), 56 % (`rests`) and 52 % (`reviewer`) of the
+candidates; 41-45 % of candidates are verified in some runs only. Recall of verified links:
+
+| Rule | Recall per run | Spread | Precision per run | Wrong verified per run |
+| --- | --- | --- | --- | --- |
+| two checks | 0.42, 0.39, 0.48 | 0.09 | 0.91, 0.90, 0.92 | 3, 3, 3 |
+| two checks + tie-break | 0.59, 0.47, 0.59 | 0.12 | 0.91, 0.86, 0.88 | 4, 5, 6 |
+| one check | 0.73, 0.75, 0.73 | 0.02 | 0.88, 0.91, 0.85 | 7, 5, 9 |
+| all three agree | 0.34, 0.31, 0.38 | 0.06 | 0.93, 0.92, 0.93 | 2, 2, 2 |
+
+**Prompt 3** (several values, "claims more" answers), same candidates:
+
+| Rule | Recall per run | Spread | Precision per run | Wrong verified per run |
+| --- | --- | --- | --- | --- |
+| two checks | 0.64, 0.53, 0.55 | 0.11 | 0.90, 0.90, 0.91 | 5, 4, 4 |
+| two checks + tie-break | 0.72, 0.66, 0.66 | 0.06 | 0.87, 0.86, 0.92 | 8, 7, 4 |
+| one check | 0.81, 0.72, 0.70 | 0.11 | 0.89, 0.86, 0.83 | 7, 8, 10 |
+| all three agree | 0.58, 0.45, 0.55 | 0.12 | 0.93, 0.89, 0.91 | 3, 4, 4 |
+
+Specificity on hard negatives (run 1): 0.98 two checks, 0.97 with tie-break, 0.95 one check, 0.99 all
+three (prompt 2 run 1 had no negatives collected; prompt 3 was the first with them).
+
+**What was kept, against the rule** (gain over the spread; no wrong verified link added):
+
+- *Prompt 3*: recall of two checks 0.43 → 0.57 on average (gain 0.14, spread 0.09-0.11); precision
+  unchanged (0.90-0.91). It adds 1-2 wrong verified links per run, **all between a sentence about a
+  figure and a figure caption** (the earlier wrong links were the same kind); none outside figures.
+  Kept, with that exception stated: the strict reading of "no wrong verified link added" is not met.
+- *Tie-break*: recall 0.57 → 0.68 (gain 0.11, spread 0.06-0.11, so at the edge of the noise); it adds
+  0-3 wrong links per run, again all figure ↔ caption. It is part of the primary named in section 6,
+  so it stays on by default (`verify_tiebreak = true`) and alternative (a) measures the other side.
+- *"Claims more" note*: 40-57 of 372 answers per collection use it; 13-21 verified links per run carry
+  the note, 12-19 of them gold links. A note only (no cap, no finding, no change to the cascade), so it
+  cannot move precision; kept.
+- Not needed: `shared_numbers` (prompt 3 already raised row recall).
+
+**Second model `cli:claude`** (prompt 3, 124 candidates + 190 negatives, 123 calls): far more stable
+and more permissive: two checks recall 0.98, precision 0.88, specificity 0.99. Joined with Luna run 1
+by link (239 wrong items: wrong candidates + negatives), P(check 2 accepts | check 1 accepts, wrong) /
+P(check 2 accepts | wrong) is about 4 for every pair, across models as well as within one model
+(`if_false@luna → rests@claude` 0.25 vs 0.063, ratio 3.98; `if_false@luna → rests@luna` 4.43). So
+**not "independent enough"** (bar 1.5×): the wrong links both models accept are the same hard ones
+(figure ↔ caption). Mixed, on the same items: Luna `if_false` + Claude `rests` precision 0.93, recall
+0.81, specificity 1.00, 4 wrong; + a Luna tie-break: 0.91 / 0.88 / 0.99, 6 wrong; strict (c) all three
+with Claude second: 0.96 / 0.70 / 1.00, 2 wrong. This is one run; alternative (b) and fallback (c)
+measure it on the sealed set.
+
+**Model links (`detect = auto`)**: 11 requests per collection for the four papers (cached per
+dependent, so a rerun with unchanged text makes none).
+
+**Calls used in L3** (counted): 633 model calls: full pipeline runs 104, one `cli:claude` config
+test, prompt-2 collections 51 + 48 + 51 checks plus 11 model-link requests each, prompt-3 Luna
+collections 123 + 48 + 51 (the first with negatives), `cli:claude` 123. Earlier exploratory
+collections (prompt-2 batch comparisons) came before these and are not in this count.
+
+### Frozen L4 configurations
+
+In `evals/holdout/configs/`, with `L4.sha256` (file SHA-256 and the configuration hash `score.py`
+writes to the ledger, which includes the check prompt version 3); `tests/test_holdout.py` fails if
+either changes. All use `cli:codex/gpt-6-luna`, `detect = auto`, model checks, 8 per request; `score.py`
+adds each configuration's check models to `dependencies.trusted_models`.
+
+| File | What |
+| --- | --- |
+| `primary.json` | two checks (`if_false`, `rests`) + tie-break (`reviewer`) |
+| `alt_a_one_check.json` | (a) one check (`if_false`), no tie-break |
+| `alt_b_second_model.json` | (b) the primary with the second check on `cli:claude` |
+| `fallback_c_strict.json` | (c) all three framings must agree, the second on `cli:claude` |
+
+L4 command lines (run by a fresh agent, from the repository root, in this order; each writes its
+ledger row; never rerun a scored configuration):
+
+```bash
+PATH=$PWD/.venv/bin:$PATH PYTHONPATH=$PWD/src python evals/holdout/score.py evals/holdout/configs/primary.json --runs 3
+PATH=$PWD/.venv/bin:$PATH PYTHONPATH=$PWD/src python evals/holdout/score.py evals/holdout/configs/alt_a_one_check.json --runs 3
+PATH=$PWD/.venv/bin:$PATH PYTHONPATH=$PWD/src python evals/holdout/score.py evals/holdout/configs/alt_b_second_model.json --runs 3
+# only if the primary fails a bar (section 6, "If the primary fails"):
+PATH=$PWD/.venv/bin:$PATH PYTHONPATH=$PWD/src python evals/holdout/score.py evals/holdout/configs/fallback_c_strict.json --runs 3
+```
+
 ## 6. L4 Evaluation once, and L5 the decision (pre-registered)
 
 - **Primary configuration**, named now: two checks + tie-break, 8 per request, `detect = auto`.
