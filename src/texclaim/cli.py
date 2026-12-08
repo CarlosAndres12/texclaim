@@ -1131,7 +1131,7 @@ CHECK_OUTCOME = {
     "rejected": "Not confirmed by the model's checks",
     "reversed": "The checks think it runs the other way (`texclaim links reverse` turns it round)",
     "split": "The model's checks disagree; your call",
-    "incomplete": "Not checked (no model, or the budget ran out)",
+    "incomplete": "Not checked by a model yet (no model that checks links, or the budget ran out)",
 }
 DIRECTION = {"forward": "rests on it", "reverse": "the other way round", "none": "no link"}
 STATUS = {"active": "passes verdicts on", "suggested": "suggested", "rejected": "REJECTED"}

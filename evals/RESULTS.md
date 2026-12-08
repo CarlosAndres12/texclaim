@@ -53,3 +53,89 @@ Throughput measured with `cli:codex/gpt-6-luna`, 12 calls in flight: 14-21 s per
 Warm times other than the measured ones come from a run with a stand-in CLI (no model process
 started). A cold `make eval-fast` asks every tier at once (several hundred requests with 24 calls in
 flight) and does not complete in 300 s; its tiers continue on the next run.
+
+
+## Phase 29: `cli:codex/gpt-6-luna` and `cli:claude` on every fast tier (2026-12-08)
+
+`make eval-fast MODEL=<model> ARGS="--only papers,synthetic,deps,docs,cascade,corpus-recall"`,
+both models, answers banked; tables by `python evals/compare.py cli:codex/gpt-6-luna cli:claude`.
+`cli:claude` is the Claude Code CLI with its default model, tools off. No local or paid API model,
+no `--full` run, no held-out link scoring (decided in L5). The fast samples are small: read the
+intervals (Wilson 95 %), not the second decimal. The two fixes of phase 29 (see
+`evals/docs/RESULTS.md`) were in the code for every row below; they change only non-academic
+`@self` checks and table lookups, so the paper tiers are not affected by them.
+
+**Wall time and model calls.** Every run stayed under 300 s.
+
+| Model | Run | Tiers | Wall time | Model calls (bank misses) |
+| --- | --- | --- | --- | --- |
+| `cli:codex/gpt-6-luna` | docs 1-3 (alone) | docs | 285 s (cut), 271 s (cut), 64 s | 467 in all (own 162, folder 141, tables 98, quotes 66) |
+| `cli:codex/gpt-6-luna` | eval-fast 1 | papers, synthetic, deps, docs, cascade, corpus-recall | 283 s (3 tiers cut) | 229 |
+| `cli:codex/gpt-6-luna` | eval-fast 2 | papers, synthetic, deps | 172 s | 112 |
+| `cli:codex/gpt-6-luna` | eval-fast 3 (warm) | all six | 23 s | 0 |
+| `cli:claude` | eval-fast 1 | papers, synthetic, deps, docs | 292 s (all cut) | 408 (docs own 132 + its parts) |
+| `cli:claude` | eval-fast 2 | papers, synthetic, deps, docs | 254 s | 96 + the rest of the docs parts |
+| `cli:claude` | eval-fast 3 (warm) | papers, synthetic, deps, docs | 25 s | 0 |
+
+Answers in the banks per model: papers and synthetic 244 (Luna) / 273 (Claude), links 97 / 99,
+docs 467 / 389. Time per call (p50): Luna 17-21 s, Claude 9-13 s (p90 up to 40-57 s).
+
+#### Synthetic papers (`papers.py --set synthetic`, fast sample)
+
+| Model | Findings precision | Findings recall | False alarms | Verdict accuracy | Not checked | Requests |
+| --- | --- | --- | --- | --- | --- | --- |
+| `cli:codex/gpt-6-luna` | 1.00 (37/37; 0.91-1.00) | 1.00 (37/37; 0.91-1.00) | 0.00 (0/33; 0.00-0.10) | 0.97 (69/71; 0.90-0.99) | 0 | 104 |
+| `cli:claude` | 0.95 (37/39; 0.83-0.99) | 1.00 (37/37; 0.91-1.00) | 0.06 (2/33; 0.02-0.20) | 0.96 (68/71; 0.88-0.99) | 0 | 110 |
+
+Statements about figures (units `@fig:*` of the sample):
+
+| Model | Findings precision | Findings recall | False alarms | Verdict accuracy |
+| --- | --- | --- | --- | --- |
+| `cli:codex/gpt-6-luna` | 1.00 (2/2; 0.34-1.00) | 1.00 (2/2; 0.34-1.00) | 0.00 (0/5; 0.00-0.43) | 1.00 (8/8; 0.68-1.00) |
+| `cli:claude` | 0.67 (2/3; 0.21-0.94) | 1.00 (2/2; 0.34-1.00) | 0.20 (1/5; 0.04-0.62) | 0.88 (7/8; 0.53-0.98) |
+
+#### Example papers (`papers.py --set papers`, fast sample)
+
+| Model | Findings precision | Findings recall | False alarms | Verdict accuracy | Not checked | Requests |
+| --- | --- | --- | --- | --- | --- | --- |
+| `cli:codex/gpt-6-luna` | 1.00 (21/21; 0.84-1.00) | 0.95 (21/22; 0.78-0.99) | 0.00 (0/14; 0.00-0.21) | 0.92 (34/37; 0.79-0.97) | 0 | 68 |
+| `cli:claude` | 0.96 (22/23; 0.79-0.99) | 1.00 (22/22; 0.85-1.00) | 0.07 (1/14; 0.01-0.32) | 0.97 (36/37; 0.86-0.99) | 0 | 70 |
+
+
+#### Non-academic documents (`docs/run.py`, 186 statements; per part in `evals/docs/RESULTS.md`)
+
+| Model | Findings precision | Findings recall | False alarms | Verdict accuracy |
+| --- | --- | --- | --- | --- |
+| `cli:codex/gpt-6-luna`, untuned (code as merged) | 0.64 (52/81; 0.53-0.74) | 0.95 (52/55; 0.85-0.98) | 0.23 (29/127; 0.16-0.31) | 0.81 (151/186; 0.75-0.86) |
+| `cli:codex/gpt-6-luna`, tuned on this set | 0.88 (52/59; 0.78-0.94) | 0.95 (52/55; 0.85-0.98) | 0.06 (7/127; 0.03-0.11) | 0.94 (174/186; 0.89-0.96) |
+| `cli:claude`, tuned on this set | 0.83 (55/66; 0.73-0.90) | 1.00 (55/55; 0.94-1.00) | 0.09 (11/127; 0.05-0.15) | 0.94 (174/186; 0.89-0.96) |
+
+#### The plan's bars (PLAN_V4 sections 9-10)
+
+| Bar | Luna | Claude | Met? |
+| --- | --- | --- | --- |
+| `docs` findings precision ≥ 0.8 | 0.88 (0.78-0.94) | 0.83 (0.73-0.90) | Met on the point estimate after tuning on this set (untuned Luna 0.64: missed); the lower bounds are below 0.8 |
+| `docs` false alarms ≤ 10 % | 0.06 (0.03-0.11) | 0.09 (0.05-0.15) | Met on the point estimate after tuning (untuned Luna 0.23: missed); Claude's upper bound is 0.15 |
+| Active-link precision ≥ 0.85 | 0.79 (0.60-0.90) fast; 0.50 held-out (L4) | 0.78 (0.65-0.87) fast | **Missed.** Since L5, automatic links wait for a person (`auto_cascade = confirmed`), so no unconfirmed link cascades by default |
+| Over-propagation ≤ 5 % | 1 of 35 capped (3 %) fast; 0.43 held-out (L4) | 4 of 57 (7 %) fast | Missed on the held-out set (L4) and for Claude on the fast sample; the same default holds the cascade back |
+| Retrieval recall@6 ≥ 0.9 | 0.976 (numeric 0.97), no model | same | Met (was 1.00 at phase 27; the folder now resolves "according to the 2023 internal audit" to the document itself) |
+| Attribution accuracy ≥ 0.9 (phase 28) | 17/17 | 17/17 | Met |
+| Planted misquotes caught offline (phase 28) | 6/6 | 6/6 | Met |
+| Table lookup accuracy recorded (27b) | right cell 29/30, verdicts 31/31 | right cell 30/30, verdicts 31/31 | Recorded |
+| Cascade gold 100 % with gold links (25) | 8/8 scenarios | no model | Met |
+
+Not run: the 4 tranche-B documents of the sealed set (not labelled yet; an addendum after
+2026-12-13), local and paid API models (the author's decision for this phase), `--full` tiers.
+
+Reading the comparison: on the paper tiers the two models are within each other's intervals;
+Luna raised no false alarm on papers (0/47), Claude 3/47. On the non-academic documents Claude
+found every planted error (55/55) at the cost of more false alarms (11 vs 7). For links Claude's
+blind checks verified many more true links (checked-link recall 0.97 vs 0.54) at the same
+precision. Claude answered about twice as fast per call. Neither is better everywhere; the default
+stays as it is (no model is chosen for the user).
+#### Dependency links (`deps/score.py`, `gnn_en` and `eficiencia_es`)
+
+| Model | Checked links: precision | Checked links: recall | All links: precision | All links: recall | Kind accuracy |
+| --- | --- | --- | --- | --- | --- |
+| `cli:codex/gpt-6-luna` | 0.79 (22/28; 0.60-0.90) | 0.54 (20/37; 0.38-0.69) | 0.77 (36/47; 0.63-0.86) | 0.92 (34/37; 0.79-0.97) | 0.94 (34/36; 0.82-0.98) |
+| `cli:claude` | 0.78 (39/50; 0.65-0.87) | 0.97 (36/37; 0.86-1.00) | 0.77 (40/52; 0.64-0.86) | 0.97 (36/37; 0.86-1.00) | 1.00 (40/40; 0.91-1.00) |

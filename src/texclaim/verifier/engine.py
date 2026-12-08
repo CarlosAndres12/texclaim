@@ -274,12 +274,19 @@ async def verify_unit(
         final.reason_code = model_reason(unit, final.verdict, final.reason_code)
     elif getattr(unit, "attribution", None) and final.verdict == "NOT_FOUND":
         final.reason_code = "MISATTRIBUTED"  # the source the statement names does not say it
-    coerce = (
+    body_self = (
         getattr(unit, "origin", "cited") == "internal"
         and not getattr(unit, "role", "")  # abstract/conclusion overstatements stay findings
         and unit.bib_key != "@corpus"  # a folder that shows only part of it is a real gap
-        and final.verdict == "PARTIALLY_SUPPORTED"
         and final.reason_code == "INSUFFICIENT_EVIDENCE"
+    )
+    coerce = body_self and (
+        final.verdict == "PARTIALLY_SUPPORTED"
+        # outside academic papers a fact the body states once is primary evidence (prompt rule
+        # 10: "otherwise UNCHECKABLE"); models still answer Not found for lack of a second
+        # mention, which flagged most correct body statements of policies, memos and web pages
+        # (evals/docs, phase 29). Academic body claims without a citation stay findings.
+        or (final.verdict == "NOT_FOUND" and getattr(unit, "profile", "academic") != "academic")
     )  # a body measurement "partially supported for lack of evidence" is not a finding
     if coerce:
         final.verdict, final.reason_code = "UNCHECKABLE", "INSUFFICIENT_EVIDENCE"
@@ -297,7 +304,7 @@ async def verify_unit(
         rec.cost_usd = None if rec.cost_usd is None and not table.cost else (
             (rec.cost_usd or 0.0) + table.cost)  # fmt: skip
         rec.calls += table.calls
-    if final.problems:
+    if final.problems and not coerce:  # a coerced body fact claims nothing to review
         rec.needs_review = True
         if final.quote_problem:
             rec.verdict, rec.reason_code = "UNCHECKABLE", "UNVERIFIABLE_EVIDENCE"
