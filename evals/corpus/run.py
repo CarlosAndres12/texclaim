@@ -193,7 +193,10 @@ def check(args) -> dict:
         verifier = make_verifier(settings)
         out = run_check(paper, settings, verifier, CheckOptions(concurrency=tier.concurrency))
         _md, _js, rep = write_reports(paper, settings, out)
-    units = {u["claim_text"]: u for u in rep["units"] if u["bib_key"] == "@corpus"}
+    # the folder check: `@corpus`, or (since phase 28) the check against the folder document an
+    # "according to X" resolves to, which replaces it (`@att-…`)
+    units = {u["claim_text"]: u for u in rep["units"]
+             if u["bib_key"] == "@corpus" or u["bib_key"].startswith("@att-")}  # fmt: skip
     rows = []
     for s in gold():
         key = norm(s["text"])

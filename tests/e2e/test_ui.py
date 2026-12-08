@@ -739,7 +739,7 @@ def test_kind_change_keeps_a_suggested_link_suggested(server, page: Page):
         panel.get_by_test_id("relies-on").get_by_test_id("link-row").filter(has_text="Ours | 91.2")
     )
     expect(ours).to_have_attribute("data-status", "suggested")
-    expect(ours.get_by_test_id("link-checks")).to_contain_text("Not checked (no model")
+    expect(ours.get_by_test_id("link-checks")).to_contain_text("Not checked by a model yet")
     ours.get_by_role("combobox", name="Kind of link").click()
     page.get_by_role("option", name="Repeats").click()
     expect(ours).to_have_attribute("data-kind", "repeats")

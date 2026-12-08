@@ -317,8 +317,23 @@ def _align_periods(f: FigureSpec) -> FigureSpec:
     return f
 
 
+_FROM_TO = r"(?:\bdel?|\bfrom)\s+[\d.,]+\s*(?:%|por ciento|per ?cent)?\s+(?:\bal?|\bto)\s+"
+
+
+def _end_of_move(f: FigureSpec) -> bool:
+    """A change whose stated value is the end of "del 10,53 % al 9,48 %" / "from 17.9% to 16.6%":
+    a level (the value it ended at), not the size of the change. Models extract it as a change
+    with that value (evals/docs, phase 29), which compared the end level with the change."""
+    if f.measure == "level" or not f.value:
+        return False
+    text = " ".join((f.text or "").split())
+    return re.search(_FROM_TO + re.escape(f.value.strip()) + r"(?![\d,.]*\d)", text) is not None
+
+
 def check_figure(f: FigureSpec, tables: list[Table], language: str, cache: dict) -> FigureResult:
     f = _align_periods(f)
+    if _end_of_move(f):
+        f = f.model_copy(update={"measure": "level", "direction": None, "base": None})
     num = numbers.parse(f.value, None, language)
     if num is None:
         return FigureResult(f, "unparsed")

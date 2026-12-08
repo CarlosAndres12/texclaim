@@ -21,10 +21,18 @@ uploading a folder, a `.zip` or single files (or by opening a local folder in pl
 model, claim length and which sections to check, then run. Results update live. Then you can:
 
 - **Overview**: verdict breakdown for citations and for internal claims, source coverage, cost,
-  and downloads (HTML, Word, Markdown, JSON reports; all source files as a `.zip`).
+  and downloads (HTML, Word, Markdown, JSON reports; a Word copy of the manuscript with a comment
+  at each finding; all source files as a `.zip`).
 - **Findings**: filter by verdict, kind (citations, internal claims, abstract and conclusions) and
   text. Each finding shows the explanation and suggested fix, and the cited PDF opens next to it at
   the quoted page with the quote highlighted (keys: <kbd>j</kbd>/<kbd>k</kbd>).
+- **Your verdict**: in a finding (or in **Claims**), *Your verdict* sets your own judgement (True,
+  Partly true, False, Not supported, Can't tell, N/A; compliance and contract documents use their
+  own words). It is shown as "yours" next to the model's verdict, never replaces it, and the toast
+  offers **Undo**; *Clear* removes it.
+- **Dependencies**: which statements rest on which ("rests on" / "used by"). Links found
+  automatically are suggestions (dashed) until you confirm one (✓) or reject it (✕); a confirmed
+  link passes your verdicts on to the statements that rest on it.
 - **Document**: the manuscript with each claim coloured by its verdict.
 - **Sources**: each cited work's status. View or download its PDF (or the extracted text or
   abstract), and upload the PDF of a closed-access work.

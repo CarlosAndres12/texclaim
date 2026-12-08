@@ -20,7 +20,7 @@ import { DependencyPanel } from "@/components/DependencyPanel";
 import { FigureThumb, useFigureName } from "@/components/FigureThumb";
 import { Contradictions, DocumentFilter, reportDocuments, useDocumentParam } from "@/components/Documents";
 import { isNotFound, useReport } from "./hooks";
-import { useVerdictName } from "@/lib/profile";
+import { useLabelName, useVerdictName } from "@/lib/profile";
 
 type Origin = "all" | "cited" | "internal" | "conclusions" | "figures";
 
@@ -196,6 +196,7 @@ function Detail({ u, project, fileKind, index, total, onPrev, onNext }: {
 }) {
   const { t } = useTranslation();
   const verdictName = useVerdictName();
+  const labelName = useLabelName();
   const [quoteIdx, setQuoteIdx] = React.useState(0);
   React.useEffect(() => setQuoteIdx(0), [u.unit_key]);
   const isSelf = u.bib_key === "@self";
@@ -219,7 +220,7 @@ function Detail({ u, project, fileKind, index, total, onPrev, onNext }: {
         <div className="flex items-center justify-between gap-2 border-b px-5 py-3">
           <div className="flex items-center gap-2">
             <VerdictBadge verdict={shown} withHelp className="text-[13px]" />
-            {u.verdict_source === "human" && <span className="text-xs text-muted-foreground" data-testid="model-verdict">{t("verdicts.yoursModel", { verdict: verdictName(u.verdict) })}</span>}
+            {u.verdict_source === "human" && <span className="text-xs text-muted-foreground" data-testid="model-verdict">{t("verdicts.yoursModel", { verdict: verdictName(u.verdict), label: u.human_verdict ? labelName(u.human_verdict.label) : verdictName(shown) })}</span>}
             {u.needs_review && u.verdict_source !== "human" && <Badge variant="outline" className="border-partial/50 text-partial">{t("findings.needsReview")}</Badge>}
             {u.claim_origin === "internal" && <Badge variant="secondary">{u.role ? t(`findings.role.${u.role}`) : t("findings.internal")}</Badge>}
           </div>
@@ -259,7 +260,6 @@ function Detail({ u, project, fileKind, index, total, onPrev, onNext }: {
             </div>
           )}
           <ReviewBox u={u} project={project} />
-          {u.claim_key && <DependencyPanel pid={project.id} claimKey={u.claim_key} />}
           {u.what_is_wrong && (
             <div className="space-y-1" data-testid="what-is-wrong">
               <h4 className="text-[11px] font-semibold tracking-[0.06em] uppercase" style={{ color: VERDICT_COLOR[u.verdict] }}>{t("findings.whatIsWrong")}</h4>
@@ -293,6 +293,8 @@ function Detail({ u, project, fileKind, index, total, onPrev, onNext }: {
               </div>
             ) : <p className="text-muted-foreground">{t("findings.noQuotes")}</p>}
           </Field>
+          {/* what is wrong and the evidence first; what it rests on after (blind usability round) */}
+          {u.claim_key && <DependencyPanel pid={project.id} claimKey={u.claim_key} />}
           <dl className="grid grid-cols-2 gap-x-6 gap-y-3 border-t pt-4 text-xs sm:grid-cols-4">
             <div><dt className="text-muted-foreground">{t("findings.confidence")}</dt><dd className="font-medium">{u.confidence ? t(`values.confidence.${u.confidence}`, { defaultValue: u.confidence }) : "—"}</dd></div>
             <div><dt className="text-muted-foreground">{t("findings.scope")}</dt><dd className="font-medium">{t(`values.scope.${u.evidence_scope}`, { defaultValue: u.evidence_scope })}</dd></div>
@@ -332,6 +334,7 @@ function Detail({ u, project, fileKind, index, total, onPrev, onNext }: {
 export default function FindingsTab({ project }: { project: Project }) {
   const { t } = useTranslation();
   const verdictName = useVerdictName();
+  const labelName = useLabelName();
   const [params, setParams] = useSearchParams();
   const { data: report, isLoading, error, refetch } = useReport(project.id, !!project.summary);
   const { data: sources } = useQuery({ queryKey: ["sources", project.id], queryFn: () => api.sources(project.id), enabled: !!report });
@@ -384,7 +387,8 @@ export default function FindingsTab({ project }: { project: Project }) {
   if (isNotFound(error) || !report) return error && !isNotFound(error) ? <ErrorState error={error} onRetry={() => refetch()} /> : <EmptyState icon={<FileSearch />} title={t("project.notChecked")} body={t("project.startFirst")} />;
 
   const counts: Partial<Record<Verdict, number>> = {};
-  for (const u of report.units) counts[shownVerdict(u)] = (counts[shownVerdict(u)] ?? 0) + 1;
+  // the chips count what the document filter keeps (blind usability round: counts with "0 results")
+  for (const u of report.units) if (!doc || u.document === doc) counts[shownVerdict(u)] = (counts[shownVerdict(u)] ?? 0) + 1;
   const toggle = (v: Verdict) => setVerdicts((s) => { const n = new Set(s); if (n.has(v)) n.delete(v); else n.add(v); return n; });
 
   return (
@@ -432,7 +436,7 @@ export default function FindingsTab({ project }: { project: Project }) {
                 <div className="flex items-center gap-2">
                   <VerdictMark verdict={shownVerdict(u)} className="size-4 text-[11px]" />
                   <span className="text-xs font-semibold" style={{ color: VERDICT_COLOR[shownVerdict(u)] }}>{verdictName(shownVerdict(u))}</span>
-                  {u.verdict_source === "human" && <span className="rounded-sm bg-well px-1.5 text-[11px] text-ink-2" data-testid="yours-chip">{t("verdicts.yours")}</span>}
+                  {u.verdict_source === "human" && <span className="rounded-sm bg-well px-1.5 text-[11px] text-ink-2" data-testid="yours-chip">{u.human_verdict ? t("verdicts.yoursLabel", { label: labelName(u.human_verdict.label) }) : t("verdicts.yours")}</span>}
                   {u.claim_origin === "internal" && <Sparkles className="size-3 text-muted-foreground" aria-label={t("findings.internal")} />}
                   {isNew.has(u.id) && <span className="text-[11px] font-medium text-pencil" title={t("findings.review.isNew")}>●</span>}
                   {u.review && u.review.status !== "open" && <span className="rounded-sm bg-well px-1.5 text-[11px] text-ink-2" data-testid="review-chip">{t(`findings.review.${u.review.status}`)}</span>}

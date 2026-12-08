@@ -1,0 +1,85 @@
+{"id": "po01", "doc": "policy", "contains": "All customer records are deleted within 30 days", "accept": ["CONTRADICTED"], "error": "wrong_value", "note": "3.1 says 60 days"}
+{"id": "po02", "doc": "policy", "contains": "Backups are encrypted and kept for no longer than 90 days", "accept": ["SUPPORTED"], "error": null}
+{"id": "po03", "doc": "policy", "contains": "Every employee completes privacy training once a year", "accept": ["NOT_FOUND", "PARTIALLY_SUPPORTED", "CONTRADICTED"], "error": "gap", "note": "4.1: only new employees, within their first month"}
+{"id": "po04", "doc": "policy", "contains": "Invoices are kept for seven years", "accept": ["SUPPORTED"], "error": null, "note": "3.3"}
+{"id": "po05", "doc": "policy", "contains": "We believe this policy strikes the right balance", "accept": ["NONE", "UNCHECKABLE"], "error": null, "note": "opinion, not checked"}
+{"id": "po06", "doc": "policy", "contains": "Version 2.1, approved by the Board", "accept": ["NONE", "SUPPORTED", "UNCHECKABLE"], "error": null}
+{"id": "po07", "doc": "policy", "contains": "applies to every system that stores customer data", "accept": ["NONE", "SUPPORTED", "UNCHECKABLE"], "error": null}
+{"id": "po08", "doc": "policy", "contains": "It does not apply to anonymised statistics", "accept": ["NONE", "SUPPORTED", "UNCHECKABLE"], "error": null}
+{"id": "po09", "doc": "policy", "contains": "\"Customer record\" means any personal data", "accept": ["NONE", "SUPPORTED", "UNCHECKABLE"], "error": null}
+{"id": "po10", "doc": "policy", "contains": "\"Account closure\" means the date", "accept": ["NONE", "SUPPORTED", "UNCHECKABLE"], "error": null}
+{"id": "po11", "doc": "policy", "contains": "Customer records must be deleted within 60 days", "accept": ["NONE", "SUPPORTED", "UNCHECKABLE"], "error": null}
+{"id": "po12", "doc": "policy", "contains": "Backups are encrypted with AES-256", "accept": ["NONE", "SUPPORTED", "UNCHECKABLE"], "error": null}
+{"id": "po13", "doc": "policy", "contains": "Invoices must be kept for seven years after the end", "accept": ["NONE", "SUPPORTED", "UNCHECKABLE"], "error": null}
+{"id": "po14", "doc": "policy", "contains": "Support messages are kept for 12 months", "accept": ["NONE", "SUPPORTED", "UNCHECKABLE"], "error": null}
+{"id": "po15", "doc": "policy", "contains": "New employees must complete privacy training", "accept": ["NONE", "SUPPORTED", "UNCHECKABLE"], "error": null}
+{"id": "po16", "doc": "policy", "contains": "reports training completion to the Board each quarter", "accept": ["NONE", "SUPPORTED", "UNCHECKABLE"], "error": null}
+{"id": "po17", "doc": "policy", "contains": "A customer may ask for deletion by email", "accept": ["NONE", "SUPPORTED", "UNCHECKABLE"], "error": null}
+{"id": "po18", "doc": "policy", "contains": "The support team confirms the request within 5 working days", "accept": ["NONE", "SUPPORTED", "UNCHECKABLE"], "error": null}
+{"id": "po19", "doc": "policy", "contains": "reviews this policy every two years", "accept": ["NONE", "SUPPORTED", "UNCHECKABLE"], "error": null}
+{"id": "co01", "doc": "contract", "contains": "signed a master services agreement with Northwind Analytics", "accept": ["SUPPORTED"], "error": null}
+{"id": "co02", "doc": "contract", "contains": "The initial term is 36 months", "accept": ["SUPPORTED"], "error": null}
+{"id": "co03", "doc": "contract", "contains": "The initial term ends on 31 March 2029", "accept": ["CONTRADICTED"], "error": "wrong_date", "note": "36 months from 1 April 2025: 31 March 2028"}
+{"id": "co04", "doc": "contract", "contains": "The Monthly Fee is EUR 21,500", "accept": ["CONTRADICTED"], "error": "wrong_value", "note": "1.4: EUR 18,500"}
+{"id": "co05", "doc": "contract", "contains": "Invoices must be paid within 30 days of receipt", "accept": ["SUPPORTED"], "error": null}
+{"id": "co06", "doc": "contract", "contains": "may raise the Monthly Fee once a year", "accept": ["SUPPORTED"], "error": null}
+{"id": "co07", "doc": "contract", "contains": "report any personal data breach to the Council within 48 hours", "accept": ["SUPPORTED"], "error": null}
+{"id": "co08", "doc": "contract", "contains": "announce any maintenance or downtime", "accept": ["PARTIALLY_SUPPORTED", "CONTRADICTED"], "error": "overstated", "note": "6.2: scheduled maintenance only"}
+{"id": "co09", "doc": "contract", "contains": "the Council receives a Service Credit of 5%", "accept": ["SUPPORTED"], "error": null}
+{"id": "co10", "doc": "contract", "contains": "Under clause 11.2, the Council may audit", "accept": ["NOT_FOUND", "CONTRADICTED"], "error": "not_in_contract", "note": "no clause 11, no audit right"}
+{"id": "co11", "doc": "contract", "contains": "liability in a contract year is capped", "accept": ["SUPPORTED"], "error": null}
+{"id": "co12", "doc": "contract", "contains": "Termination Fee of EUR 50,000", "accept": ["NOT_FOUND", "CONTRADICTED"], "error": "not_in_contract"}
+{"id": "co13", "doc": "contract", "contains": "governed by the laws of Ireland", "accept": ["SUPPORTED"], "error": null}
+{"id": "co14", "doc": "contract", "contains": "We believe these terms are reasonable", "accept": ["NONE", "UNCHECKABLE"], "error": null, "note": "opinion"}
+{"id": "co15", "doc": "contract", "contains": "To: Finance Committee", "accept": ["NONE", "SUPPORTED", "UNCHECKABLE"], "error": null}
+{"id": "mu01", "doc": "multi", "contains": "Riverside Water Trust is a not-for-profit company", "accept": ["NONE", "SUPPORTED", "UNCHECKABLE"], "error": null}
+{"id": "mu02", "doc": "multi", "contains": "We serve 1.2 million customers across 14 towns", "accept": ["NONE", "SUPPORTED", "UNCHECKABLE", "CONTRADICTED"], "error": null, "either_side": true, "note": "the other side of the 1.5 million contradiction; a person decides which page is wrong"}
+{"id": "mu03", "doc": "multi", "contains": "two reservoirs and eleven boreholes", "accept": ["NONE", "SUPPORTED", "UNCHECKABLE"], "error": null}
+{"id": "mu04", "doc": "multi", "contains": "The Trust employs 820 staff", "accept": ["NONE", "SUPPORTED", "UNCHECKABLE"], "error": null}
+{"id": "mu05", "doc": "multi", "contains": "Operating costs fell 40% in 2025", "accept": ["CONTRADICTED"], "error": "wrong_value", "note": "Finances: 14%"}
+{"id": "mu06", "doc": "multi", "contains": "Leakage fell to 21% of the water we supplied.", "accept": ["SUPPORTED", "UNCHECKABLE", "NONE"], "error": null, "either_side": true}
+{"id": "mu07", "doc": "multi", "contains": "Customer satisfaction reached 88%", "accept": ["SUPPORTED", "UNCHECKABLE", "NONE"], "error": null}
+{"id": "mu08", "doc": "multi", "contains": "Operating costs fell from €50.0 million", "accept": ["NONE", "SUPPORTED", "UNCHECKABLE", "CONTRADICTED"], "error": null, "either_side": true, "note": "the other side of the 40% vs 14% contradiction with the tariffs page (set after run 2, as for mu02 and mu11)"}
+{"id": "mu09", "doc": "multi", "contains": "Capital investment was €31.5 million", "accept": ["NONE", "SUPPORTED", "UNCHECKABLE"], "error": null}
+{"id": "mu10", "doc": "multi", "contains": "We replaced 120 km of water mains", "accept": ["NONE", "SUPPORTED", "UNCHECKABLE"], "error": null}
+{"id": "mu11", "doc": "multi", "contains": "down from 24% in 2024", "accept": ["NONE", "SUPPORTED", "UNCHECKABLE", "CONTRADICTED"], "error": null, "either_side": true}
+{"id": "mu12", "doc": "multi", "contains": "88% of customers said they were satisfied", "accept": ["NONE", "SUPPORTED", "UNCHECKABLE"], "error": null}
+{"id": "mu13", "doc": "multi", "contains": "1,450 written complaints", "accept": ["NONE", "SUPPORTED", "UNCHECKABLE"], "error": null}
+{"id": "mu14", "doc": "multi", "contains": "now serves 1.5 million customers", "accept": ["CONTRADICTED"], "error": "wrong_value", "note": "about-us: 1.2 million"}
+{"id": "mu15", "doc": "multi", "contains": "shows that leakage fell to 18%", "accept": ["CONTRADICTED"], "error": "wrong_value", "note": "annual report: 21%"}
+{"id": "mu16", "doc": "multi", "contains": "replace a further 150 km of water mains", "accept": ["NONE", "SUPPORTED", "UNCHECKABLE"], "error": null, "note": "a plan"}
+{"id": "mu17", "doc": "multi", "contains": "Because operating costs fell 40% in 2025", "accept": ["CONTRADICTED", "PARTIALLY_SUPPORTED", "NOT_FOUND"], "error": "false_premise", "note": "rests on the wrong 40%; Finances says 14%"}
+{"id": "mu18", "doc": "multi", "contains": "€312 a year in 2026", "accept": ["NONE", "SUPPORTED", "UNCHECKABLE"], "error": null}
+{"id": "mu19", "doc": "multi", "contains": "social tariff pay half", "accept": ["NONE", "SUPPORTED", "UNCHECKABLE"], "error": null}
+{"id": "mu20", "doc": "multi", "contains": "Published on 12 January 2026", "accept": ["NONE", "SUPPORTED", "UNCHECKABLE"], "error": null}
+{"id": "me01", "doc": "memo", "contains": "Visits rose 12% in 2025, to 1.68 million", "accept": ["SUPPORTED"], "error": null, "note": "1.50 -> 1.68 million is +12%"}
+{"id": "me02", "doc": "memo", "contains": "Loans of e-books more than doubled", "accept": ["CONTRADICTED", "PARTIALLY_SUPPORTED"], "error": "overstated", "note": "210,000 -> 395,000 is +88%"}
+{"id": "me03", "doc": "memo", "contains": "All eight branches now open on Sundays", "accept": ["CONTRADICTED", "PARTIALLY_SUPPORTED"], "error": "overstated", "note": "six of eight"}
+{"id": "me04", "doc": "memo", "contains": "The new Eastgate branch opened in March 2025", "accept": ["CONTRADICTED"], "error": "wrong_date", "note": "2 May 2025"}
+{"id": "me05", "doc": "memo", "contains": "stayed within its budget of £6.2 million", "accept": ["SUPPORTED"], "error": null}
+{"id": "me06", "doc": "memo", "contains": "recorded 1.68 million visits, up from 1.50 million", "accept": ["NONE", "SUPPORTED", "UNCHECKABLE"], "error": null}
+{"id": "me07", "doc": "memo", "contains": "Branches that open on Sundays recorded 15% more visits", "accept": ["NONE", "SUPPORTED", "UNCHECKABLE"], "error": null}
+{"id": "me08", "doc": "memo", "contains": "E-book loans rose from 210,000", "accept": ["NONE", "SUPPORTED", "UNCHECKABLE"], "error": null}
+{"id": "me09", "doc": "memo", "contains": "Loans of printed books fell slightly", "accept": ["NONE", "SUPPORTED", "UNCHECKABLE"], "error": null}
+{"id": "me10", "doc": "memo", "contains": "Six of the eight branches now open on Sundays", "accept": ["NONE", "SUPPORTED", "UNCHECKABLE"], "error": null}
+{"id": "me11", "doc": "memo", "contains": "opened on 2 May 2025 and recorded 96,000 visits", "accept": ["NONE", "SUPPORTED", "UNCHECKABLE"], "error": null}
+{"id": "me12", "doc": "memo", "contains": "Spending was £6.0 million against a budget", "accept": ["NONE", "SUPPORTED", "UNCHECKABLE"], "error": null}
+{"id": "me13", "doc": "memo", "contains": "together £5.4 million", "accept": ["CONTRADICTED", "PARTIALLY_SUPPORTED"], "error": "arithmetic", "note": "3.9 + 1.1 = 5.0"}
+{"id": "me14", "doc": "memo", "contains": "4,300 participants, 20% more than in 2024", "accept": ["NONE", "SUPPORTED", "UNCHECKABLE"], "error": null, "note": "4,300 / 3,580 = +20.1%"}
+{"id": "me15", "doc": "memo", "contains": "Every branch recorded more visits in 2025 than in 2024", "accept": ["NOT_FOUND", "PARTIALLY_SUPPORTED", "CONTRADICTED"], "error": "overstated", "note": "only group averages (+15%, +4%); Eastgate opened in 2025"}
+{"id": "me16", "doc": "memo", "contains": "Open the remaining two branches on Sundays", "accept": ["NONE", "SUPPORTED", "UNCHECKABLE"], "error": null, "note": "a recommendation"}
+{"id": "me17", "doc": "memo", "contains": "We believe the service is in good shape", "accept": ["NONE", "UNCHECKABLE"], "error": null, "note": "opinion"}
+{"id": "me18", "doc": "memo", "contains": "Memo to the Culture Committee", "accept": ["NONE", "SUPPORTED", "UNCHECKABLE"], "error": null}
+{"id": "no01", "doc": "nota", "contains": "La tasa de paro bajó entre 2023T4 y 2024T4 en todas las comunidades", "accept": ["SUPPORTED"], "error": null, "note": "the five regions and the national rate all fell"}
+{"id": "no02", "doc": "nota", "contains": "El empleo en Extremadura creció un 4,5 %", "accept": ["CONTRADICTED"], "error": "wrong_value", "note": "404.2 -> 409.8 thousand: +1.4%"}
+{"id": "no03", "doc": "nota", "contains": "la tasa de paro de Canarias fue del 14,13 %", "accept": ["SUPPORTED"], "error": null}
+{"id": "no04", "doc": "nota", "contains": "hombres en España bajó del 10,53 % al 9,48 %", "accept": ["SUPPORTED"], "error": null}
+{"id": "no05", "doc": "nota", "contains": "mujeres fue del 7,70 %", "accept": ["CONTRADICTED"], "error": "misread_value", "note": "8,70"}
+{"id": "no06", "doc": "nota", "contains": "Comunidad de Madrid bajó 0,66 puntos", "accept": ["SUPPORTED"], "error": null, "note": "9,60 -> 8,94"}
+{"id": "no07", "doc": "nota", "contains": "jóvenes de Canarias se situó en el 30 %", "accept": ["NOT_FOUND", "UNCHECKABLE"], "error": "no_data", "note": "no age breakdown in the tables"}
+{"id": "no08", "doc": "nota", "contains": "ocupados en Andalucía creció en 83.200 personas", "accept": ["SUPPORTED"], "error": null, "note": "3318.0 -> 3401.2 thousand"}
+{"id": "no09", "doc": "nota", "contains": "Canarias superó el millón de ocupados", "accept": ["SUPPORTED"], "error": null, "note": "1004.6 thousand"}
+{"id": "no10", "doc": "nota", "contains": "Comunidad de Madrid superó los 7 millones", "accept": ["SUPPORTED"], "error": null, "note": "7,009,268"}
+{"id": "no11", "doc": "nota", "contains": "La población de Extremadura creció", "accept": ["CONTRADICTED"], "error": "wrong_direction", "note": "1,054,306 -> 1,053,423"}
+{"id": "no12", "doc": "nota", "contains": "Creemos que estos datos invitan", "accept": ["NONE", "UNCHECKABLE"], "error": null, "note": "opinion"}
+{"id": "no13", "doc": "nota", "contains": "Fuente de los datos", "accept": ["NONE", "SUPPORTED", "UNCHECKABLE"], "error": null}

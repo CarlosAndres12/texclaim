@@ -390,3 +390,20 @@ def test_source_note_is_not_an_indicator():
                   [], ["Fuente: INE, Encuesta de Población Activa"]])  # fmt: skip
     tabs = read_tables(data, "ocupados.xlsx", ".xlsx")
     assert lookup.match_spec(Spec(indicator="población", geography="Canarias"), tabs) == []
+
+
+def test_end_of_a_move_is_a_level(ine):
+    """ "bajó del 9,60 % al 8,94 %" extracted as a change of 8,94: the end level (phase 29)."""
+    moved = fig(geography="Comunidad de Madrid", period="2024T4", value="8,94", unit="%",
+                measure="change", direction="down", base=Spec(period="2023T4"),
+                text="bajó del 9,60 % al 8,94 % entre 2023T4 y 2024T4")  # fmt: skip
+    assert lookup.check(moved, ine).verdict == "SUPPORTED"
+    wrong = fig(geography="Comunidad de Madrid", period="2024T4", value="8,49", unit="%",
+                measure="change", direction="down", base=Spec(period="2023T4"),
+                text="bajó del 9,60 % al 8,49 %")  # fmt: skip
+    assert lookup.check(wrong, ine).verdict == "CONTRADICTED"
+    # a real change ("bajó 0,66 puntos") is still a change
+    change = fig(geography="Comunidad de Madrid", period="2024T4", value="0,66", unit="pp",
+                 measure="change", direction="down", base=Spec(period="2023T4"),
+                 text="bajó 0,66 puntos")  # fmt: skip
+    assert lookup.check(change, ine).verdict == "SUPPORTED"

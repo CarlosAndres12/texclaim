@@ -12,7 +12,8 @@ is reported incomplete, and the next run continues where it stopped (what was as
 
 Tiers: `holdout-dev` (the link checks of the primary configuration on the development papers,
 `evals/holdout/score.py --dev`), `papers` and `synthetic` (`evals/papers.py`), `deps`
-(`evals/deps/score.py`), `corpus`, `tables`, `quotes` (their `run.py`), and the model-free
+(`evals/deps/score.py`), `docs` (`evals/docs/run.py`: the non-academic documents, which also
+runs `corpus`, `tables` and `quotes`; those three run alone only with `--only`), and the model-free
 `cascade` and `corpus-recall`. Prints one table: status, seconds, model calls, bank hits and
 misses, per-call time.
 """
@@ -33,6 +34,9 @@ ROOT = HERE.parent
 PRIMARY = HERE / "holdout" / "configs" / "primary.json"
 
 
+INSIDE_DOCS = ("corpus", "tables", "quotes")
+
+
 def tiers(model: str) -> dict[str, tuple[list[str], bool]]:
     """name -> (command after `python`, calls a model)."""
     py = []
@@ -47,6 +51,7 @@ def tiers(model: str) -> dict[str, tuple[list[str], bool]]:
         "corpus": (py + [str(HERE / "corpus" / "run.py"), "check", "--model", model], True),
         "tables": (py + [str(HERE / "tables" / "run.py"), "--model", model], True),
         "quotes": (py + [str(HERE / "quotes" / "run.py"), "--model", model], True),
+        "docs": (py + [str(HERE / "docs" / "run.py"), "--model", model], True),
         "cascade": (py + [str(HERE / "cascade" / "run.py")], False),
         "corpus-recall": (py + [str(HERE / "corpus" / "run.py"), "recall"], False),
     }
@@ -81,7 +86,10 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     t0 = time.time()
     all_tiers = tiers(a.model)
-    names = [n for n in all_tiers if not a.only or n in a.only.split(",")]
+    # `docs` runs the folder, tables and quotes evaluations itself (sharing their banks), so
+    # by default they are not run a second time beside it
+    only = [x for x in a.only.split(",") if x]
+    names = [n for n in all_tiers if ((n in only) if only else (n not in INSIDE_DOCS))]
     model_tiers = [n for n in names if all_tiers[n][1]]
     share = max(2, a.concurrency // max(1, len(model_tiers)))
     # the outer deadline: every tier keeps it (texclaim.verifier.bank.Deadline.from_env)
