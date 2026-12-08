@@ -119,31 +119,76 @@ def _copy(name: str, tmp: Path) -> Path:
 def check_project(name: str, tmp: Path, model: str, concurrency: int) -> dict:
     paper = _copy(name, tmp)
     _src, _lo, _ex, args, _kind = PROJECTS[name]
-    env = {**os.environ, "PYTHONPATH": str(ROOT / "src"),
-           "TEXCLAIM_CACHE_DIR": str(tmp / name / "cache")}  # fmt: skip
-    cmd = [*_cli(), "check", str(paper), *args, "--model", model, "--offline",
-           "--allow-tool-cli", "--concurrency", str(concurrency)]  # fmt: skip
+    env = {
+        **os.environ,
+        "PYTHONPATH": str(ROOT / "src"),
+        "TEXCLAIM_CACHE_DIR": str(tmp / name / "cache"),
+    }
+    cmd = [
+        *_cli(),
+        "check",
+        str(paper),
+        *args,
+        "--model",
+        model,
+        "--offline",
+        "--allow-tool-cli",
+        "--concurrency",
+        str(concurrency),
+    ]
     t0 = time.time()
     p = subprocess.run(cmd, capture_output=True, text=True, env=env, cwd=tmp)
     rep_path = paper / "texclaim_report.json"
     rep = json.loads(rep_path.read_text(encoding="utf-8")) if rep_path.exists() else None
-    return {"name": name, "exit": p.returncode, "seconds": round(time.time() - t0, 1),
-            "report": rep, "stderr": (p.stderr or "")[-1500:]}  # fmt: skip
+    return {
+        "name": name,
+        "exit": p.returncode,
+        "seconds": round(time.time() - t0, 1),
+        "report": rep,
+        "stderr": (p.stderr or "")[-1500:],
+    }
 
 
 def _slim(rep: dict) -> dict:
     """What `score_project` reads, kept with the results (`--rescore` needs no model)."""
     ckeys = ("key", "text", "file", "line", "document", "effective_verdict")
-    ukeys = ("claim_key", "claim_text", "bib_key", "verdict", "effective_verdict", "reason_code",
-             "covered_by", "suppressed", "what_is_wrong", "document")  # fmt: skip
-    fkeys = ("kind", "id", "claim_key", "claim_text", "suppressed", "bib_key", "verdict",
-             "effective_verdict", "code", "file", "line", "reason_code")  # fmt: skip
-    return {"run": {k: rep["run"].get(k) for k in ("status", "llm_calls", "llm_cost_usd")},
-            "claims": [{k: c.get(k) for k in ckeys} for c in rep["claims"]],
-            "units": [{k: u.get(k) for k in ukeys} for u in rep["units"]],
-            "findings": [{k: f.get(k) for k in fkeys} for f in rep["findings"]],
-            "integrity": [{k: i.get(k) for k in ("code", "file", "line", "group", "suppressed")}
-                          for i in rep.get("integrity", []) if i.get("group") == "document"]}  # fmt: skip
+    ukeys = (
+        "claim_key",
+        "claim_text",
+        "bib_key",
+        "verdict",
+        "effective_verdict",
+        "reason_code",
+        "covered_by",
+        "suppressed",
+        "what_is_wrong",
+        "document",
+    )
+    fkeys = (
+        "kind",
+        "id",
+        "claim_key",
+        "claim_text",
+        "suppressed",
+        "bib_key",
+        "verdict",
+        "effective_verdict",
+        "code",
+        "file",
+        "line",
+        "reason_code",
+    )
+    return {
+        "run": {k: rep["run"].get(k) for k in ("status", "llm_calls", "llm_cost_usd")},
+        "claims": [{k: c.get(k) for k in ckeys} for c in rep["claims"]],
+        "units": [{k: u.get(k) for k in ukeys} for u in rep["units"]],
+        "findings": [{k: f.get(k) for k in fkeys} for f in rep["findings"]],
+        "integrity": [
+            {k: i.get(k) for k in ("code", "file", "line", "group", "suppressed")}
+            for i in rep.get("integrity", [])
+            if i.get("group") == "document"
+        ],
+    }
 
 
 def _worst(verdicts) -> str | None:
@@ -154,50 +199,91 @@ def _worst(verdicts) -> str | None:
 def score_project(name: str, rep: dict) -> tuple[list[dict], list[dict]]:
     """(rows for the gold statements, unlabelled flagged statements)."""
     items = [g for g in gold() if g["doc"] == name]
-    findings = [f for f in rep["findings"] if not f.get("suppressed")
-                and f.get("kind", "unit") in FINDING_KINDS]  # fmt: skip
+    findings = [
+        f
+        for f in rep["findings"]
+        if not f.get("suppressed") and f.get("kind", "unit") in FINDING_KINDS
+    ]
     rows, seen = [], set()
     for g in items:
         want = norm(g["contains"])
         keys = {c["key"] for c in rep["claims"] if want in norm(c["text"])}
-        units = [u for u in rep["units"] if u.get("claim_key") in keys
-                 or want in norm(u.get("claim_text"))]  # fmt: skip
+        units = [
+            u
+            for u in rep["units"]
+            if u.get("claim_key") in keys or want in norm(u.get("claim_text"))
+        ]
         keys |= {u["claim_key"] for u in units if u.get("claim_key")}
         seen |= keys
-        mine = [f for f in findings if f.get("claim_key") in keys
-                or (f.get("claim_text") and want in norm(f["claim_text"]))]  # fmt: skip
+        mine = [
+            f
+            for f in findings
+            if f.get("claim_key") in keys or (f.get("claim_text") and want in norm(f["claim_text"]))
+        ]
         # the free document checks (amounts, dates, clauses, arithmetic) at the statement's line
         # are shown to the reader too; they never change a verdict, so they count as a flag only
         where = {(c["file"], c["line"]) for c in rep["claims"] if c["key"] in keys}
-        docs = sorted({i["code"] for i in rep.get("integrity", []) if i.get("group") == "document"
-                       and not i.get("suppressed") and (i.get("file"), i.get("line")) in where})
+        docs = sorted(
+            {
+                i["code"]
+                for i in rep.get("integrity", [])
+                if i.get("group") == "document"
+                and not i.get("suppressed")
+                and (i.get("file"), i.get("line")) in where
+            }
+        )
         flagged = bool(mine) or bool(docs)
         if mine:
-            got = _worst(f.get("effective_verdict") or f.get("verdict") for f in mine
-                         if f["kind"] == "unit") or "CONTRADICTED"  # fmt: skip
+            got = (
+                _worst(
+                    f.get("effective_verdict") or f.get("verdict")
+                    for f in mine
+                    if f["kind"] == "unit"
+                )
+                or "CONTRADICTED"
+            )
         elif any((u.get("effective_verdict") or u["verdict"]) == "SUPPORTED" for u in units):
             got = "SUPPORTED"
         elif units:
             got = "UNCHECKABLE"
         else:
             got = "NONE"
-        rows.append({"part": "own", "doc": name, "id": g["id"], "error": g["error"],
-                     "either_side": bool(g.get("either_side")), "flagged": flagged,
-                     "got": got, "ok": got in g["accept"], "accept": g["accept"],
-                     "units": [(u["bib_key"], u.get("effective_verdict") or u["verdict"],
-                                u.get("reason_code"), bool(u.get("covered_by")))
-                               for u in units],
-                     "findings": [f.get("kind") + ":" + str(f.get("bib_key") or f.get("code"))
-                                  for f in mine] + [f"document:{c}" for c in docs]})  # fmt: skip
+        rows.append(
+            {
+                "part": "own",
+                "doc": name,
+                "id": g["id"],
+                "error": g["error"],
+                "either_side": bool(g.get("either_side")),
+                "flagged": flagged,
+                "got": got,
+                "ok": got in g["accept"],
+                "accept": g["accept"],
+                "units": [
+                    (
+                        u["bib_key"],
+                        u.get("effective_verdict") or u["verdict"],
+                        u.get("reason_code"),
+                        bool(u.get("covered_by")),
+                    )
+                    for u in units
+                ],
+                "findings": [
+                    f.get("kind") + ":" + str(f.get("bib_key") or f.get("code")) for f in mine
+                ]
+                + [f"document:{c}" for c in docs],
+            }
+        )
     extra: dict[str, dict] = {}
     for f in findings:
         k = f.get("claim_key")
         if k and k not in seen:
-            text = next((c["text"] for c in rep["claims"] if c["key"] == k),
-                        f.get("claim_text") or "")  # fmt: skip
-            extra.setdefault(k, {"part": "own", "doc": name, "key": k, "text": text[:160],
-                                 "findings": []})["findings"].append(
-                f.get("kind") + ":" + str(f.get("bib_key") or f.get("code")))  # fmt: skip
+            text = next(
+                (c["text"] for c in rep["claims"] if c["key"] == k), f.get("claim_text") or ""
+            )
+            extra.setdefault(
+                k, {"part": "own", "doc": name, "key": k, "text": text[:160], "findings": []}
+            )["findings"].append(f.get("kind") + ":" + str(f.get("bib_key") or f.get("code")))
     return rows, list(extra.values())
 
 
@@ -223,11 +309,20 @@ def run_subeval(part: str, model: str, args, concurrency: int, left: float) -> d
     folder = {"folder": "corpus", "tables": "tables", "quotes": "quotes"}[part]
     label = "" if args.full else "-fast"
     path = EVALS / folder / "results" / f"{date.today().isoformat()}-{_slug(model)}{label}.json"
-    res = json.loads(path.read_text(encoding="utf-8")) if path.exists() and p.returncode in (
-        0, 3) else None  # fmt: skip
-    return {"name": part, "exit": p.returncode, "seconds": round(time.time() - t0, 1),
-            "summary": summary, "result": res, "result_file": str(path),
-            "stderr": (p.stderr or p.stdout or "")[-1500:]}  # fmt: skip
+    res = (
+        json.loads(path.read_text(encoding="utf-8"))
+        if path.exists() and p.returncode in (0, 3)
+        else None
+    )
+    return {
+        "name": part,
+        "exit": p.returncode,
+        "seconds": round(time.time() - t0, 1),
+        "summary": summary,
+        "result": res,
+        "result_file": str(path),
+        "stderr": (p.stderr or p.stdout or "")[-1500:],
+    }
 
 
 def rows_of_subeval(part: str, res: dict) -> list[dict]:
@@ -244,9 +339,18 @@ def rows_of_subeval(part: str, res: dict) -> list[dict]:
                 continue
             err, got, ok = bool(r["error"]), r["verdict"], r["verdict_ok"]
             flagged = got in FLAG
-        out.append({"part": part, "doc": part, "id": r["id"], "error": err or None,
-                    "either_side": False, "flagged": bool(flagged), "got": got,
-                    "ok": bool(ok)})  # fmt: skip
+        out.append(
+            {
+                "part": part,
+                "doc": part,
+                "id": r["id"],
+                "error": err or None,
+                "either_side": False,
+                "flagged": bool(flagged),
+                "got": got,
+                "ok": bool(ok),
+            }
+        )
     return out
 
 
@@ -255,8 +359,12 @@ def rows_of_subeval(part: str, res: dict) -> list[dict]:
 
 def ratio(k: int, n: int) -> dict:
     lo, hi = wilson(k, n)
-    return {"value": round(k / n, 3) if n else None, "k": k, "n": n,
-            "ci95": [round(lo, 3), round(hi, 3)]}  # fmt: skip
+    return {
+        "value": round(k / n, 3) if n else None,
+        "k": k,
+        "n": n,
+        "ci95": [round(lo, 3), round(hi, 3)],
+    }
 
 
 def summarize(rows: list[dict], unlabelled: int = 0) -> dict:
@@ -267,8 +375,9 @@ def summarize(rows: list[dict], unlabelled: int = 0) -> dict:
     return {
         "statements": len(rows),
         "errors": len(errs),
-        "findings_precision": ratio(sum(1 for r in flagged if r["error"]),
-                                    len(flagged) + unlabelled),  # fmt: skip
+        "findings_precision": ratio(
+            sum(1 for r in flagged if r["error"]), len(flagged) + unlabelled
+        ),
         "findings_recall": ratio(sum(r["flagged"] for r in errs), len(errs)),
         "false_alarm_rate": ratio(sum(r["flagged"] for r in good), len(good)),
         "verdict_accuracy": ratio(sum(r["ok"] for r in rows), len(rows)),
@@ -283,15 +392,19 @@ def _fmt(d: dict) -> str:
 
 
 def table(res: dict) -> str:
-    lines = ["| Part | Kind | Statements | Errors | Findings precision | Findings recall | "
-             "False alarms | Verdict accuracy | Unlabelled findings |",
-             "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]  # fmt: skip
+    lines = [
+        "| Part | Kind | Statements | Errors | Findings precision | Findings recall | "
+        "False alarms | Verdict accuracy | Unlabelled findings |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+    ]
     for name, s in [*res["by_part"].items(), ("all", res["overall"])]:
         kind = KIND.get(name, "")
-        lines.append(f"| {name} | {kind} | {s['statements']} | {s['errors']} | "
-                     f"{_fmt(s['findings_precision'])} | {_fmt(s['findings_recall'])} | "
-                     f"{_fmt(s['false_alarm_rate'])} | {_fmt(s['verdict_accuracy'])} | "
-                     f"{s['unlabelled_findings']} |")  # fmt: skip
+        lines.append(
+            f"| {name} | {kind} | {s['statements']} | {s['errors']} | "
+            f"{_fmt(s['findings_precision'])} | {_fmt(s['findings_recall'])} | "
+            f"{_fmt(s['false_alarm_rate'])} | {_fmt(s['verdict_accuracy'])} | "
+            f"{s['unlabelled_findings']} |"
+        )
     return "\n".join(lines)
 
 
@@ -300,17 +413,27 @@ KIND = {n: p[4] for n, p in PROJECTS.items()} | {n: s[1] for n, s in SUBEVALS.it
 
 def assemble(model: str, rows: list[dict], unlabelled: list[dict], runs: list[dict]) -> dict:
     parts = sorted({r["doc"] for r in rows}, key=list(KIND).index)
-    by_part = {p: summarize([r for r in rows if r["doc"] == p],
-                            sum(1 for u in unlabelled if u["doc"] == p)) for p in parts}  # fmt: skip
+    by_part = {
+        p: summarize(
+            [r for r in rows if r["doc"] == p], sum(1 for u in unlabelled if u["doc"] == p)
+        )
+        for p in parts
+    }
     overall = summarize(rows, len(unlabelled))
     fp, fa = overall["findings_precision"]["value"], overall["false_alarm_rate"]["value"]
     return {
-        "model": model, "date": date.today().isoformat(), "by_part": by_part,
+        "model": model,
+        "date": date.today().isoformat(),
+        "by_part": by_part,
         "overall": overall,
-        "bar": {"findings_precision>=0.8": fp is not None and fp >= 0.8,
-                "false_alarms<=0.10": fa is not None and fa <= 0.10},
-        "runs": runs, "rows": rows, "unlabelled": unlabelled,
-    }  # fmt: skip
+        "bar": {
+            "findings_precision>=0.8": fp is not None and fp >= 0.8,
+            "false_alarms<=0.10": fa is not None and fa <= 0.10,
+        },
+        "runs": runs,
+        "rows": rows,
+        "unlabelled": unlabelled,
+    }
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -320,8 +443,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--parts", default=",".join(PARTS), help="own,folder,tables,quotes")
     ap.add_argument("--projects", default=",".join(PROJECTS), help="the `own` projects")
     ap.add_argument("--rescore", default="", help="score a saved results file again (no model)")
-    ap.add_argument("--keep", type=Path, default=None,
-                    help="check the projects in this folder and keep it (full reports)")
+    ap.add_argument(
+        "--keep",
+        type=Path,
+        default=None,
+        help="check the projects in this folder and keep it (full reports)",
+    )
     a = ap.parse_args(argv)
     if a.rescore:
         old = json.loads(Path(a.rescore).read_text(encoding="utf-8"))
@@ -356,9 +483,11 @@ def main(argv: list[str] | None = None) -> int:
             a.keep.mkdir(parents=True)
             tmp = a.keep.resolve()
         futs = [ex.submit(check_project, n, tmp, a.model, per_project) for n in projects]
-        futs += [ex.submit(run_subeval, p, a.model, a, per_sub,
-                           (end - time.time()) if end else 0) for p in parts
-                 if p in SUBEVALS]  # fmt: skip
+        futs += [
+            ex.submit(run_subeval, p, a.model, a, per_sub, (end - time.time()) if end else 0)
+            for p in parts
+            if p in SUBEVALS
+        ]
         for f in futs:
             out = f.result()
             name = out["name"]
@@ -375,9 +504,12 @@ def main(argv: list[str] | None = None) -> int:
                     unlabelled += u
             else:
                 s = out["summary"]
-                info |= {"status": "completed" if s.get("complete") else "incomplete",
-                         "llm_calls": s.get("calls"), "hits": s.get("hits"),
-                         "misses": s.get("misses")}  # fmt: skip
+                info |= {
+                    "status": "completed" if s.get("complete") else "incomplete",
+                    "llm_calls": s.get("calls"),
+                    "hits": s.get("hits"),
+                    "misses": s.get("misses"),
+                }
                 if out["result"] is None:
                     info["error"] = out["stderr"]
                 else:
@@ -394,18 +526,36 @@ def main(argv: list[str] | None = None) -> int:
     print(table(res))
     print()
     for r in runs:
-        print(f"{r['part']}: {r.get('status', 'failed')}, {r['seconds']} s, "
-              f"{r.get('llm_calls')} model calls" + (f"; ERROR {r['error'][-300:]}"
-                                                     if r.get("error") else ""))  # fmt: skip
+        print(
+            f"{r['part']}: {r.get('status', 'failed')}, {r['seconds']} s, "
+            f"{r.get('llm_calls')} model calls"
+            + (f"; ERROR {r['error'][-300:]}" if r.get("error") else "")
+        )
     for r in rows:
         if not r["ok"] or (r["flagged"] != bool(r["error"]) and not r["either_side"]):
-            print("miss", r["doc"], r["id"], "error" if r["error"] else "correct",
-                  "flagged" if r["flagged"] else "-", r["got"], r.get("units", ""))  # fmt: skip
+            print(
+                "miss",
+                r["doc"],
+                r["id"],
+                "error" if r["error"] else "correct",
+                "flagged" if r["flagged"] else "-",
+                r["got"],
+                r.get("units", ""),
+            )
     for u in unlabelled:
         print("unlabelled finding", u["doc"], u["key"], u["findings"], u["text"])
     print(f"bar: {res['bar']}; results: {path}")
     complete = all(r.get("status") == "completed" for r in runs)
-    tier.finish(complete=complete)
+    # the model calls of the whole tier: this run's own and those of the folder, tables and
+    # quotes parts (each counts its own bank)
+    use = tier.usage()
+    sub = [r for r in runs if r["part"] in SUBEVALS]
+    tier.finish(
+        complete=complete,
+        calls=use["calls"] + sum(r.get("misses") or 0 for r in sub),
+        hits=use["hits"] + sum(r.get("hits") or 0 for r in sub),
+        misses=use["misses"] + sum(r.get("misses") or 0 for r in sub),
+    )
     return 0 if complete else 3
 
 

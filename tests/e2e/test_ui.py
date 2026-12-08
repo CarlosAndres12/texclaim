@@ -530,7 +530,7 @@ def test_set_a_verdict_see_it_in_claims_and_report_then_undo(server, page: Page)
     page.get_by_test_id("verdict-false").click()
     expect(picker).to_have_attribute("data-label", "false")
     expect(page.get_by_test_id("yours-chip").first).to_be_visible()
-    expect(page.get_by_test_id("finding-detail")).to_contain_text("your verdict · model:")
+    expect(page.get_by_test_id("finding-detail")).to_contain_text("your verdict: False · model:")
 
     # the Claims tab lists it under "Your verdicts"
     page.get_by_test_id("tab-claims").click()

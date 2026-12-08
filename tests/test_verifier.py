@@ -404,3 +404,20 @@ async def test_second_unit_of_same_source_shares_prompt_prefix(env):
     a, b = (r.messages[1]["content"] for r in v.requests)
     prefix = a.split("CLAIM")[0]
     assert b.startswith(prefix)
+
+
+async def test_non_academic_body_fact_not_found_is_cant_tell(env):
+    """Phase 29: a body statement's own check, Not found for lack of a second mention, is the
+    document's own evidence outside academic papers (Can't tell, no review); a summary
+    statement or an academic paper keeps Not found."""
+    nf = lambda r: out("NOT_FOUND", None, reason_code="INSUFFICIENT_EVIDENCE",  # noqa: E731
+                       what_source_says="Nothing else in the document says it.")  # fmt: skip
+    body = replace(env.smith, origin="internal", profile="report")
+    _, rec = await run_one(env, body, nf)
+    assert (rec.verdict, rec.reason_code, rec.needs_review) == (
+        "UNCHECKABLE", "INSUFFICIENT_EVIDENCE", False,
+    )  # fmt: skip
+    _, rec = await run_one(env, replace(body, role="abstract"), nf)
+    assert rec.verdict == "NOT_FOUND"
+    _, rec = await run_one(env, replace(body, profile="academic"), nf)
+    assert rec.verdict == "NOT_FOUND"

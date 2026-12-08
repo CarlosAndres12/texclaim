@@ -432,6 +432,9 @@ a check that the committed web build matches the sources, and the browser tests.
 `evals/gold/README.md`); `evals/RESULTS.md` compares the models measured so far. `make eval-fast
 MODEL=<model>` runs every evaluation's fast tier (a fixed sample) side by side within 5 minutes,
 answering from each evaluation's answer bank first, so a run with nothing changed makes no model
-call; each eval's `--full` keeps the complete measurement.
+call; each eval's `--full` keeps the complete measurement. `evals/docs` measures the non-academic
+documents (policies, contract memos, web pages, reports, a PDF statistics brief, a folder of
+evidence, tables and quotes; `evals/docs/RESULTS.md`), and `python evals/compare.py MODEL...`
+prints one comparison table per fast tier.
 
 See `PROGRESS.md` for build status and `DECISIONS.md` for design choices made along the way.

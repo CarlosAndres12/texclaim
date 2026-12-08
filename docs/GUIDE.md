@@ -421,6 +421,12 @@ With the **compliance** profile the same verdicts read Compliant, Partial, Non-c
 evidence), Can't tell and N/A; with **contract**: Accurate, Overstated, Misstated, Not in contract.
 Opinions and forecasts that are checked come back as Uncheckable.
 
+Outside academic papers, a fact the body of a document states once (a clause of a policy, a
+figure in a report's body, a line of a web page) is the document's own evidence: when nothing
+else in the document repeats or contradicts it, its own check comes back Uncheckable, not Not
+found, and is not a finding. The summary, key findings and conclusions are still checked against
+the body, and a body sentence that disagrees with another part is still Contradicted.
+
 Your verdicts are kept in `.texclaim/verdicts.json`, which `texclaim clean` keeps and which you
 can commit with the paper (the history goes to `verdicts.log.jsonl`, which is not committed). Set
 `TEXCLAIM_REVIEWER` (in Settings or with `texclaim config set`) to sign them. Your review

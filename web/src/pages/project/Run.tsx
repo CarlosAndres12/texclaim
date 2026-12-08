@@ -78,7 +78,7 @@ export default function RunTab({ project }: { project: Project }) {
                 <p className="text-xs text-muted-foreground">{t("run.cost", { cost: formatCost(lastCost) })}</p>
               </div>
             )}
-            {done && (Number(done.units) === 0 || Number(done.cited ?? 1) === 0) && <Alert variant="warning"><AlertCircle /><p>{Number(done.units) === 0 ? t("run.noClaims") : isDry ? t("run.noCitationsDry") : t("run.noCitations")}</p></Alert>}
+            {done && (Number(done.units) === 0 || (Number(done.cited ?? 1) === 0 && (!project.profile || project.profile === "academic"))) && <Alert variant="warning"><AlertCircle /><p>{Number(done.units) === 0 ? t("run.noClaims") : isDry ? t("run.noCitationsDry") : t("run.noCitations")}</p></Alert>}
             {err && <Alert variant="destructive"><AlertCircle /><p className="break-words">{friendlyError(err.message, t)}</p></Alert>}
             {done && (
               <p className="rounded-lg bg-muted p-3 text-sm">

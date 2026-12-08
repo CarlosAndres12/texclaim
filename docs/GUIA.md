@@ -458,6 +458,13 @@ Con el perfil de **cumplimiento** los mismos veredictos se llaman Conforme, Parc
 Brecha (sin evidencia), No se puede saber y N/A; con **contrato**: Exacta, Exagerada, Errónea, No
 está en el contrato. Las opiniones y previsiones verificadas se responden como No verificable.
 
+Fuera de los artículos académicos, un hecho que el cuerpo de un documento afirma una sola vez (una
+cláusula de una política, una cifra del cuerpo de un informe, una línea de una página web) es la
+propia evidencia del documento: cuando nada más en el documento lo repite ni lo contradice, su
+comprobación interna se responde como No verificable, no como No encontrada, y no es un hallazgo.
+El resumen, las conclusiones principales y las conclusiones se siguen comprobando con el cuerpo, y
+una frase del cuerpo que contradice otra parte sigue siendo Contradicha.
+
 Sus veredictos se guardan en `.texclaim/verdicts.json`, que `texclaim clean` conserva y que
 puede incluir en el control de versiones con el artículo (el historial va a
 `verdicts.log.jsonl`, que no se incluye). Configure `TEXCLAIM_REVIEWER` (en Configuración o con

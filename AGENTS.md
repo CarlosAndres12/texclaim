@@ -57,6 +57,9 @@ others use the usual words).
   (`texclaim kind`) replaces the detected type. Checked opinions and forecasts are answered
   Uncheckable (reason OPINION); Not applicable is Uncheckable with reason NOT_APPLICABLE.
 - Reports carry `profile` at the top and `claim_type` on non-academic claims and units.
+- Outside academic, a body statement (no summary or conclusion role) that the rest of the
+  document neither repeats nor contradicts gets `@self` UNCHECKABLE `INSUFFICIENT_EVIDENCE`, not
+  NOT_FOUND, and no finding: it is the document's own evidence.
 
 ### Links, footnotes and a reference document (outside academic)
 
