@@ -262,6 +262,15 @@ PATH=$PWD/.venv/bin:$PATH PYTHONPATH=$PWD/src python evals/holdout/score.py eval
   ≤ 2× the calls. Its numbers are labelled "selected on this set".
 - **If the primary fails** (Q4): the cascade uses only person-confirmed links by default; the checks rank
   suggestions and fill "may rest on this".
+- **L4 result (2026-12-08)**: the primary was scored once (3 runs, ledger `d93a792cc5da5ab4`, about
+  10 hours) and **failed** 5 of 7 bars on the decision set (worst run): precision of cascading links
+  0.50 strict [0.41, 0.60] and 0.54 lenient; over-propagation 0.43; verified recall 0.22; missed-cap
+  rate 0.83; link checks 58 % of calls. Specificity 0.92 and "no wrong `repeats`" passed. The author
+  stopped the alternatives for speed. **L5, as pre-registered**: the cascade now uses only
+  person-confirmed links by default (`dependencies.auto_cascade = "confirmed"`); the checks rank
+  suggestions and fill "may rest on this". Fallback (c) and alternative (b) are to be measured on the
+  five-minute tier being built; a configuration that passes every bar there would still need a fresh
+  set before it may cascade by default.
 - **After L5**: cause analysis of errors (only now may anyone read per-link rows); the set is declared
   used and moves to development; any further tuning needs a new set.
 - Per-genre and per-detector numbers are descriptive only (a few dozen links each).

@@ -166,6 +166,7 @@ def create_app(
                 "links_verify": defaults.dependencies.verify,
                 "links_verify_checks": defaults.dependencies.verify_checks,
                 "links_verify_tiebreak": defaults.dependencies.verify_tiebreak,
+                "links_auto_cascade": defaults.dependencies.auto_cascade,
                 "cascade_recheck": defaults.cascade.recheck,
                 "figures_enabled": defaults.figures.enabled,
             },

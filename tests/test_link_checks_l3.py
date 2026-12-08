@@ -4,6 +4,7 @@ budget, and the announcements in `--dry-run`. The models are fakes."""
 
 import json
 
+import pytest
 from typer.testing import CliRunner
 
 from test_link_checks import (
@@ -29,6 +30,16 @@ from texclaim.deps import service as ls
 from texclaim.deps import verify as dv
 from texclaim.sources.global_cache import GlobalCache
 from texclaim.verdicts import service as vs
+
+
+@pytest.fixture(autouse=True)
+def _checked_links_cascade(monkeypatch):
+    """These tests cover what the checks let cascade (`dependencies.auto_cascade = checked`);
+    the default holds every automatic link for a person (test_auto_cascade_default_holds)."""
+    from texclaim.deps import service
+
+    real = service.hold_automatic
+    monkeypatch.setattr(service, "hold_automatic", lambda links, mode: real(links, "checked"))
 
 
 def C(direction, kind=None):

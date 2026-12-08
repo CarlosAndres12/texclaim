@@ -277,6 +277,8 @@ def write_config(folder: Path, cfg: dict, concurrency: int | None = None) -> Non
     models = [cfg.get("model"), dep.get("verify_model"), *(dep.get("verify_models") or [])]
     trusted = list(dep.get("trusted_models") or [])
     dep["trusted_models"] = trusted + [m for m in models if m and m not in trusted]
+    # The scorer measures what the checks would let cascade, so the product default that holds
+    # every automatic link for a person (auto_cascade = confirmed) is turned off here.
     dep.setdefault("auto_cascade", "checked")
     for k, v in sorted(dep.items()):
         lines.append(f"{k} = {json.dumps(v)}")

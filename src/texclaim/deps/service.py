@@ -34,6 +34,22 @@ def _human_pairs(folder: Path | None) -> set[tuple[str, str]]:
             if r.get("status") != "kind"}  # fmt: skip
 
 
+def hold_automatic(links: list, auto_cascade: str) -> int:
+    """With `dependencies.auto_cascade = confirmed` (the default), no automatic link passes
+    verdicts on: one that would be active stays suggested, marked `held`, until a person confirms
+    it. The held-out scoring (PLAN_LINKS L4, 2026-12-08) found about half of the automatically
+    cascading links wrong. Returns how many links were held."""
+    if auto_cascade != "confirmed":
+        return 0
+    n = 0
+    for ln in links:
+        if ln.status == "active":
+            ln.status = "suggested"
+            ln.detail["held"] = True
+            n += 1
+    return n
+
+
 def measured(settings: Settings, verifier=None) -> bool:
     """Whether every model of the link checks is on the measured list: only then do the links
     the checks verify pass verdicts on (the gate evidence links use)."""
@@ -179,6 +195,7 @@ def refresh(
         links, sents, folder, settings, verifier=verifier, cache=cache, max_usd=left,
         force=force_verify, allow_calls=allow_calls, on_batch=on_batch, stop=stop,
     )  # fmt: skip
+    held = hold_automatic(links, dep.auto_cascade)
     dd.store(conn, links)
     out = {
         "links": len(links),
@@ -189,6 +206,7 @@ def refresh(
         "cost": cost + (vstats.cost if vstats else 0.0),
         "verify": None,
         "model_links_budget_exhausted": bool(mstats.get("budget_exhausted")),
+        "held": held,
     }
     if vstats is not None:
         out["verify"] = {

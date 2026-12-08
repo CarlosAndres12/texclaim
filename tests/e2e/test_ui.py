@@ -659,6 +659,8 @@ def test_link_checks_verified_with_reasons_and_not_confirmed(server, page: Page,
     import httpx
 
     pid = _checked_project(server)
+    # these cover what the checks let cascade, not the default hold (auto_cascade = confirmed)
+    httpx.put(f"{server}/api/projects/{pid}/settings", json={"links_auto_cascade": "checked"})
     monkeypatch.setattr("texclaim.check.make_verifier",
                         lambda s, api_key=None: _LinkChecker(s.model))  # fmt: skip
     # a model on the measured list: links its checks verify pass verdicts on
@@ -791,6 +793,8 @@ def test_check_links_button_estimate_progress_outcome(server, page: Page, monkey
     import httpx
 
     pid = _checked_project(server)
+    # these cover what the checks let cascade, not the default hold (auto_cascade = confirmed)
+    httpx.put(f"{server}/api/projects/{pid}/settings", json={"links_auto_cascade": "checked"})
     # the demo model cannot check links
     page.goto(f"{server}/projects/{pid}/claims?lang=en")
     page.get_by_test_id("check-links").click()

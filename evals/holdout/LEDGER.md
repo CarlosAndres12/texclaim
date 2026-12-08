@@ -5,3 +5,4 @@ scoring of the same configuration hash is refused unless `--burn` is given (and 
 
 | Date (UTC) | Configuration | Hash | Manifest | Runs | Burn | Commit | Model | CLI |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-08 17:23 | primary | `d93a792cc5da5ab4` | `b3d891f34dda8bc0` | 3 | no | e8d3a10 | cli:codex/gpt-6-luna | 0.1.0 |

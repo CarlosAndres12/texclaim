@@ -336,7 +336,10 @@ with an older prompt, checked again), `model_links`; no model call),
 `POST /api/projects/{id}/links/check` (the same checks as a background job of kind `links`: follow
 `/events` (`batch` events), stop with `/runs/cancel`; 409 while another run goes). Add, confirm,
 reject, re-kind or reverse a link only when the user decides it; a rejected pair is never
-suggested again. Automatic links cascade only when independent blind checks agree **and** the
+suggested again. **By default no automatic link cascades** (`dependencies.auto_cascade = "confirmed"`, since the
+held-out scoring of 2026-12-08 found about half of them wrong): a link the checks verify stays
+suggested with `held: true` until the user confirms it. With `auto_cascade = "checked"`,
+automatic links cascade only when independent blind checks agree **and** the
 check model is on the measured list (`measured_models` in `GET /api/config`; extend it with
 `dependencies.trusted_models`): each link's `checks` has `outcome` (verified, rejected, split,
 reversed, incomplete), `unmeasured` (true: verified by a model not on the list, so it stays

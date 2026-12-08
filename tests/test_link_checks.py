@@ -24,6 +24,16 @@ HALVES = ("Our model always halves", "Training our model takes")
 THEREFORE = ("Therefore our model", "Training our model takes")
 
 
+@pytest.fixture(autouse=True)
+def _checked_links_cascade(monkeypatch):
+    """These tests cover what the checks let cascade (`dependencies.auto_cascade = checked`);
+    the default holds every automatic link for a person (test_auto_cascade_default_holds)."""
+    from texclaim.deps import service
+
+    real = service.hold_automatic
+    monkeypatch.setattr(service, "hold_automatic", lambda links, mode: real(links, "checked"))
+
+
 def items_of(user: str) -> list[tuple[int, str, str]]:
     """(item number, statement A, statement B) as a check sees them."""
     out, n, a = [], 0, ""
