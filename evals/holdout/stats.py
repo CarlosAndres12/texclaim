@@ -77,6 +77,45 @@ def cluster(per_doc: dict[str, tuple[float, float]], draws: int = 10_000, seed: 
     return out
 
 
+def stratified_precision(per_doc: dict[str, tuple], draws: int = 10_000, seed: int = 7) -> dict:
+    """Precision of the candidates the checks verify, estimated from samples (the fast tier).
+
+    per_doc: doc -> (gold candidates, wrong candidates, gold sampled verified, gold sampled
+    answered, wrong sampled verified, wrong sampled answered). With the pooled acceptance rates
+    a_g and a_w: precision = G·a_g / (G·a_g + W·a_w), G and W the candidate counts. The interval
+    is a document bootstrap of the whole estimate. k and n are the expected counts (floats)."""
+
+    def est(docs: list[str]) -> tuple[float, float] | None:
+        g = sum(per_doc[d][0] for d in docs)
+        w = sum(per_doc[d][1] for d in docs)
+        vg, ag = sum(per_doc[d][2] for d in docs), sum(per_doc[d][3] for d in docs)
+        vw, aw = sum(per_doc[d][4] for d in docs), sum(per_doc[d][5] for d in docs)
+        if not ag or (w and not aw):
+            return None
+        k = g * vg / ag
+        n = k + (w * vw / aw if w else 0.0)
+        return (k, n) if n else None
+
+    docs = sorted(per_doc)
+    out = {"k": 0.0, "n": 0.0, "docs": len(docs), "value": None, "boot95": None,
+           "wilson95": None, "range": None, "loo_min": None}  # fmt: skip
+    got = est(docs)
+    if got is None:
+        return out
+    out["k"], out["n"] = got
+    out["value"] = got[0] / got[1]
+    rng = random.Random(seed)
+    vals = []
+    for _ in range(draws):
+        e = est([docs[rng.randrange(len(docs))] for _ in docs])
+        if e is not None:
+            vals.append(e[0] / e[1])
+    vals.sort()
+    if vals:
+        out["boot95"] = (vals[int(0.025 * (len(vals) - 1))], vals[int(0.975 * (len(vals) - 1))])
+    return out
+
+
 def fmt(c: dict, digits: int = 2) -> str:
     """'0.93 [0.88, 0.97] (k/n, d docs)' for a `cluster` result."""
     if c.get("value") is None:

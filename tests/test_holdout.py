@@ -14,6 +14,7 @@ HOLD = Path(__file__).resolve().parents[1] / "evals" / "holdout"
 sys.path.insert(0, str(HOLD))
 
 import anchors  # noqa: E402
+import devset  # noqa: E402
 import stats  # noqa: E402
 
 
@@ -100,12 +101,21 @@ class GoldChecker:
 
     model = "fake/gold"
 
-    def __init__(self, gold_texts: set[tuple[str, str]]):
+    def __init__(self, gold_texts: set[tuple[str, str]], delay: float = 0.0):
+        import threading
+
         self.gold = gold_texts
         self.calls = 0
+        self.delay = delay
+        self._lock = threading.Lock()
 
     async def ask(self, messages, max_tokens=2000):
-        self.calls += 1
+        import asyncio
+
+        with self._lock:
+            self.calls += 1
+        if self.delay:
+            await asyncio.sleep(self.delay)
         user = messages[-1]["content"]
         lines = user.splitlines()
         out, n, a = [], 0, ""
@@ -128,42 +138,9 @@ class GoldChecker:
 
 @pytest.fixture
 def sealed(tmp_path, dev_states):
-    """A sealed-like folder built from the development papers and their gold."""
-    import shutil
-    import sqlite3
-
-    from texclaim.deps import detect as dd
-
-    root = tmp_path / "sealed"
-    texts: set[tuple[str, str]] = set()
-    for paper, folder in dev_states.items():
-        shutil.copytree(folder, root / "work" / paper)
-        (root / "work" / paper / ".texclaim" / "config.toml").write_text(build.CHECK_CONFIG)
-        (root / "meta").mkdir(parents=True, exist_ok=True)
-        stratum = "stress" if paper == "eficiencia_es" else "natural"
-        (root / "meta" / f"{paper}.json").write_text(json.dumps({"stratum": stratum}))
-        (root / "gold").mkdir(exist_ok=True)
-        shutil.copy(HOLD / "dev" / f"{paper}.jsonl", root / "gold" / f"{paper}.jsonl")
-        db = folder / ".texclaim" / "state.db"
-        idx = anchors.Index(anchors.load_claims(db))
-        gold_all, req = build.dev_gold(paper, db)
-        negs = build.negatives(idx, gold_all, req, [], paper)
-        (root / "negatives").mkdir(exist_ok=True)
-        with (root / "negatives" / f"{paper}.jsonl").open("w") as f:
-            for n in negs:
-                f.write(json.dumps(n) + "\n")
-        conn = sqlite3.connect(db)
-        conn.row_factory = sqlite3.Row
-        try:
-            sents = {s.key: s.text for s in dd.sentences(conn)}
-        finally:
-            conn.close()
-        texts |= {(sents[d], sents[p]) for d, p in gold_all}
-    manifest = tmp_path / "MANIFEST.sha256"
-    lines = [f"{score.sha256(p)}  sealed/{p.relative_to(root).as_posix()}"
-             for p in sorted(root.rglob("*")) if p.is_file()]  # fmt: skip
-    manifest.write_text("\n".join(lines) + "\n")
-    return root, manifest, texts
+    """A sealed-like folder built from the development papers and their gold (devset.py)."""
+    root, manifest = devset.make(tmp_path, dev_states)
+    return root, manifest, devset.gold_texts(dev_states)
 
 
 def run_score(tmp_path, root, manifest, cfg, *extra):
@@ -171,7 +148,7 @@ def run_score(tmp_path, root, manifest, cfg, *extra):
     path.write_text(json.dumps(cfg))
     return score.main([str(path), "--root", str(root), "--manifest", str(manifest),
                        "--ledger", str(tmp_path / "LEDGER.md"), "--recheck-sample", "0",
-                       *extra])  # fmt: skip
+                       "--bank", str(tmp_path / "bank.db"), *extra])  # fmt: skip
 
 
 def test_score_end_to_end_on_dev_papers(tmp_path, sealed, monkeypatch, capsys, dev_states):
@@ -182,7 +159,7 @@ def test_score_end_to_end_on_dev_papers(tmp_path, sealed, monkeypatch, capsys, d
     monkeypatch.setattr(texclaim.check, "make_verifier", lambda s: fake)
     cfg = {"name": "test", "model": "fake/gold",
            "dependencies": {"detect": "free", "verify": "model", "verify_checks": 2}}  # fmt: skip
-    assert run_score(tmp_path, root, manifest, cfg, "--runs", "2") == 0
+    assert run_score(tmp_path, root, manifest, cfg, "--full", "--runs", "2") == 0
     out = capsys.readouterr().out
     assert fake.calls > 0
     assert "Decision set (natural + real): 3 documents" in out
@@ -209,10 +186,16 @@ def test_score_end_to_end_on_dev_papers(tmp_path, sealed, monkeypatch, capsys, d
     # the ledger has the run, and a second run of the same configuration is refused
     ledger = (tmp_path / "LEDGER.md").read_text()
     assert ledger.count(f"`{score.config_hash(cfg)[:16]}`") == 1
-    assert run_score(tmp_path, root, manifest, cfg) == 2
+    assert score.ledger_rows(tmp_path / "LEDGER.md")[-1]["mode"] == "full"
+    assert run_score(tmp_path, root, manifest, cfg, "--full") == 2
     assert "refusing a second run" in capsys.readouterr().out
-    assert run_score(tmp_path, root, manifest, cfg, "--runs", "1", "--burn") == 0
-    assert (tmp_path / "LEDGER.md").read_text().count("| yes |") == 1
+    # a burned re-score: answers come from the bank (run 1 = repeat r0), no call
+    before = fake.calls
+    assert run_score(tmp_path, root, manifest, cfg, "--full", "--runs", "1", "--burn") == 0
+    assert fake.calls == before
+    rows = score.ledger_rows(tmp_path / "LEDGER.md")
+    assert len(rows) == 2 and all(r["complete"] for r in rows)
+    assert "| yes | " in (tmp_path / "LEDGER.md").read_text().splitlines()[-1]
 
 
 def test_score_refuses_a_changed_sealed_file(tmp_path, sealed):
@@ -288,7 +271,147 @@ def test_score_runs_the_primary_shape_on_dev_papers(tmp_path, sealed, monkeypatc
     monkeypatch.setattr(texclaim.check, "make_verifier", lambda s: fake)
     cfg = json.loads((CONFIGS / "primary.json").read_text())
     cfg = {**cfg, "name": "primary-shape", "model": "fake/gold"}
-    assert run_score(tmp_path, root, manifest, cfg, "--runs", "1") == 0
+    assert run_score(tmp_path, root, manifest, cfg, "--full", "--runs", "1") == 0
     out = capsys.readouterr().out
     m = re.search(r"\| Precision of cascading links, lenient[^|]*\| (\S+)", out)
     assert m and float(m.group(1)) == 1.0
+
+
+# ---- the fast tier and the answer bank (PLAN_LINKS "Fast tier") ----
+def _fast(tmp_path, root, manifest, cfg, *extra):
+    return run_score(tmp_path, root, manifest, cfg, "--fast", "--concurrency", "4", *extra)
+
+
+PRIMARY_SHAPE = {"name": "p", "model": "fake/gold",
+                 "dependencies": {"detect": "free", "verify": "model", "verify_checks": 2,
+                                  "verify_batch": 8, "verify_tiebreak": True}}  # fmt: skip
+
+
+def test_fast_tier_scores_the_sample_and_a_warm_rescore_makes_no_call(
+    tmp_path, sealed, monkeypatch, capsys, dev_states
+):
+    root, manifest, texts = sealed
+    fake = GoldChecker(texts)
+    import texclaim.check
+
+    monkeypatch.setattr(texclaim.check, "make_verifier", lambda s: fake)
+    assert _fast(tmp_path, root, manifest, PRIMARY_SHAPE, "--runs", "2") == 0
+    out = capsys.readouterr().out
+    cold = fake.calls
+    assert cold > 0 and "fast tier" in out and "INCOMPLETE" not in out
+    assert "Decision set (natural + real): 3 documents" in out
+    m = re.search(r"\| Checks verify required gold links[^|]*\| (\S+)", out)
+    assert m and float(m.group(1)) == 1.0
+    m = re.search(r"\| Specificity on hard negatives[^|]*\| (\S+) \[", out)
+    assert m and float(m.group(1)) == 1.0
+    row = score.ledger_rows(tmp_path / "LEDGER.md")[-1]
+    assert row["mode"] == "fast" and row["complete"] and row["sample"] != "all"
+    # same configuration and sample: refused; with --burn it is scored from the bank
+    assert _fast(tmp_path, root, manifest, PRIMARY_SHAPE, "--runs", "2") == 2
+    assert "refusing a second run" in capsys.readouterr().out
+    assert _fast(tmp_path, root, manifest, PRIMARY_SHAPE, "--runs", "2", "--burn") == 0
+    assert fake.calls == cold
+    assert "0 asked" in capsys.readouterr().out
+    # a third repeat index is new: only it is asked
+    assert _fast(tmp_path, root, manifest, PRIMARY_SHAPE, "--runs", "3", "--burn") == 0
+    assert 0 < fake.calls - cold <= cold
+    # per-item rows stay in the sealed folder, no sentence text in the output
+    assert list((root / "runs").glob("*/fast-*/rows.jsonl"))
+    low = out.lower()
+    for folder in dev_states.values():
+        idx = anchors.Index(anchors.load_claims(folder / ".texclaim" / "state.db"))
+        for c in idx.claims:
+            w = c.text.split()
+            for i in range(0, max(0, len(w) - 4)):
+                assert " ".join(w[i : i + 5]).lower() not in low
+
+
+def test_a_subset_configuration_is_scored_from_the_bank(tmp_path, sealed, monkeypatch, capsys):
+    root, manifest, texts = sealed
+    fake = GoldChecker(texts)
+    import texclaim.check
+
+    monkeypatch.setattr(texclaim.check, "make_verifier", lambda s: fake)
+    assert _fast(tmp_path, root, manifest, PRIMARY_SHAPE, "--runs", "2") == 0
+    cold = fake.calls
+    one = {"name": "a", "model": "fake/gold",
+           "dependencies": {"detect": "free", "verify": "model", "verify_checks": 1,
+                            "verify_batch": 8, "verify_tiebreak": False}}  # fmt: skip
+    assert _fast(tmp_path, root, manifest, one, "--runs", "2") == 0  # one check = the first of two
+    assert fake.calls == cold
+    # a different batch size changes requests, not item answers: still no call
+    two_b4 = {
+        **PRIMARY_SHAPE,
+        "name": "b4",
+        "dependencies": {**PRIMARY_SHAPE["dependencies"], "verify_batch": 4},
+    }
+    assert _fast(tmp_path, root, manifest, two_b4, "--runs", "2") == 0
+    assert fake.calls == cold
+    # a third framing on every item asks only that framing
+    three = {**PRIMARY_SHAPE, "name": "c",
+             "dependencies": {**PRIMARY_SHAPE["dependencies"], "verify_checks": 3,
+                              "verify_tiebreak": False}}  # fmt: skip
+    assert _fast(tmp_path, root, manifest, three, "--runs", "2") == 0
+    added = fake.calls - cold
+    assert 0 < added < cold
+
+
+def test_the_deadline_stops_calls_and_marks_the_run_incomplete(
+    tmp_path, sealed, monkeypatch, capsys
+):
+    root, manifest, texts = sealed
+    fake = GoldChecker(texts)
+    import texclaim.check
+
+    monkeypatch.setattr(texclaim.check, "make_verifier", lambda s: fake)
+    # stop time already past: no call starts
+    code = _fast(tmp_path, root, manifest, PRIMARY_SHAPE, "--deadline", "1", "--margin", "5")
+    out = capsys.readouterr().out
+    assert code == 3 and fake.calls == 0 and "INCOMPLETE" in out
+    assert "| Sampled items answered" in out
+    row = score.ledger_rows(tmp_path / "LEDGER.md")[-1]
+    assert row["mode"] == "fast" and not row["complete"]
+    # an incomplete scoring may be continued without --burn; it fills the bank
+    assert _fast(tmp_path, root, manifest, PRIMARY_SHAPE) == 0
+    assert fake.calls > 0
+    # slow calls: those not started before the stop time are refused
+    slow = GoldChecker(texts, delay=1.5)
+    monkeypatch.setattr(texclaim.check, "make_verifier", lambda s: slow)
+    cfg = {**PRIMARY_SHAPE, "name": "slow", "model": "fake/slow"}
+    code = run_score(tmp_path, root, manifest, cfg, "--fast", "--concurrency", "1",
+                     "--deadline", "3", "--margin", "0")  # fmt: skip
+    assert code == 3 and 0 < slow.calls < 6
+
+
+def test_the_fast_sample_is_fixed_and_independent_of_answers(tmp_path, sealed):
+    root, _manifest, _texts = sealed
+    cfg = PRIMARY_SHAPE
+    docs = score.documents(root, score.DECISION + score.DIAGNOSTIC)
+
+    def draw(work, sizes=score.FAST_SIZES):
+        return [score.prepare_fast(root, d, s, work, cfg, sizes) for d, s in docs]
+
+    a, b = draw(tmp_path / "w1"), draw(tmp_path / "w2")
+    assert [x.pools for x in a] == [x.pools for x in b]
+    assert score.sample_hash(a, score.FAST_SIZES) == score.sample_hash(b, score.FAST_SIZES)
+    natural = [x for x in a if x.stratum == "natural"]
+    assert natural and all(
+        len(x.pools["required"]) == score.FAST_SIZES["natural"]["required"] for x in natural
+    )
+    assert all(not any(x.pools.values()) for x in a if x.stratum == "stress")
+    # the pools come from gold, negatives and the free detectors only: no model, no bank
+    for x in a:
+        assert not set(x.pools["negative"]) & set(x.gold)
+        assert not set(x.pools["wrong"]) & set(x.gold)
+    # another size gives another sample (and hash); the order rule keeps the first items
+    small = {**score.FAST_SIZES, "natural": {**score.FAST_SIZES["natural"], "required": 1}}
+    c = draw(tmp_path / "w3", small)
+    assert score.sample_hash(c, small) != score.sample_hash(a, score.FAST_SIZES)
+    for x, y in zip(a, c, strict=True):
+        assert y.pools["required"] == x.pools["required"][: len(y.pools["required"])]
+
+
+def test_sizes_are_refused_outside_dev(tmp_path, sealed):
+    root, manifest, _t = sealed
+    with pytest.raises(SystemExit):
+        run_score(tmp_path, root, manifest, PRIMARY_SHAPE, "--sizes", "required=1")

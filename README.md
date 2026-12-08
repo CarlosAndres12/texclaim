@@ -421,6 +421,9 @@ a check that the committed web build matches the sources, and the browser tests.
 (`release.yml`).
 
 `make eval-papers MODEL=<model>` measures accuracy end to end on the example papers (see
-`evals/gold/README.md`); `evals/RESULTS.md` compares the models measured so far.
+`evals/gold/README.md`); `evals/RESULTS.md` compares the models measured so far. `make eval-fast
+MODEL=<model>` runs every evaluation's fast tier (a fixed sample) side by side within 5 minutes,
+answering from each evaluation's answer bank first, so a run with nothing changed makes no model
+call; each eval's `--full` keeps the complete measurement.
 
 See `PROGRESS.md` for build status and `DECISIONS.md` for design choices made along the way.

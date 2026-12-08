@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import hashlib
 import json
 import os
 import shutil
@@ -165,6 +166,28 @@ class CliAgentVerifier:
         return env
 
     async def run(self, system: str, prompt: str, images: list[bytes] | None = None) -> AgentRun:
+        """One call. Evaluations may answer it from their answer bank (`texclaim.verifier.bank`:
+        only when `TEXCLAIM_ANSWER_BANK` is set) and cap it at their deadline."""
+        from texclaim.verifier import bank
+
+        if not os.environ.get(bank.ENV_PATH) and not os.environ.get(bank.ENV_STOP):
+            return await self._run(system, prompt, images)
+        payload = {"system": system, "prompt": prompt,
+                   "images": [hashlib.sha256(p).hexdigest() for p in images or []]}  # fmt: skip
+
+        async def call() -> dict:
+            r = await self._run(system, prompt, images, bank.time_left())
+            return {"text": r.text, "input_tokens": r.input_tokens,
+                    "output_tokens": r.output_tokens}  # fmt: skip
+
+        got = await bank.banked("cli", self.model, payload, call)
+        return AgentRun(got["text"], "", got.get("input_tokens"), got.get("output_tokens"))
+
+    async def _run(self, system: str, prompt: str, images: list[bytes] | None = None,
+                   limit: float | None = None) -> AgentRun:  # fmt: skip
+        """One CLI process. `limit`: seconds left before an evaluation's deadline (the call is
+        ended then, like a timeout)."""
+        wait = self.timeout + 30 if limit is None else max(1.0, min(self.timeout + 30, limit))
         with tempfile.TemporaryDirectory(prefix="texclaim-agent-") as tmp:
             workdir = Path(tmp)
             files = []
@@ -179,11 +202,11 @@ class CliAgentVerifier:
                 stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
             )  # fmt: skip
             try:
-                out, err = await asyncio.wait_for(proc.communicate(stdin), self.timeout + 30)
+                out, err = await asyncio.wait_for(proc.communicate(stdin), wait)
             except TimeoutError as e:
                 proc.kill()
                 await proc.wait()
-                raise ProviderError(f"{self.agent} timed out after {int(self.timeout)} s") from e
+                raise ProviderError(f"{self.agent} timed out after {int(wait)} s") from e
         stdout = out.decode("utf-8", "replace")
         stderr = err.decode("utf-8", "replace").strip()
         try:

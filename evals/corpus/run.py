@@ -32,6 +32,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(HERE.parent))
+import fasttier  # noqa: E402
 
 PROJECT = HERE / "project"
 RESULTS = HERE / "results"
@@ -185,8 +187,11 @@ def check(args) -> dict:
         settings = load_settings(paper, cli={"model": args.model,
                                              "privacy.tool_cli_consent": True,
                                              "dependencies.verify": "off"})  # fmt: skip
+        tier = fasttier.setup(args, args.model, "corpus")
+        if not args.full and not getattr(args, "label", ""):
+            args.label = "fast"  # the whole (small) set within the deadline
         verifier = make_verifier(settings)
-        out = run_check(paper, settings, verifier, CheckOptions(concurrency=args.concurrency))
+        out = run_check(paper, settings, verifier, CheckOptions(concurrency=tier.concurrency))
         _md, _js, rep = write_reports(paper, settings, out)
     units = {u["claim_text"]: u for u in rep["units"] if u["bib_key"] == "@corpus"}
     rows = []
@@ -249,6 +254,7 @@ def check(args) -> dict:
     (RESULTS / name).write_text(json.dumps(res, indent=2, ensure_ascii=False) + "\n",
                                 encoding="utf-8")  # fmt: skip
     print(json.dumps({k: v for k, v in res.items() if k != "rows"}, indent=2))
+    tier.finish(complete=rep["run"]["status"] == "completed")
     for r in rows:
         if not r["ok"]:
             print("wrong", r["id"], r["want"], "->", r["got"], r["reason"], r["quoted"])
@@ -264,7 +270,7 @@ def main() -> None:
     sc.add_argument("--workers", type=int, default=None)
     ck = sub.add_parser("check")
     ck.add_argument("--model", required=True)
-    ck.add_argument("--concurrency", type=int, default=4)
+    fasttier.add_args(ck, RESULTS / "bank" / "answers.db")
     ck.add_argument("--label", default="", help="appended to the results file name")
     args = ap.parse_args()
     {"recall": recall, "scale": scale, "check": check}[args.cmd](args)

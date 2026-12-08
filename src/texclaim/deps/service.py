@@ -187,6 +187,7 @@ def refresh(
         extra, calls, cost = dllm.model_links(
             sents, links, verifier, cache, model=model, setting=dep.evidence_links,
             max_usd=max_usd, estimate_usd=est, stats=mstats,
+            concurrency=settings.budget.concurrency,
         )  # fmt: skip
         links = dd.merge(links + extra, sents)
     left = None if max_usd is None else max(0.0, max_usd - cost)
@@ -377,12 +378,15 @@ def detect(
     tiebreak: bool | None = None,
     on_batch=None,
     stop=None,
+    cache=None,
 ) -> dict:
     """`texclaim links detect` / `links verify` / "Check links": recompute the links of the last
     check, check them blind (`dependencies.verify`; `verify=True` runs the checks even when it is
     off) and rebuild the reports. With `llm`, also ask the model for links. Without a usable
     model the checks use only cached answers (`verify=True` then fails instead). `on_batch(done,
-    total)` reports each request; `stop` ends the checks early (the rest stay suggested)."""
+    total)` reports each request; `stop` ends the checks early (the rest stay suggested). `cache`
+    replaces the global cache (an evaluation's answer bank, `texclaim.verifier.bank.BankLinks`;
+    the caller closes it)."""
     from texclaim import paths
     from texclaim.config import load_settings
     from texclaim.db.state_store import open_db
@@ -408,7 +412,9 @@ def detect(
             if llm:
                 raise
     conn = open_db(folder)
-    cache = GlobalCache(paths.global_cache_dir(None))
+    own = cache is None
+    if own:
+        cache = GlobalCache(paths.global_cache_dir(None))
     try:
         stats = refresh(conn, folder, settings, verifier=verifier, cache=cache,
                         llm=True if llm else None, force_verify=verify,
@@ -416,7 +422,8 @@ def detect(
                         max_usd=settings.budget.max_llm_usd_per_run,
                         on_batch=on_batch, stop=stop)  # fmt: skip
     finally:
-        cache.close()
+        if own:
+            cache.close()
         conn.close()
     rebuild_reports(folder, settings)
     return stats

@@ -10,3 +10,11 @@ test-results/
 playwright-report/
 examples/*/.texclaim/
 examples/*/texclaim_report.*
+# answer banks of the evaluations' fast tiers (re-built by running them; see PLAN_LINKS)
+evals/holdout/results-dev/
+evals/results/bank/
+evals/*/results/bank/
+evals/results/fast/
+evals/*/results/fast/
+evals/*/results/*-fast.json
+evals/*/results/*-fast-report.json

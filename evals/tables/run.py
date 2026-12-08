@@ -34,6 +34,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(HERE.parent))
+import fasttier  # noqa: E402
+
 EXAMPLE = ROOT / "examples" / "statistics_es"
 RESULTS = HERE / "results"
 SEVERITY = ["CONTRADICTED", "PARTIALLY_SUPPORTED", "NOT_FOUND", "UNCHECKABLE", "SUPPORTED"]
@@ -185,8 +188,11 @@ def run(args) -> dict:
         paper = _project(Path(d))
         settings = load_settings(paper, cli={"model": args.model, "offline": True,
                                              "privacy.tool_cli_consent": True})  # fmt: skip
+        tier = fasttier.setup(args, args.model, "tables")
+        if not args.full and not getattr(args, "label", ""):
+            args.label = "fast"  # the whole (small) set within the deadline
         verifier = make_verifier(settings)
-        out = run_check(paper, settings, verifier, CheckOptions(concurrency=args.concurrency))
+        out = run_check(paper, settings, verifier, CheckOptions(concurrency=tier.concurrency))
         _md, _js, rep = write_reports(paper, settings, out)
     res = score(rep, args.model)
     slim = _slim(rep)
@@ -201,6 +207,7 @@ def run(args) -> dict:
     (RESULTS / f"{name}-report.json").write_text(json.dumps(slim, ensure_ascii=False) + "\n",
                                                  encoding="utf-8")  # fmt: skip
     print(json.dumps({k: v for k, v in res.items() if k != "rows"}, indent=2, ensure_ascii=False))
+    tier.finish(complete=rep["run"]["status"] == "completed")
     for r in res["rows"]:
         if not r["ok"] or r["right_cell"] is False:
             print("miss", r["id"], r["want"], "->", r["got"], "cell ok:", r["right_cell"],
@@ -211,7 +218,7 @@ def run(args) -> dict:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", required=True)
-    ap.add_argument("--concurrency", type=int, default=4)
+    fasttier.add_args(ap, RESULTS / "bank" / "answers.db")
     ap.add_argument("--label", default="", help="e.g. 'tuned' for a run after fixes")
     ap.add_argument("--rescore", default="", help="score a saved *-report.json (no model)")
     run(ap.parse_args())

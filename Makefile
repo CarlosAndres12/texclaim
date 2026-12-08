@@ -1,4 +1,4 @@
-.PHONY: install-global test lint eval eval-papers eval-synthetic eval-table eval-deps eval-cascade eval-corpus eval-quotes web serve examples e2e
+.PHONY: install-global test lint eval eval-papers eval-synthetic eval-table eval-deps eval-cascade eval-corpus eval-quotes eval-fast eval-holdout-dev web serve examples e2e
 
 # Tools come from the project's virtual environment when it exists (VENV=... to use another);
 # otherwise from PATH, as in CI.
@@ -42,6 +42,13 @@ eval-corpus:
 
 eval-quotes:
 	$(BIN)python evals/quotes/run.py --model "$(or $(MODEL),demo)" $(ARGS)
+
+eval-fast:
+	@test -n "$(MODEL)" || { echo "usage: make eval-fast MODEL=<model> [BUDGET=300] [CONCURRENCY=24]"; exit 2; }
+	$(BIN)python evals/fast.py --model "$(MODEL)" --budget $(or $(BUDGET),300) --concurrency $(or $(CONCURRENCY),24) $(ARGS)
+
+eval-holdout-dev:
+	$(BIN)python evals/holdout/score.py evals/holdout/configs/$(or $(CONFIG),primary).json --dev $(ARGS)
 
 eval-table:
 	$(BIN)python evals/papers.py --table
