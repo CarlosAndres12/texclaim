@@ -241,17 +241,32 @@ def _link_check_notice(conn, folder: Path, settings: Settings, cache_dir) -> lis
         e = check_estimate(conn, folder, settings, cache)
     finally:
         cache.close()
-    if not e or not e["links"]:
+    if not e:
         return []
+    out = []
+    ml = e.get("model_links")
+    if ml and ml["calls"]:  # detect = auto (the default) or llm
+        out.append(f"model links: {ml['dependents'] - ml['cached']} of {ml['dependents']} "
+                   f"statements to ask the model about ({ml['calls']} request(s), cached "
+                   "afterwards; `dependencies.detect = free` turns them off)")  # fmt: skip
+    if not e["links"]:
+        return out
     if not e["usable"]:
-        return [f"link checks: {e['links']} automatic links stay suggested (no model can check "
-                "them)"]  # fmt: skip
+        return out + [f"link checks: {e['links']} automatic links stay suggested (no model can "
+                      "check them)"]  # fmt: skip
+    if e.get("prompt_changed"):
+        out.append(f"link checks: the check prompt changed (version {e['prompt_version']}); "
+                   f"{e['prompt_changed']} link(s) checked before will be checked again, and a "
+                   "link whose outcome changes re-checks the statements resting on it "
+                   "(re-checks are automatic by default)")  # fmt: skip
     cost = (f"about ${e['cost_usd']:.4f}" if e["cost_usd"] is not None
             else "billed to your agent CLI's subscription" if e["billing"] == "subscription"
             else "local model" if e["billing"] == "local" else "cost unknown")  # fmt: skip
-    return [f"link checks: about {e['links']} automatic links, {e['checks']} checks "
-            f"({e['cached']} cached), {e['calls']} model call(s), {cost}; counted within the "
-            "maximum cost of the run"]  # fmt: skip
+    tb = (f", {e['tiebreaks']} tie-break check(s) known to be needed"
+          if e.get("tiebreaks") else "")  # fmt: skip
+    return out + [f"link checks: about {e['links']} automatic links, {e['checks']} checks "
+                  f"({e['cached']} cached{tb}), {e['check_calls']} model call(s), {cost}; counted "
+                  "within the maximum cost of the run"]  # fmt: skip
 
 
 def _cascade_phase(

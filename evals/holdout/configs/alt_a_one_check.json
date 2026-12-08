@@ -1,0 +1,12 @@
+{
+ "name": "alt_a_one_check",
+ "model": "cli:codex/gpt-6-luna",
+ "dependencies": {
+  "detect": "auto",
+  "verify": "model",
+  "verify_checks": 1,
+  "verify_batch": 8,
+  "verify_tiebreak": false
+ },
+ "llm": false
+}

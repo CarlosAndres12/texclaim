@@ -141,7 +141,10 @@ same *group* are alternatives, any one is enough). Links are proposed at every c
 - the quotes the internal checks used from your own text;
 - words such as "therefore", "por lo tanto", "Table 2", a `\ref`, or the same number with its
   unit;
-- optionally, the model (*Dependency links* in **Advanced**: one call per eight statements, cached).
+- the model (*Dependency links* in **Advanced**: one call per eight statements, cached per
+  statement, so an edit re-asks only the statements it touches). By default (*Automatic*) the
+  model is asked only when link checks are on and the project's model is a measured remote or
+  subscription model; *Free* never asks it. These requests count within the run's maximum cost.
 
 **Link checks.** A proposed link only passes verdicts on after the model has checked it *blind*,
 twice: each check sees just the two sentences (with their section titles and the sentence before
@@ -152,6 +155,12 @@ verdicts on**. Its kind is the weaker of the two answers, so a sentence is treat
 only if both checks say so. This happens only with a model on the **measured list** (the models
 whose accuracy was measured; **Advanced** names them, and `cli:codex/gpt-6-luna` is one). With any
 other model the link stays suggested and says *The checks agree; confirm to apply*.
+
+When the two checks disagree, one finding the link and the other finding none, a third check (asked
+in yet other words) decides by default: the link is verified when 2 of the 3 say it holds and none
+says it runs the other way, and the panel says *2 of 3 model checks agree*. A check can also answer
+that a statement rests on the other but claims more than it shows; the link then says *Claims more
+than this statement shows*. That is only a note: it never changes a verdict and is not a finding.
 
 The other answers leave the link a suggestion: *The model's checks disagree; your call*; *The
 checks think it runs the other way* (with **Reverse**, which turns the link round); *Not checked
@@ -166,7 +175,12 @@ Codex subscription"), then the progress, with **Stop** (links not checked stay s
 are cached, so a second click asks the model nothing. It waits while a check or re-check is
 running. With the demo or without a model nothing is checked and automatic links stay suggested.
 `--dry-run` counts the checks a run would need, and they are paid from the run's maximum cost.
-*Link checks* and *Checks per link* (1–3) are in **Advanced**; with link checks off, the detectors
+*Link checks*, *How links are checked* (one check, two that must agree, two with a third deciding
+when they disagree, or three that must all agree) and *Model of each check* (check 1, check 2, and
+the tie-break or third check; empty uses the project's model, so a stronger model can be chosen for
+any of them) are in **Advanced**. A model not on the measured list only suggests the links its
+checks agree on. When the check prompt changes in a new version, `--dry-run` says how many links
+will be checked again. With link checks off, the detectors
 decide as before (repeated sentences, and quotes from measured models, are active). The evaluation
 behind the default is in `evals/deps/RESULTS.md`.
 
@@ -432,7 +446,7 @@ texclaim links add|confirm|reject|clear DEPENDENT PREMISE PAPER [--kind derives|
 texclaim links kind DEPENDENT PREMISE restates PAPER         # only the kind; a suggested link stays suggested
 texclaim links reverse DEPENDENT PREMISE PAPER               # turn a link round (rejects it, adds the other way)
 texclaim links detect PAPER [--llm]
-texclaim links verify PAPER [--model MODEL] [--checks 2]
+texclaim links verify PAPER [--model MODEL] [--checks 2] [--models M1,M2,M3] [--no-tiebreak]
 texclaim cascade explain L90 PAPER [--json]                  # why a claim has its verdict
 texclaim cascade preview L52 false PAPER                     # what would change (nothing saved)
 texclaim kind L52 assumption PAPER                           # fact, result, assumption, definition, opinion, forecast, obligation, procedure, clear

@@ -284,9 +284,14 @@ bibliography lookups; the text still goes to the chosen model), `main`,
 `concurrency`, `source_order` (subset/order of local, cache, openalex_content, oa_locations,
 arxiv, asta, abstract), `openalex_max_usd`, `arxiv_max_downloads`, `pdf_dirs`,
 `extra_cite_commands`, `internal_max_claims`, `screening` (auto|llm|heuristic|none),
-`links_detect` (free|llm|off), `evidence_links` (auto|active|suggested; used only when link
+`links_detect` (auto|free|llm|off; default auto: model links too when link checks are on and
+the project's model is a measured remote or subscription model; they are cached per statement and
+paid from `max_usd`), `evidence_links` (auto|active|suggested; used only when link
 checks are off), `links_verify` (model|off: blind link checks, default model), `links_verify_model`
-(default: the project's model), `links_verify_checks` (1-3, default 2), `cascade_recheck`
+(default: the project's model), `links_verify_checks` (1-3, default 2), `links_verify_models`
+(one model per check: `[check 1, check 2, tie-break or check 3]`, null entries = the check model;
+a model not on the measured list only suggests), `links_verify_tiebreak` (default true: with two
+checks, a split of "rests on it" and "no link" is decided by a third check), `cascade_recheck`
 (auto|ask|never; default auto), `watch` (true only for local-folder projects: re-check when files change),
 `vision_model` (the model that reads figures; `none` = off), `figures_enabled`,
 `profile` (academic|report|compliance|contract|news|statistics; null = auto, decided once),
@@ -321,10 +326,13 @@ Dependency links (claim A rests on claim B): `GET /api/projects/{id}/links` (`li
 `reverse` rejects the link and adds the other direction; the response has `previous` (and
 `previous_all`) for Undo and `warning` when the link closes a cycle), `POST
 /api/projects/{id}/links/detect` (`{"llm": false}`; re-detects and checks the links: uncached
-checks call the model), `POST /api/projects/{id}/links/verify` (`{"model": null, "checks": 2}`:
-runs the blind link checks now and waits; calls the model, answers are cached; 400 with no model
-or the demo), `GET /api/projects/{id}/links/estimate` (what checking the links would cost now:
-`links`, `calls`, `cached`, `cost_usd`/`billing`, `minutes`, `usable`, `measured`; no model call),
+checks call the model), `POST /api/projects/{id}/links/verify` (`{"model": null, "checks": 2,
+"models": ["cli:codex/gpt-6-luna", "cli:claude"], "tiebreak": true}`: runs the blind link checks
+now and waits; calls the model, answers are cached; 400 with no model or the demo), `GET
+/api/projects/{id}/links/estimate` (what checking the links would cost now: `links`, `calls` (link checks plus model-link requests), `check_calls`,
+`cached`, `cost_usd`/`billing`, `minutes`, `usable`, `measured`, `models`, `tiebreak`,
+`tiebreaks` (tie-breaks the cached answers already call for), `prompt_changed` (links checked
+with an older prompt, checked again), `model_links`; no model call),
 `POST /api/projects/{id}/links/check` (the same checks as a background job of kind `links`: follow
 `/events` (`batch` events), stop with `/runs/cancel`; 409 while another run goes). Add, confirm,
 reject, re-kind or reverse a link only when the user decides it; a rejected pair is never
@@ -332,8 +340,11 @@ suggested again. Automatic links cascade only when independent blind checks agre
 check model is on the measured list (`measured_models` in `GET /api/config`; extend it with
 `dependencies.trusted_models`): each link's `checks` has `outcome` (verified, rejected, split,
 reversed, incomplete), `unmeasured` (true: verified by a model not on the list, so it stays
-suggested until the user confirms it) and `items[]` (one per check: `direction`
-forward|reverse|none, `kind`, `reason`, `confidence`, `model`). A link with `status` rejected and
+suggested until the user confirms it), `tiebreak` (true: 2 of 3 checks agreed, a tie-break
+decided), `overstates_premise` (a note only, never a cap or a finding: the dependent claims more
+than the premise shows), `prompt_version` and `items[]` (one per check: `direction`
+forward|reverse|none, `kind`, `reason`, `confidence`, `model`, `overstates`, `tiebreak`). A link
+with `status` rejected and
 `origin` auto was not confirmed by the checks (the checks miss real links); the user can still
 confirm it. Cascade (verdicts passed along active links): `POST
 /api/projects/{id}/cascade/preview` (`{"claim": "L52", "label": "false", "source": null}`: `count`
@@ -375,7 +386,7 @@ texclaim links add L120 L88 paper/ --kind derives   # only when the user decides
 texclaim links kind L120 L88 restates paper/  # only the kind; a suggested link stays suggested
 texclaim links reverse L120 L88 paper/        # the checks say it runs the other way (user decides)
 texclaim links detect paper/ [--llm]          # re-detect and check links; --llm also asks the model for links
-texclaim links verify paper/ [--model M] [--checks 2]   # blind link checks now (calls the model; cached)
+texclaim links verify paper/ [--model M] [--checks 2] [--models M1,M2,M3] [--no-tiebreak]   # blind link checks now (calls the model; cached)
 texclaim cascade explain L90 paper/ [--json]  # why a claim has its effective verdict
 texclaim cascade preview L52 false paper/     # what-if: "will affect N claims"; nothing saved
 texclaim kind L52 assumption paper/           # only when the user decides it
@@ -395,7 +406,9 @@ results: `findings[]` (flagged), `units[]` (every check: `verdict`, `claim_text`
 `what_is_wrong`, `suggested_fix`, `claim_origin` cited|internal, `role` abstract|conclusion;
 schema 2 adds `claim_key`, `effective_verdict`, `human_verdict`, `verdict_source` human|model:
 `verdict` is always the model's), `claims[]` (every statement, uncited ones too: `key`,
-`own_verdict`, `human`, `effective_verdict`, `premises`, `dependents`), `reanchor[]` (verdicts on
+`own_verdict`, `human`, `effective_verdict`, `premises`, `dependents`, `link_notes` with
+`overstates_premise` and `overstates_premises`; units of such a claim carry `link_notes`
+`[{"code": "overstates_premise", "premises": [...]}]`), `reanchor[]` (verdicts on
 rewritten text), `links[]` (`dependent`, `premise`, `kind` repeats|restates|derives|basis,
 `status` active|suggested|rejected, `origin` auto|human, `method`, `checks`). Active links pass
 verdicts on (the cascade); an automatic link is active only when its blind checks agree: claims carry `effective_verdict`, `verdict_source` model|human|cascade, `because`,

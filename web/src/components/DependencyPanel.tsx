@@ -63,14 +63,16 @@ const notConfirmed = (l: ClaimLink) => l.status === "rejected" && l.origin !== "
 const personRejected = (l: ClaimLink) => l.status === "rejected" && l.origin === "human";
 
 /** What the blind checks found, in words, with each check's reason behind a toggle. */
-function CheckStatus({ link, onReverse, pending }: { link: ClaimLink; onReverse?: () => void; pending?: boolean }) {
+function CheckStatus({ link, side, onReverse, pending }: { link: ClaimLink; side: "premise" | "dependent"; onReverse?: () => void; pending?: boolean }) {
   const { t } = useTranslation();
   const [open, setOpen] = React.useState(false);
   const c = link.checks;
   if (!c || link.kind === "basis") return null;
   const items = c.items ?? [];
   const unmeasured = c.outcome === "verified" && !!c.unmeasured;
-  const label = unmeasured ? t("links.checks.unmeasured") : t(`links.checks.${c.outcome}`, { count: items.length });
+  const label = unmeasured ? t("links.checks.unmeasured")
+    : c.outcome === "verified" && c.tiebreak ? t("links.checks.tiebreak")
+    : t(`links.checks.${c.outcome}`, { count: items.length });
   const answered = items.filter((x): x is NonNullable<typeof x> => !!x);
   const reversible = c.outcome === "reversed" && link.origin !== "human" && !!onReverse;
   return (
@@ -79,6 +81,9 @@ function CheckStatus({ link, onReverse, pending }: { link: ClaimLink; onReverse?
         <button type="button" className={cn("cursor-pointer underline decoration-dotted underline-offset-2", c.outcome === "verified" && !unmeasured ? "text-ink-2" : "text-muted-foreground")}
           aria-expanded={open} onClick={() => setOpen((v) => !v)} data-testid="link-checks-toggle">{label}</button>
       ) : <span className="text-muted-foreground">{label}</span>}
+      {c.overstates_premise && c.outcome === "verified" && (
+        <span className="ml-2 text-partial" data-testid="link-overstates">{t(`links.overstates.${side}`)}</span>
+      )}
       {reversible && (
         <Button variant="link" size="sm" className="ml-2 h-auto p-0 text-[11px]" disabled={pending} onClick={onReverse} data-testid="link-reverse">
           <ArrowLeftRight className="size-3" />{t("links.reverse")}
@@ -88,7 +93,7 @@ function CheckStatus({ link, onReverse, pending }: { link: ClaimLink; onReverse?
         <ol className="mt-1 space-y-0.5 text-muted-foreground" data-testid="link-check-reasons">
           {items.map((x, i) => (
             <li key={i}>
-              <span className="font-medium text-ink-2">{t("links.checks.item", { n: i + 1 })}</span>{" "}
+              <span className="font-medium text-ink-2">{x?.tiebreak ? t("links.checks.tiebreakItem") : t("links.checks.item", { n: i + 1 })}</span>{" "}
               {x ? <>{t(`links.checks.direction.${x.direction}`)}{x.kind ? ` · ${t(`links.kindShort.${x.kind}`)}` : ""} — {x.reason} <span className="font-mono">({x.model})</span></> : t("links.checks.noAnswer")}
             </li>
           ))}
@@ -126,7 +131,7 @@ function LinkRow({ pid, link, other, otherRow, side }: { pid: string; link: Clai
             {link.cross_document && <span className="rounded-sm bg-well px-1.5 text-ink-2" data-testid="link-cross">{t("multi.crossBadge")}</span>}
           </p>
           {link.detail.quote && !rejected && <p className="line-clamp-2 text-[11px] text-ink-2 italic">“{link.detail.quote}”</p>}
-          <CheckStatus link={link} pending={m.isPending} onReverse={() => m.mutate({ action: "reverse", ...pair })} />
+          <CheckStatus link={link} side={side} pending={m.isPending} onReverse={() => m.mutate({ action: "reverse", ...pair })} />
         </div>
         <div className="flex shrink-0 items-center gap-1">
           {rejected ? (

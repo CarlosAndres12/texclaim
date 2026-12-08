@@ -37,12 +37,21 @@ def _human_pairs(folder: Path | None) -> set[tuple[str, str]]:
 def measured(settings: Settings, verifier=None) -> bool:
     """Whether every model of the link checks is on the measured list: only then do the links
     the checks verify pass verdicts on (the gate evidence links use)."""
+
+    plan = check_models(settings, verifier)
+    dep = settings.dependencies
+    return all(dd.trusted(m, "auto", dep.trusted_models) for _f, m in plan)
+
+
+def check_models(settings: Settings, verifier=None) -> list[tuple[str, str]]:
+    """(framing, model) of every check a link may get: the checks, then the tie-break."""
     from texclaim.deps import verify as dverify
 
     dep = settings.dependencies
-    plan = dverify.check_plan(dep.verify_checks, verify_model(settings, verifier),
-                              dep.verify_models)  # fmt: skip
-    return all(dd.trusted(m, "auto", dep.trusted_models) for _f, m in plan)
+    model = verify_model(settings, verifier)
+    plan = dverify.check_plan(dep.verify_checks, model, dep.verify_models)
+    tb = dverify.tiebreak_check(dep.verify_checks, model, dep.verify_models, dep.verify_tiebreak)
+    return plan + ([tb] if tb else [])
 
 
 def _verifiers(plan, verifier, settings: Settings, build: bool) -> dict[str, object]:
@@ -100,8 +109,9 @@ def verify_links(
         ln.detail.setdefault("detector", {"status": ln.status, "kind": ln.kind})
     model = verify_model(settings, verifier)
     plan = dverify.check_plan(dep.verify_checks, model, dep.verify_models)
+    tb = dverify.tiebreak_check(dep.verify_checks, model, dep.verify_models, dep.verify_tiebreak)
     build = verifier is not None if allow_calls is None else allow_calls
-    verifiers = _verifiers(plan, verifier, settings, build=build)
+    verifiers = _verifiers(plan + ([tb] if tb else []), verifier, settings, build=build)
     todo = dverify.candidates(links, _human_pairs(folder))
     estimate = 0.0
     if any(verifiers.values()):
@@ -112,7 +122,7 @@ def verify_links(
     results, stats = dverify.run_checks(
         [ln.pair for ln in todo], sents, plan, verifiers, cache, batch=dep.verify_batch,
         concurrency=settings.budget.concurrency, max_usd=max_usd, estimate=estimate,
-        on_batch=on_batch, stop=stop,
+        on_batch=on_batch, stop=stop, tiebreak=tb,
     )  # fmt: skip
     dverify.apply(todo, results, sents, stats, measured=measured(settings, verifier))
     return links, stats
@@ -133,9 +143,11 @@ def refresh(
     stop=None,
 ) -> dict:
     """Recompute the automatic links and store them in `claim_links`. Model links run when
-    `dependencies.detect` is "llm" (or `llm=True`); without a verifier only cached answers are
-    used. Then every automatic link is checked blind (`dependencies.verify`), within `max_usd`.
-    Returns counts and the model calls made."""
+    `dependencies.detect` is "llm", or "auto" with the checks on and a measured remote or
+    subscription model (`texclaim.deps.llm.wanted`), or `llm=True`; without a verifier only
+    cached answers are used. Then every automatic link is checked blind
+    (`dependencies.verify`). Both stay within `max_usd`. Returns counts and the model calls
+    made."""
     dep = settings.dependencies
     empty = {"links": 0, "active": 0, "suggested": 0, "rejected": 0, "model_calls": 0,
              "cost": 0.0, "verify": None}  # fmt: skip
@@ -146,13 +158,20 @@ def refresh(
     links = dd.detect(conn, folder, evidence_setting=dep.evidence_links,
                       extra_trusted=dep.trusted_models)  # fmt: skip
     calls, cost = 0, 0.0
-    if llm or (llm is None and dep.detect == "llm"):
-        from texclaim.deps.llm import model_links
+    mstats: dict = {}
+    from texclaim.deps import llm as dllm
 
-        model = getattr(verifier, "model", None) or settings.model
-        extra, calls, cost = model_links(
-            sents, links, verifier, cache, model=model, setting=dep.evidence_links
-        )
+    model = getattr(verifier, "model", None) or settings.model
+    if llm or (llm is None and dllm.wanted(settings, model)):
+        est = 0.0
+        if verifier is not None:
+            from texclaim.deps.explain import estimate_cost
+
+            est = estimate_cost(model, 2500, 1)[0] or 0.0
+        extra, calls, cost = dllm.model_links(
+            sents, links, verifier, cache, model=model, setting=dep.evidence_links,
+            max_usd=max_usd, estimate_usd=est, stats=mstats,
+        )  # fmt: skip
         links = dd.merge(links + extra, sents)
     left = None if max_usd is None else max(0.0, max_usd - cost)
     links, vstats = verify_links(
@@ -168,15 +187,20 @@ def refresh(
         "model_calls": calls + (vstats.calls if vstats else 0),
         "cost": cost + (vstats.cost if vstats else 0.0),
         "verify": None,
+        "model_links_budget_exhausted": bool(mstats.get("budget_exhausted")),
     }
     if vstats is not None:
         out["verify"] = {
             "links": vstats.links, "verified": vstats.verified, "rejected": vstats.rejected,
             "unsure": vstats.unsure, "calls": vstats.calls, "cached": vstats.cached,
             "unmeasured": vstats.unmeasured, "stopped": vstats.stopped,
+            "tiebreaks": vstats.tiebreaks,
             "cost": vstats.cost, "budget_exhausted": vstats.budget_exhausted,
             "checks": settings.dependencies.verify_checks,
+            "tiebreak": settings.dependencies.verify_tiebreak
+            and settings.dependencies.verify_checks == 2,
             "model": verify_model(settings, verifier),
+            "models": sorted({m for _f, m in check_models(settings, verifier) if m}),
         }  # fmt: skip
     return out
 
@@ -185,7 +209,12 @@ def check_estimate(conn: sqlite3.Connection, folder: Path | None, settings: Sett
                    cache=None, force: bool = False) -> dict | None:  # fmt: skip
     """For `--dry-run` and "Check links": the link checks the links found by the last check
     would need, how many are cached, the model calls, an estimate of their cost and time, and
-    whether the check model is measured. None when checks are off (unless `force`)."""
+    whether the check model is measured. Also announced (PLAN_LINKS L3): `prompt_changed`, the
+    links whose stored checks were asked with an older prompt version (they are checked again),
+    `tiebreaks`, the tie-break checks the cached answers already call for, and `model_links`,
+    the requests model links need (`detect = auto` or llm). `calls` counts both;
+    `check_calls` only the link checks. None when checks are off (unless
+    `force`)."""
     from texclaim.deps import verify as dverify
     from texclaim.deps.explain import estimate_cost
 
@@ -194,21 +223,51 @@ def check_estimate(conn: sqlite3.Connection, folder: Path | None, settings: Sett
         return None
     model = verify_model(settings)
     plan = dverify.check_plan(dep.verify_checks, model, dep.verify_models)
+    tb = dverify.tiebreak_check(dep.verify_checks, model, dep.verify_models, dep.verify_tiebreak)
     sents = dd.sentences(conn)
-    todo = dverify.candidates(dd.load(conn), _human_pairs(folder))
+    stored = dd.load(conn)
+    todo = dverify.candidates(stored, _human_pairs(folder))
     items = dverify.make_items([ln.pair for ln in todo], sents)
     # requests are batched per (framing, model), as `verify.run_checks` asks them
     per_check: dict[tuple[str, str], int] = {}
     cached = 0
+    tiebreaks = 0
+
+    def hit(it, framing: str, m: str):
+        got = cache.get_links(dverify.cache_key(it, framing, m)) if cache is not None else None
+        return got[0] if got else None
+
     for it in items:
+        answers = []
         for framing, m in plan:
-            hit = cache.get_links(dverify.cache_key(it, framing, m)) if cache is not None else None
-            if hit:
+            ans = hit(it, framing, m)
+            answers.append(None if ans is None else
+                           dverify.relative(ans, dverify.order(it, framing)))  # fmt: skip
+            if ans is not None:
                 cached += 1
             else:
                 per_check[(framing, m)] = per_check.get((framing, m), 0) + 1
+        if tb and dverify.needs_tiebreak(answers):
+            if hit(it, *tb) is None:
+                tiebreaks += 1
+                per_check[tb] = per_check.get(tb, 0) + 1
+            else:
+                cached += 1
+    prompt_changed = sum(
+        1 for ln in todo
+        if (ln.detail.get("checks") or {}).get("items")
+        and (ln.detail["checks"].get("prompt_version") or 2) != dverify.VERIFY_PROMPT_VERSION
+    )  # fmt: skip
+    mlinks = None
+    from texclaim.deps import llm as dllm
+
+    if dllm.wanted(settings, settings.model):
+        mlinks = dllm.estimate(sents, stored, cache, settings.model)
     batch = max(1, dep.verify_batch)
-    calls = sum((n + batch - 1) // batch for (_f, m), n in per_check.items() if m and m != "demo")
+    check_calls = sum((n + batch - 1) // batch for (_f, m), n in per_check.items()
+                      if m and m != "demo")  # fmt: skip
+    # the requests model links need run in the same job: counted in `calls`
+    calls = check_calls + ((mlinks or {}).get("calls") or 0)
     tokens = calls * 900 + sum(per_check.values()) * 350
     usd, billing = estimate_cost(model, tokens, calls)
     rounds = (calls + max(1, settings.budget.concurrency) - 1) // max(
@@ -220,14 +279,20 @@ def check_estimate(conn: sqlite3.Connection, folder: Path | None, settings: Sett
         name = model[4:].split("/", 1)[0]
         agent = AGENT_NAMES.get(name, name)
     return {"links": len(items), "checks": len(items) * len(plan), "cached": cached,
-            "calls": calls, "input_tokens": tokens, "cost_usd": usd, "billing": billing,
+            "calls": calls, "check_calls": check_calls, "input_tokens": tokens,
+            "cost_usd": usd, "billing": billing,
             "model": model, "usable": bool(model) and model != "demo", "minutes": minutes,
-            "agent": agent, "measured": measured(settings)}  # fmt: skip
+            "agent": agent, "measured": measured(settings), "tiebreaks": tiebreaks,
+            "tiebreak": tb is not None, "prompt_changed": prompt_changed,
+            "prompt_version": dverify.VERIFY_PROMPT_VERSION, "model_links": mlinks,
+            "models": sorted({m for _f, m in check_models(settings) if m})}  # fmt: skip
 
 
-def with_checks(settings: Settings, model: str | None = None,
-                checks: int | None = None) -> Settings:  # fmt: skip
-    """The settings with another check model or number of checks per link."""
+def with_checks(settings: Settings, model: str | None = None, checks: int | None = None,
+                models: list[str] | None = None,
+                tiebreak: bool | None = None) -> Settings:  # fmt: skip
+    """The settings with another check model, number of checks per link, model per check
+    (check 1, check 2, tie-break or check 3; "" = the check model) or tie-break rule."""
     upd: dict = {}
     if model:
         upd["verify_model"] = model
@@ -235,6 +300,12 @@ def with_checks(settings: Settings, model: str | None = None,
         if not 1 <= checks <= 3:
             raise ConfigError("checks must be 1, 2 or 3")
         upd["verify_checks"] = checks
+    if models is not None:
+        if len(models) > 3:
+            raise ConfigError("give at most three check models (check 1, check 2, tie-break)")
+        upd["verify_models"] = [m.strip() for m in models]
+    if tiebreak is not None:
+        upd["verify_tiebreak"] = tiebreak
     if not upd:
         return settings
     dep = settings.dependencies.model_copy(update=upd)
@@ -244,12 +315,13 @@ def with_checks(settings: Settings, model: str | None = None,
 def usable_check_model(settings: Settings) -> str:
     """The model of the link checks; ConfigError when there is none or it is the demo."""
     m = verify_model(settings)
-    if not m:
+    models = [x for _f, x in check_models(settings)]
+    if not m and not all(models):
         raise ConfigError("no model configured to check links; set TEXCLAIM_MODEL or "
                           "dependencies.verify_model")  # fmt: skip
-    if m == "demo" and not settings.dependencies.verify_models:
+    if any(x == "demo" for x in models):
         raise ConfigError("the demo model cannot check links; choose a real model")
-    return m
+    return m or models[0]
 
 
 def links_estimate(folder: Path, settings: Settings) -> dict:
@@ -283,6 +355,8 @@ def detect(
     verify: bool = False,
     model: str | None = None,
     checks: int | None = None,
+    models: list[str] | None = None,
+    tiebreak: bool | None = None,
     on_batch=None,
     stop=None,
 ) -> dict:
@@ -299,13 +373,15 @@ def detect(
 
     if not paths.paper_db_path(folder).exists():
         raise ConfigError(f"no state in {folder}; run `texclaim check` first")
-    settings = with_checks(settings or load_settings(folder), model, checks)
+    settings = with_checks(settings or load_settings(folder), model, checks, models, tiebreak)
     dep = settings.dependencies
     want_verify = verify or dep.verify == "model"
     if verify:
         usable_check_model(settings)
     verifier = None
-    if (llm or dep.detect == "llm" or want_verify) and settings.model:
+    from texclaim.deps import llm as dllm
+
+    if (llm or dllm.wanted(settings, settings.model) or want_verify) and settings.model:
         from texclaim.check import make_verifier
 
         try:

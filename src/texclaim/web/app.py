@@ -165,6 +165,7 @@ def create_app(
                 "evidence_links": defaults.dependencies.evidence_links,
                 "links_verify": defaults.dependencies.verify,
                 "links_verify_checks": defaults.dependencies.verify_checks,
+                "links_verify_tiebreak": defaults.dependencies.verify_tiebreak,
                 "cascade_recheck": defaults.cascade.recheck,
                 "figures_enabled": defaults.figures.enabled,
             },
@@ -405,6 +406,16 @@ def create_app(
             raise HTTPException(400, f"invalid settings: {e}") from e
         if ws.model == "":
             ws.model = None
+        if ws.links_verify_models is not None:  # one model per check: at most three
+            ms = ws.links_verify_models
+            if (
+                not isinstance(ms, list)
+                or len(ms) > 3
+                or any(m is not None and not isinstance(m, str) for m in ms)
+            ):
+                raise HTTPException(400, "links_verify_models must list at most 3 model names")
+            vals = [(m or "").strip() or None for m in ms]
+            ws.links_verify_models = vals if any(vals) else None
         if ws.against == "":
             ws.against = None
         if ws.against:
@@ -839,7 +850,9 @@ def create_app(
     @app.post("/api/projects/{pid}/links/verify")
     def verify_links(pid: str, body: Annotated[dict | None, Body()] = None) -> dict:
         """Check the automatic links blind with the project's model (or {"model": "..."}),
-        {"checks": 1-3} independent checks per link (default 2). Calls the model; answers are
+        {"checks": 1-3} independent checks per link (default 2), {"models": ["check 1", "check 2",
+        "tie-break or check 3"]} one model per check ("" = the check model) and {"tiebreak":
+        true|false} (the project's settings otherwise). Calls the model; answers are
         cached, so unchanged links cost nothing. Verified links cascade when the check model is
         measured (else they stay suggested, `unmeasured`), links every check rejects get status
         rejected (origin auto), the rest stay suggested. Waits for the checks; the web app uses
@@ -854,10 +867,17 @@ def create_app(
             raise HTTPException(409, "a check is running")
         body = body or {}
         checks = body.get("checks")
+        models = body.get("models")
+        if models is not None and (not isinstance(models, list) or len(models) > 3 or any(
+                m is not None and not isinstance(m, str) for m in models)):  # fmt: skip
+            raise HTTPException(422, "models must list at most 3 model names")
+        tiebreak = body.get("tiebreak")
         try:
             settings = load_settings(p.path, cli=p.settings.overrides())
             out = ls.detect(p.path, settings, verify=True, model=body.get("model") or None,
-                            checks=int(checks) if checks is not None else None)  # fmt: skip
+                            checks=int(checks) if checks is not None else None,
+                            models=None if models is None else [m or "" for m in models],
+                            tiebreak=None if tiebreak is None else bool(tiebreak))  # fmt: skip
         except (TypeError, ValueError) as e:
             raise HTTPException(422, "checks must be 1, 2 or 3") from e
         except ConfigError as e:

@@ -200,11 +200,19 @@ def build_report(
     vw.apply_to_units(unit_list, view)
     claims = vw.build_claims(crows, units_by_claim, view)
     links = dv.build(paper, crows, dd.load(conn))
+    overstated = dv.overstated(links.links)  # a note only: never a cap or a finding
     for c in claims:
         c["premises"], c["dependents"] = links.for_claim(c["key"])
-        c["link_notes"] = links.notes.get(c["key"], [])
+        c["link_notes"] = list(links.notes.get(c["key"], []))
+        if c["key"] in overstated:
+            c["link_notes"].append("overstates_premise")
+            c["overstates_premises"] = overstated[c["key"]]
         if doc_of:
             c["document"] = doc_of.get(c["key"], "")
+    for u in unit_list:  # units[].link_notes: the note on the statement the unit checks
+        k = u.get("claim_key")
+        if k in overstated:
+            u["link_notes"] = [{"code": "overstates_premise", "premises": overstated[k]}]
     cross_links = crossdoc.link_documents(links.links, doc_of) if doc_of else 0
     cstate = ds.load_state(conn, paper, rows=crows, view=view, links=links.links)
     dr.apply(cstate, claims, units_by_claim, run["run_id"] if run else None, links.notes)

@@ -81,6 +81,9 @@ def settings(**dep):
     """The fake check model counts as measured here (`trusted_models`), so the links its checks
     verify pass verdicts on; test_unmeasured_model_leaves_verified_links_suggested drops it."""
     dep.setdefault("trusted_models", ["fake/model"])
+    # a trusted model would turn model links on (detect = auto); these tests are about the
+    # checks, so they use the free detectors unless a test says otherwise
+    dep.setdefault("detect", "free")
     return Settings(offline=True, model="fake/model", dependencies=DependencySettings(**dep))
 
 
@@ -288,7 +291,8 @@ def test_dry_run_counts_link_checks(paper):
     conn = open_db(paper)
     n = len(dv.candidates(dd.load(conn), set()))
     conn.close()
-    assert f"about {n} automatic links, {3 * n} checks ({2 * n} cached)" in note
+    # the third check reuses the tie-break answer the first run asked for its split link
+    assert f"about {n} automatic links, {3 * n} checks ({2 * n + 1} cached)" in note
     out = run_check(paper, settings(verify_model="demo"), None,
                     CheckOptions(cache_dir=paper.parent / "gc", dry_run=True))  # fmt: skip
     assert any("stay suggested" in n for n in out.notices)
@@ -425,8 +429,10 @@ def test_links_stop_and_progress(paper):
     finally:
         cache.close()
         conn.close()
-    assert st["model_calls"] > 0 and seen[0] == (0, st["model_calls"])
+    # the tie-break requests come after the first checks, so the total grows once
+    assert st["model_calls"] > 0 and seen[0][0] == 0
     assert seen[-1] == (st["model_calls"], st["model_calls"])
+    assert all(d <= t for d, t in seen)
 
 
 def test_check_links_job_estimate_and_second_click(paper, monkeypatch, tmp_path):
@@ -440,7 +446,7 @@ def test_check_links_job_estimate_and_second_click(paper, monkeypatch, tmp_path)
     check(paper, Checker(), settings(verify="off"))
     (paper / ".texclaim").mkdir(exist_ok=True)
     (paper / ".texclaim/config.toml").write_text(
-        '[dependencies]\ntrusted_models = ["fake/model"]\n'
+        '[dependencies]\ntrusted_models = ["fake/model"]\ndetect = "free"\n'
     )
     made: list[Checker] = []
 
@@ -476,8 +482,9 @@ def test_check_links_job_estimate_and_second_click(paper, monkeypatch, tmp_path)
         batches = [e for e in log if e["type"] == "batch"]
         done = log[-1]
         assert done["type"] == "done" and done["kind"] == "links" and done["verified"] >= 1
-        assert done["calls"] == est["calls"] and batches[-1]["done"] == est["calls"]
+        # the estimate cannot know which links will need a tie-break before the answers
+        assert done["calls"] == est["calls"] + 1 and batches[-1]["done"] == done["calls"]
         assert c.get(f"/api/projects/{pid}/links/estimate").json()["calls"] == 0
         cur = run()  # the second click makes no model call
         assert cur["log"][-1]["calls"] == 0 and cur["log"][-1]["verified"] == done["verified"]
-        assert sum(v.asked for v in made) == est["calls"]
+        assert sum(v.asked for v in made) == done["calls"]

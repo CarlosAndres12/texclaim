@@ -175,6 +175,24 @@ wrong way round, so the two orders disagreed. Version 2 says that a premise may 
 several, that a statement rests on what it was built from even when it gets it wrong, and that
 summaries rest on the body and sentences on the table rows they report.
 
+### Variation, prompt version 3 and a second model (2026-12-08, PLAN_LINKS L3)
+
+Three fresh collections per prompt version on the same candidates (`--tag v2rN` / `v3rN`, result files
+`2026-12-08-verify-p2-*` and `-p3-*`), and one with `cli:claude`. `python evals/deps/verify_eval.py
+variation FILES...` prints the flip rate per framing and recall, precision, wrong verified links and
+caps per run and rule. Summary (recall of verified links, three runs):
+
+| Rule | Prompt 2 | Prompt 3 |
+| --- | --- | --- |
+| two checks | 0.39-0.48 | 0.53-0.64 |
+| two checks + tie-break | 0.47-0.59 | 0.66-0.72 |
+| one check | 0.73-0.75 | 0.70-0.81 |
+| all three agree | 0.31-0.38 | 0.45-0.58 |
+
+Precision stays 0.86-0.93; every wrong verified link with prompt 3 is a figure sentence and a figure
+caption. `cli:claude` (prompt 3): two checks recall 0.98, precision 0.88, specificity 0.99; its errors
+are correlated with Luna's (ratio about 4, bar 1.5). Details and decisions: PLAN_LINKS.md section 5.
+
 ### Caveats
 
 - **Same papers as the tuning.** The detectors' filters (phase 24) and prompt version 2 were both

@@ -1146,18 +1146,24 @@ def check_lines(checks: dict | None) -> list[str]:
     outcome = checks.get("outcome") or ""
     if outcome == "verified" and checks.get("unmeasured"):
         outcome = "unmeasured"
-    if outcome == "verified" and n == 1:
+    if outcome == "verified" and checks.get("tiebreak"):
+        out = ["2 of 3 model checks agree (a tie-break check decided)"]
+    elif outcome == "verified" and n == 1:
         out = ["Confirmed by the model's check"]
     else:
         out = [CHECK_OUTCOME.get(outcome, outcome).format(n=n)]
+    if checks.get("overstates_premise") and checks.get("outcome") == "verified":
+        out.append("  note: claims more than the statement it rests on shows")
     for i, c in enumerate(items, start=1):
+        name = "tie-break" if c and c.get("tiebreak") else f"check {i}"
         if c is None:
-            out.append(f"  check {i}: no answer")
+            out.append(f"  {name}: no answer")
             continue
         kind = f", {c['kind']}" if c.get("kind") else ""
+        more = " (claims more than it)" if c.get("overstates") else ""
         out.append(
-            f"  check {i} ({c.get('model')}, {c.get('framing')}): "
-            f"{DIRECTION.get(c['direction'], c['direction'])}{kind} - {c.get('reason')}"
+            f"  {name} ({c.get('model')}, {c.get('framing')}): "
+            f"{DIRECTION.get(c['direction'], c['direction'])}{kind}{more} - {c.get('reason')}"
         )
     return out
 
@@ -1347,9 +1353,14 @@ def _links_summary(st: dict) -> None:
                f"{rejected}{calls}")  # fmt: skip
     v = st.get("verify")
     if v and v["links"]:
-        typer.echo(f"link checks ({v['checks']} per link, {v['model']}): {v['verified']} verified, "
+        rule = f"{v['checks']} per link" + (" + tie-break" if v.get("tiebreak") else "")
+        models = ", ".join(v.get("models") or [str(v["model"] or "no model")])
+        typer.echo(f"link checks ({rule}, {models}): {v['verified']} verified, "
                    f"{v['rejected']} rejected, {v['unsure']} left as suggestions; "
                    f"{v['calls']} model call(s), {v['cached']} cached")  # fmt: skip
+        if v.get("tiebreaks"):
+            typer.echo(f"{v['tiebreaks']} link(s) had two checks that disagreed; a tie-break "
+                       "check decided them")  # fmt: skip
         if v.get("unmeasured"):
             typer.echo(f"{v['unmeasured']} verified link(s) stay suggested: {v['model']} is not on "
                        "the measured list, so the checks agree but you confirm them "
@@ -1367,16 +1378,33 @@ def links_verify(
     checks: Annotated[
         int | None, typer.Option("--checks", min=1, max=3, help="Independent checks per link.")
     ] = None,
+    models: Annotated[
+        str | None,
+        typer.Option(
+            "--models",
+            help="One model per check, comma-separated: check 1, check 2, tie-break or check 3 "
+            "(empty = the check model), e.g. 'cli:codex/gpt-6-luna,cli:claude'.",
+        ),
+    ] = None,
+    tiebreak: Annotated[
+        bool | None,
+        typer.Option(
+            "--tiebreak/--no-tiebreak",
+            help="With two checks that disagree, let a third check decide (default: on).",
+        ),
+    ] = None,
 ) -> None:
     """Check the automatic links of the last check blind (calls the model; answers are cached,
-    so unchanged links cost nothing). Verified links cascade when the check model is on the
+    so unchanged links cost nothing). Verified links cascade when every check model is on the
     measured list (otherwise they wait for you to confirm them); links every check rejects are
     shown as not confirmed by the model's checks; the rest stay suggested."""
     from texclaim.config import ConfigError
     from texclaim.deps import service as ls
 
     try:
-        st = ls.detect(folder.resolve(), verify=True, model=model, checks=checks)
+        st = ls.detect(folder.resolve(), verify=True, model=model, checks=checks,
+                       models=None if models is None else models.split(","),
+                       tiebreak=tiebreak)  # fmt: skip
     except ConfigError as e:
         raise _fail(str(e)) from e
     _links_summary(st)

@@ -69,6 +69,9 @@ class WebSettings:
     links_verify: str | None = None  # model | off (blind link checks)
     links_verify_model: str | None = None  # default: the project's model
     links_verify_checks: int | None = None  # 1-3 independent checks per link
+    # one model per check (check 1, check 2, tie-break or check 3); None entries = the default
+    links_verify_models: list[str | None] | None = None
+    links_verify_tiebreak: bool | None = None  # a third check decides two that disagree
     cascade_recheck: str | None = None  # ask | auto | never
     vision_model: str | None = None  # the model that reads figures; "none" = off
     figures_enabled: bool | None = None  # check statements about figures (default on)
@@ -114,6 +117,12 @@ class WebSettings:
             "dependencies.verify": self.links_verify,
             "dependencies.verify_model": self.links_verify_model,
             "dependencies.verify_checks": self.links_verify_checks,
+            "dependencies.verify_models": (
+                [m or "" for m in self.links_verify_models]
+                if self.links_verify_models and any(self.links_verify_models)
+                else None
+            ),
+            "dependencies.verify_tiebreak": self.links_verify_tiebreak,
             "cascade.recheck": self.cascade_recheck,
             "vision_model": self.vision_model or None,
             "figures.enabled": self.figures_enabled,
