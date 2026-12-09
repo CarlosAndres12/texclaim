@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Skeleton } from "@/components/ui/misc";
+import { Progress, Skeleton } from "@/components/ui/misc";
 import { VerdictMark } from "@/components/common";
 import { useRun } from "../Project";
 
@@ -133,10 +133,13 @@ export function FolderPanel({ project, report }: { project: Project; report: Rep
           <p className="mt-0.5 max-w-2xl text-xs text-muted-foreground">{t("folder.subtitle")}</p>
         </div>
         {indexing ? (
-          <div className="flex items-center gap-2 text-xs" data-testid="index-progress" aria-live="polite">
-            <Loader2 className="size-3.5 animate-spin text-primary" />
-            <span className="tabular-nums">{idx ? t("folder.indexing", { folder: String(idx.folder), done: idx.done, total: idx.total }) : t("folder.starting")}</span>
-            <Button variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={run.cancel}><Square className="size-3" />{t("run.cancel")}</Button>
+          <div className="flex w-72 flex-col gap-1.5" data-testid="index-progress" aria-live="polite">
+            <div className="flex items-center gap-2 text-xs">
+              <Loader2 className="size-3.5 animate-spin text-primary" />
+              <span className="flex-1 tabular-nums">{idx ? t("folder.indexing", { folder: String(idx.folder), done: idx.done, total: idx.total }) : t("folder.starting")}</span>
+              <Button variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={run.cancel}><Square className="size-3" />{t("run.cancel")}</Button>
+            </div>
+            <Progress value={idx && Number(idx.total) ? (Number(idx.done) / Number(idx.total)) * 100 : 0} indeterminate={!(idx && Number(idx.total))} data-testid="index-bar" />
           </div>
         ) : (
           <Button variant="outline" size="sm" onClick={() => index.mutate()} disabled={run.running || index.isPending} data-testid="index-folders">

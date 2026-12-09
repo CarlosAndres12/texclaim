@@ -54,6 +54,7 @@ class CheckOptions:
     # indexing of attached folders: (folder, texclaim.corpus.index.Progress)
     on_index: Callable | None = None
     on_sources: Callable[[int, int], None] | None = None  # (done, total) cited works located
+    on_links: Callable[[int, int], None] | None = None  # (done, total) link-check requests
 
 
 @dataclass
@@ -196,7 +197,13 @@ def human_set(folder: Path) -> Callable[[Unit], bool] | None:
 
 
 def _refresh_links(
-    conn, folder: Path, settings: Settings, verifier, cache_dir, max_usd: float | None = None
+    conn,
+    folder: Path,
+    settings: Settings,
+    verifier,
+    cache_dir,
+    max_usd: float | None = None,
+    on_batch=None,
 ) -> tuple[list[str], dict]:
     """Recompute the dependency links (free; model links only when asked for) and check them
     blind (`dependencies.verify`) within `max_usd`. A failure here never fails the check: the
@@ -207,7 +214,8 @@ def _refresh_links(
 
     cache = GlobalCache(paths.global_cache_dir(cache_dir))
     try:
-        stats = refresh(conn, folder, settings, verifier=verifier, cache=cache, max_usd=max_usd)
+        stats = refresh(conn, folder, settings, verifier=verifier, cache=cache, max_usd=max_usd,
+                        on_batch=on_batch)  # fmt: skip
     except Exception as e:  # noqa: BLE001
         logging.getLogger(__name__).warning("dependency links: %s", e)
         return [f"dependency links were not updated: {type(e).__name__}"], {}
@@ -611,7 +619,7 @@ def _run_check_locked(folder, settings, verifier, opts, extractor, stop, handle_
         cap = opts.max_cost if opts.max_cost is not None else settings.budget.max_llm_usd_per_run
         link_notes, lstats = _refresh_links(
             conn, folder, settings, None if opts.dry_run else verifier, opts.cache_dir,
-            None if cap is None else max(0.0, cap - qres.cost_usd),
+            None if cap is None else max(0.0, cap - qres.cost_usd), on_batch=opts.on_links,
         )  # fmt: skip
         notices.extend(link_notes)
         qres.llm_calls += lstats.get("model_calls", 0)

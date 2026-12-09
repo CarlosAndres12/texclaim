@@ -9,7 +9,7 @@ import { cn, VERDICT_COLOR } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/misc";
+import { Progress, Skeleton } from "@/components/ui/misc";
 import { EmptyState, ErrorState, VerdictMark } from "@/components/common";
 import { VerdictPicker } from "@/components/VerdictPicker";
 import { DependencyPanel } from "@/components/DependencyPanel";
@@ -77,10 +77,13 @@ export function CheckLinks({ project }: { project: Project }) {
   return (
     <div className="flex flex-col items-end gap-1.5" data-testid="check-links-box">
       {busy ? (
-        <div className="flex items-center gap-2 text-xs" data-testid="check-links-progress" aria-live="polite">
-          <Loader2 className="size-3.5 animate-spin text-primary" />
-          <span className="tabular-nums">{last && Number(last.total) ? t("checkLinks.progress", { done: last.done, total: last.total }) : t("checkLinks.starting")}</span>
-          <Button variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={run.cancel} data-testid="check-links-stop"><Square className="size-3" />{t("run.cancel")}</Button>
+        <div className="flex w-72 flex-col gap-1.5" data-testid="check-links-progress" aria-live="polite">
+          <div className="flex items-center gap-2 text-xs">
+            <Loader2 className="size-3.5 animate-spin text-primary" />
+            <span className="flex-1 tabular-nums">{last && Number(last.total) ? t("checkLinks.progress", { done: last.done, total: last.total }) : t("checkLinks.starting")}</span>
+            <Button variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={run.cancel} data-testid="check-links-stop"><Square className="size-3" />{t("run.cancel")}</Button>
+          </div>
+          <Progress value={last && Number(last.total) ? (Number(last.done) / Number(last.total)) * 100 : 0} indeterminate={!(last && Number(last.total))} data-testid="check-links-bar" />
         </div>
       ) : (
         <Button variant="outline" size="sm" disabled={otherRun || start.isPending} onClick={() => setOpen((v) => !v)} aria-expanded={open}

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import shutil
 import subprocess
 import sys
@@ -420,7 +421,7 @@ def check(
             since=_since_pairs(since) if since else None,
             concurrency=settings.budget.concurrency, max_cost=cost_cap,
             dry_run=dry_run, cache_dir=cache_dir, on_stage=on_stage, on_index=on_index,
-            on_sources=on_sources, on_plan=on_plan, on_result=on_result,
+            on_sources=on_sources, on_plan=on_plan, on_result=on_result, on_links=on_sources,
             openalex_key=openalex_api_key or resolve_secret("openalex_api_key"),
         )  # fmt: skip
         try:
@@ -1401,10 +1402,29 @@ def links_detect(
     from texclaim.deps import service as ls
 
     try:
-        st = ls.detect(folder.resolve(), llm=llm)
+        with _links_bar() as on_batch:
+            st = ls.detect(folder.resolve(), llm=llm, on_batch=on_batch)
     except ConfigError as e:
         raise _fail(str(e)) from e
     _links_summary(st)
+
+
+@contextlib.contextmanager
+def _links_bar():
+    """A progress bar for the link checks on a terminal; yields the `on_batch` callback."""
+    from rich.console import Console
+
+    console = Console(stderr=True)
+    if not console.is_terminal:
+        yield None
+        return
+    bar = _ProgressBar(console)
+    bar.stage("link checks")
+    bar.start()
+    try:
+        yield bar.count
+    finally:
+        bar.stop()
 
 
 def _links_summary(st: dict) -> None:
@@ -1464,9 +1484,10 @@ def links_verify(
     from texclaim.deps import service as ls
 
     try:
-        st = ls.detect(folder.resolve(), verify=True, model=model, checks=checks,
-                       models=None if models is None else models.split(","),
-                       tiebreak=tiebreak)  # fmt: skip
+        with _links_bar() as on_batch:
+            st = ls.detect(folder.resolve(), verify=True, model=model, checks=checks,
+                           models=None if models is None else models.split(","),
+                           tiebreak=tiebreak, on_batch=on_batch)  # fmt: skip
     except ConfigError as e:
         raise _fail(str(e)) from e
     _links_summary(st)

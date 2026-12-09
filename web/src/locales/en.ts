@@ -488,6 +488,7 @@ const en = {
     failed: "Check failed",
     cancelled: "Check stopped",
     progress: "{{done}} of {{total}} checked",
+    stageProgress: "{{stage}}: {{done}} of {{total}}",
     queued: "{{queued}} to check · {{reused}} reused",
     cost: "Cost so far: {{cost}}",
     elapsed: "Elapsed {{time}}",

@@ -490,6 +490,7 @@ const es: Messages = {
     failed: "La verificación falló",
     cancelled: "Verificación detenida",
     progress: "{{done}} de {{total}} verificadas",
+    stageProgress: "{{stage}}: {{done}} de {{total}}",
     queued: "{{queued}} por verificar · {{reused}} reutilizadas",
     cost: "Costo hasta ahora: {{cost}}",
     elapsed: "Tiempo {{time}}",

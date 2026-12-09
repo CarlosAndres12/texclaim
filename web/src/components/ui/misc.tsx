@@ -20,12 +20,13 @@ export function Tooltip({ content, children, side = "top" }: { content: React.Re
 }
 export const TooltipProvider = TooltipPrimitive.Provider;
 
-export function Progress({ className, value, indicatorClassName, ...props }: React.ComponentProps<typeof ProgressPrimitive.Root> & { indicatorClassName?: string }) {
+/** `indeterminate`: work without a count yet (a pulsing bar). */
+export function Progress({ className, value, indicatorClassName, indeterminate, ...props }: React.ComponentProps<typeof ProgressPrimitive.Root> & { indicatorClassName?: string; indeterminate?: boolean }) {
   return (
-    <ProgressPrimitive.Root className={cn("relative h-1.5 w-full overflow-hidden rounded-full bg-muted", className)} value={value} {...props}>
+    <ProgressPrimitive.Root className={cn("relative h-1.5 w-full overflow-hidden rounded-full bg-muted", className)} value={indeterminate ? null : value} {...props}>
       <ProgressPrimitive.Indicator
-        className={cn("h-full bg-primary transition-all duration-500", indicatorClassName)}
-        style={{ width: `${Math.max(0, Math.min(100, value ?? 0))}%` }}
+        className={cn("h-full bg-primary transition-all duration-500", indeterminate && "animate-pulse opacity-40", indicatorClassName)}
+        style={{ width: `${indeterminate ? 100 : Math.max(0, Math.min(100, value ?? 0))}%` }}
       />
     </ProgressPrimitive.Root>
   );

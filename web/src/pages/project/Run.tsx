@@ -13,7 +13,21 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { useElapsed, VerdictBadge } from "@/components/common";
 import { useRun } from "../Project";
 
-const STAGES = ["parse", "resolve, download and extract", "verify", "report", "graph"];
+const STAGES = ["parse", "resolve, download and extract", "verify", "links", "report", "graph"];
+
+/** The count of the current stage, from its own events: sources located, documents indexed,
+ * statements verified, link-check requests. Null while the stage has no count. */
+function stageCount(ev: RunEvent[], current: string | undefined, verified: number, queued: number): { done: number; total: number } | null {
+  const from = ev.map((e) => e.type).lastIndexOf("stage");
+  const since = from >= 0 ? ev.slice(from + 1) : ev;
+  const last = (type: string) => [...since].reverse().find((e) => e.type === type);
+  const of = (e: RunEvent | undefined) => (e && Number(e.total) ? { done: Number(e.done), total: Number(e.total) } : null);
+  if (current === "verify") return queued ? { done: verified, total: queued } : null;
+  if (current === "resolve, download and extract") return of(last("sources"));
+  if (current === "index folders") return of(last("index"));
+  if (current === "links") return of(last("batch"));
+  return null;
+}
 
 export default function RunTab({ project }: { project: Project }) {
   const { t } = useTranslation();
@@ -28,7 +42,9 @@ export default function RunTab({ project }: { project: Project }) {
   const stages = ev.filter((e) => e.type === "stage").map((e) => String(e.name));
   const current = stages[stages.length - 1];
   const total = Number(plan?.queued ?? 0);
-  const pct = total ? (units.length / total) * 100 : done ? 100 : 0;
+  const count = run.running ? stageCount(ev, current, units.length, total) : null;
+  const pct = done ? 100 : count ? (count.done / count.total) * 100 : total ? (units.length / total) * 100 : 0;
+  const stageLabel = current ? t(`run.stage.${current}`, { defaultValue: current }) : "";
   const lastCost = Number(units[units.length - 1]?.cost ?? done?.cost ?? 0);
   const endEv = ev.find((e) => e.type === "done" || e.type === "error");
   const elapsed = useElapsed(startEv?.t ?? null, run.running, endEv?.t ?? ev[ev.length - 1]?.t);
@@ -69,9 +85,9 @@ export default function RunTab({ project }: { project: Project }) {
             {noModel && state === "idle" && <Alert variant="warning"><AlertCircle /><p>{t("run.noModel")} <Link className="underline" to={`/projects/${project.id}/settings`}>{t("project.settings")}</Link></p></Alert>}
             {(state !== "idle") && (
               <div className="space-y-2">
-                <Progress value={pct} indicatorClassName={state === "failed" ? "bg-destructive" : undefined} />
+                <Progress value={pct} indeterminate={state === "running" && !count} indicatorClassName={state === "failed" ? "bg-destructive" : undefined} data-testid="run-progress" />
                 <div className="flex justify-between text-xs text-muted-foreground tabular-nums">
-                  <span>{isDry && done ? t("run.estimateDone") : total && !isDry ? t("run.progress", { done: units.length, total }) : current ? t(`run.stage.${current}`, { defaultValue: current }) : ""}</span>
+                  <span data-testid="run-progress-label">{isDry && done ? t("run.estimateDone") : count ? t("run.stageProgress", { stage: stageLabel, done: count.done, total: count.total }) : run.running ? stageLabel : total && !isDry ? t("run.progress", { done: units.length, total }) : stageLabel}</span>
                   <span>{t("run.elapsed", { time: elapsed })}</span>
                 </div>
                 {plan && <p className="text-xs text-muted-foreground">{t("run.queued", { queued: plan.queued, reused: plan.reused })}</p>}
@@ -123,7 +139,7 @@ export default function RunTab({ project }: { project: Project }) {
         <CardHeader><CardTitle>{t("run.log")}</CardTitle></CardHeader>
         <CardContent className="min-h-0 flex-1">
           <ol ref={logRef} className="max-h-[560px] space-y-1 overflow-auto pr-1 scrollbar-thin" aria-live="polite" data-testid="run-log">
-            {ev.map((e: RunEvent) => (
+            {ev.filter((e) => e.type !== "sources" && e.type !== "batch").map((e: RunEvent) => (
               <li key={e.seq} className="flex min-w-0 items-start gap-3 rounded-md px-2 py-1.5 text-sm odd:bg-well/70">
                 <span className="w-12 shrink-0 pt-0.5 text-[11px] text-muted-foreground tabular-nums">{startEv ? `+${Math.max(0, Math.round(e.t - startEv.t))}s` : ""}</span>
                 {e.type === "unit" ? (

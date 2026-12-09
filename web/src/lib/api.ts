@@ -883,7 +883,7 @@ export interface GraphData {
 
 export interface RunEvent {
   seq: number;
-  type: "start" | "stage" | "plan" | "unit" | "batch" | "notice" | "index" | "done" | "error";
+  type: "start" | "stage" | "plan" | "unit" | "batch" | "sources" | "notice" | "index" | "done" | "error";
   t: number;
   [k: string]: unknown;
 }

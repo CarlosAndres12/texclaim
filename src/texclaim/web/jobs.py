@@ -188,6 +188,17 @@ class JobManager:
                     job.emit("index", folder=folder_name, done=p.done, total=p.total,
                              path=p.path, status=p.status)  # fmt: skip
 
+            last = {"sources": -1.0}
+
+            def on_sources(done: int, total: int) -> None:
+                now = time.monotonic()  # at most ~4 events a second
+                if done in (0, total) or now - last["sources"] > 0.25:
+                    last["sources"] = now
+                    job.emit("sources", done=done, total=total)
+
+            def on_links(done: int, total: int) -> None:
+                job.emit("batch", done=done, total=total)
+
             def on_plan(queued: int, reused: int) -> None:
                 job.total = queued
                 job.emit("plan", queued=queued, reused=reused)
@@ -204,7 +215,8 @@ class JobManager:
             opts = CheckOptions(
                 force=force, dry_run=dry_run, recheck=recheck, max_cost=max_cost,
                 on_stage=on_stage, on_result=on_result, on_index=on_index,
-                on_plan=on_plan, openalex_key=resolve_secret("openalex_api_key"),
+                on_plan=on_plan, on_sources=on_sources, on_links=on_links,
+                openalex_key=resolve_secret("openalex_api_key"),
                 concurrency=settings.budget.concurrency,
             )  # fmt: skip
             outcome = run_check(folder, settings, verifier, opts, stop=job.stop)
