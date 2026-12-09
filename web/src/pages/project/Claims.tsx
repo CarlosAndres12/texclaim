@@ -272,6 +272,14 @@ function ClaimDetail({ c, project, labels, byKey }: { c: ClaimRow; project: Proj
   );
 }
 
+function scrollParent(el: HTMLElement): Element {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    const o = getComputedStyle(p).overflowY;
+    if ((o === "auto" || o === "scroll") && p.scrollHeight > p.clientHeight) return p;
+  }
+  return document.scrollingElement ?? document.documentElement;
+}
+
 export default function ClaimsTab({ project }: { project: Project }) {
   const { t } = useTranslation();
   const labelName = useLabelName();
@@ -282,7 +290,22 @@ export default function ClaimsTab({ project }: { project: Project }) {
   const [doc, setDoc] = useDocumentParam();
   const docs = reportDocuments(report);
   const open = params.get("c");
-  const toggle = (key: string) => setParams((p) => { if (p.get("c") === key) p.delete("c"); else p.set("c", key); return p; }, { replace: true });
+  // Opening a claim closes the one open above it; keep the clicked row where it was on screen,
+  // or the list jumps and another claim ends up under the pointer.
+  const anchor = React.useRef<{ key: string; top: number } | null>(null);
+  const toggle = (key: string) => {
+    const row = document.querySelector<HTMLElement>(`[data-testid="claim-row"][data-key="${CSS.escape(key)}"]`);
+    anchor.current = row ? { key, top: row.getBoundingClientRect().top } : null;
+    setParams((p) => { if (p.get("c") === key) p.delete("c"); else p.set("c", key); return p; }, { replace: true });
+  };
+  React.useLayoutEffect(() => {
+    const a = anchor.current;
+    anchor.current = null;
+    const row = a && document.querySelector<HTMLElement>(`[data-testid="claim-row"][data-key="${CSS.escape(a.key)}"]`);
+    if (!a || !row) return;
+    const delta = row.getBoundingClientRect().top - a.top;
+    if (Math.abs(delta) > 1) scrollParent(row).scrollBy({ top: delta, behavior: "instant" });
+  }, [open]);
 
   const claims = React.useMemo(() => report?.claims ?? [], [report]);
   const list = React.useMemo(() => {
