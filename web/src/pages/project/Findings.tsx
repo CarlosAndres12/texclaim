@@ -349,19 +349,23 @@ export default function FindingsTab({ project }: { project: Project }) {
   const kinds = React.useMemo(() => Object.fromEntries((sources ?? []).map((s) => [s.bib_key, s.file_kind])), [sources]);
   const flaggedIds = React.useMemo(() => new Set((report?.findings ?? []).filter((f) => f.kind === "unit").map((f) => f.id)), [report]);
 
-  const list = React.useMemo(() => {
+  // every filter but the verdict chips: the chips count what it keeps
+  const scoped = React.useMemo(() => {
     if (!report) return [];
     const q = query.trim().toLowerCase();
-    const order = (v: Verdict) => VERDICTS.indexOf(v);
     return report.units
       .filter((u) => !u.suppressed || (showDismissed && u.review?.status === "dismissed"))
       .filter((u) => !flaggedOnly || flaggedIds.has(u.id))
       .filter((u) => !doc || u.document === doc)
-      .filter((u) => !verdicts.size || verdicts.has(shownVerdict(u)))
       .filter((u) => origin === "all" || (origin === "figures" ? !!u.figure : origin === "cited" ? u.claim_origin !== "internal" && !u.figure : origin === "internal" ? u.claim_origin === "internal" && !u.role && !u.figure : u.claim_origin === "internal" && !!u.role && !u.figure))
-      .filter((u) => !q || `${u.claim_text} ${u.bib_key} ${u.file} ${u.section ?? ""}`.toLowerCase().includes(q))
+      .filter((u) => !q || `${u.claim_text} ${u.bib_key} ${u.file} ${u.section ?? ""}`.toLowerCase().includes(q));
+  }, [report, query, origin, flaggedOnly, flaggedIds, showDismissed, doc]);
+  const list = React.useMemo(() => {
+    const order = (v: Verdict) => VERDICTS.indexOf(v);
+    return scoped
+      .filter((u) => !verdicts.size || verdicts.has(shownVerdict(u)))
       .sort((a, b) => order(shownVerdict(a)) - order(shownVerdict(b)) || a.file.localeCompare(b.file) || a.line - b.line);
-  }, [report, query, verdicts, origin, flaggedOnly, flaggedIds, showDismissed, doc]);
+  }, [scoped, verdicts]);
   const isNew = React.useMemo(() => new Set(report?.changes?.new ?? []), [report]);
 
   const selectedId = params.get("f");
@@ -387,8 +391,8 @@ export default function FindingsTab({ project }: { project: Project }) {
   if (isNotFound(error) || !report) return error && !isNotFound(error) ? <ErrorState error={error} onRetry={() => refetch()} /> : <EmptyState icon={<FileSearch />} title={t("project.notChecked")} body={t("project.startFirst")} />;
 
   const counts: Partial<Record<Verdict, number>> = {};
-  // the chips count what the document filter keeps (blind usability round: counts with "0 results")
-  for (const u of report.units) if (!doc || u.document === doc) counts[shownVerdict(u)] = (counts[shownVerdict(u)] ?? 0) + 1;
+  // the chips count what the other filters keep (tab, flagged, dismissed, document, search)
+  for (const u of scoped) counts[shownVerdict(u)] = (counts[shownVerdict(u)] ?? 0) + 1;
   const toggle = (v: Verdict) => setVerdicts((s) => { const n = new Set(s); if (n.has(v)) n.delete(v); else n.add(v); return n; });
 
   return (
@@ -412,7 +416,7 @@ export default function FindingsTab({ project }: { project: Project }) {
           </div>
           <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("findings.verdict")}>
             {VERDICTS.map((v) => (
-              <button key={v} onClick={() => toggle(v)} aria-pressed={verdicts.has(v)} disabled={!counts[v]}
+              <button key={v} onClick={() => toggle(v)} aria-pressed={verdicts.has(v)} disabled={!counts[v] && !verdicts.has(v)}
                 className={cn("flex items-center gap-1.5 rounded-sm py-0.5 pr-2 pl-0.5 text-xs transition-colors disabled:opacity-40 cursor-pointer", verdicts.has(v) ? "bg-accent font-semibold text-foreground shadow-[inset_0_0_0_1px_var(--input)]" : "text-ink-2 hover:bg-accent/70")}>
                 <VerdictMark verdict={v} className="size-4 text-[11px]" />{verdictName(v)}<span className="tabular-nums text-muted-foreground">{counts[v] ?? 0}</span>
               </button>
