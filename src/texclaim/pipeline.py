@@ -77,8 +77,10 @@ def prepare(
     on_stage: Callable[[str], None] | None = None,
     on_index: Callable | None = None,
     keep_library: bool = False,
+    on_sources: Callable[[int, int], None] | None = None,
 ) -> Prepared:
-    """`on_index(folder, progress)` follows the indexing of attached folders of documents."""
+    """`on_index(folder, progress)` follows the indexing of attached folders of documents;
+    `on_sources(done, total)` the cited works being located."""
     folder = folder.resolve()
     stage = on_stage or (lambda _name: None)
     if settings.corpus.folders:  # no linked page is fetched while a confidential folder is on
@@ -162,6 +164,7 @@ def prepare(
                 validator=validator,
                 asta_key=resolve_secret("asta_api_key"),
                 skip=non_academic,
+                on_each=on_sources,
             )
         )
         link_docs: dict = {}

@@ -53,6 +53,7 @@ class CheckOptions:
     on_plan: Callable[[int, int], None] | None = None  # (queued, reused)
     # indexing of attached folders: (folder, texclaim.corpus.index.Progress)
     on_index: Callable | None = None
+    on_sources: Callable[[int, int], None] | None = None  # (done, total) cited works located
 
 
 @dataclass
@@ -458,6 +459,7 @@ def _run_check_locked(folder, settings, verifier, opts, extractor, stop, handle_
     prep = prepare(
         folder, settings, cache_dir=opts.cache_dir, openalex_key=opts.openalex_key,
         extractor=extractor, on_stage=opts.on_stage, on_index=opts.on_index, keep_library=True,
+        on_sources=opts.on_sources,
     )  # fmt: skip
     conn = open_db(folder)
     notices: list[str] = privacy_notes + list(prep.notices)

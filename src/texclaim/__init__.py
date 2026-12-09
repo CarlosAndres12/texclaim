@@ -7,3 +7,9 @@ import os as _os
 _os.environ.setdefault("LITELLM_MODE", "PRODUCTION")
 
 __version__ = "0.1.0"
+
+import logging as _logging
+
+# pypdf warns once per font it cannot fully decode ("fontTools is required ..."), hundreds of
+# lines for one LaTeX PDF; the text is still read. Errors still show; --verbose logs the rest.
+_logging.getLogger("pypdf").setLevel(_logging.ERROR)

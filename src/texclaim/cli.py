@@ -390,17 +390,29 @@ def check(
 
     def once(cost_cap: float | None, first: bool) -> tuple[int, float]:
         """One check and its reports. Returns (exit code, cost)."""
-        status_ctx = console.status("starting") if console.is_terminal else None
-        if status_ctx:
-            status_ctx.start()
+        bar = _ProgressBar(console) if console.is_terminal else None
+        if bar:
+            bar.start()
 
         def on_stage(name: str) -> None:
-            if status_ctx:
-                status_ctx.update(name)
+            if bar:
+                bar.stage(name)
 
         def on_index(folder_name: str, p) -> None:
-            if status_ctx:
-                status_ctx.update(f"indexing {folder_name}: {p.done}/{p.total}")
+            if bar:
+                bar.count(p.done, p.total, f"indexing {folder_name}")
+
+        def on_sources(done: int, total: int) -> None:
+            if bar:
+                bar.count(done, total)
+
+        def on_plan(queued: int, reused: int) -> None:
+            if bar:
+                bar.plan(queued, reused)
+
+        def on_result(unit, rec) -> None:
+            if bar:
+                bar.result(rec.cost_usd or 0.0)
 
         opts = CheckOptions(
             force=force and first, recheck=recheck if first else None, resume=resume,
@@ -408,14 +420,15 @@ def check(
             since=_since_pairs(since) if since else None,
             concurrency=settings.budget.concurrency, max_cost=cost_cap,
             dry_run=dry_run, cache_dir=cache_dir, on_stage=on_stage, on_index=on_index,
+            on_sources=on_sources, on_plan=on_plan, on_result=on_result,
             openalex_key=openalex_api_key or resolve_secret("openalex_api_key"),
         )  # fmt: skip
         try:
             try:
                 outcome = run_check(folder, settings, verifier, opts, handle_signals=not watch)
             finally:
-                if status_ctx:
-                    status_ctx.stop()
+                if bar:
+                    bar.stop()
         except (ConfigError, RunLockedError) as e:
             if watch and not first:
                 typer.echo(f"error: {e}", err=True)
@@ -465,6 +478,55 @@ def check(
             raise typer.Exit(code)
         return
     _watch_loop(folder.resolve(), once, cap, spent)
+
+
+class _ProgressBar:
+    """One line on the terminal: the stage, a bar when the stage has a count, and the cost."""
+
+    def __init__(self, console) -> None:
+        from rich.progress import (
+            BarColumn,
+            MofNCompleteColumn,
+            Progress,
+            SpinnerColumn,
+            TextColumn,
+            TimeElapsedColumn,
+        )  # fmt: skip
+
+        self.p = Progress(
+            SpinnerColumn(), TextColumn("{task.description}"), BarColumn(),
+            MofNCompleteColumn(), TextColumn("{task.fields[extra]}"), TimeElapsedColumn(),
+            console=console, transient=True,
+        )  # fmt: skip
+        self.task = self.p.add_task("starting", total=None, extra="")
+        self.name = "starting"
+        self.cost = 0.0
+
+    def start(self) -> None:
+        self.p.start()
+
+    def stop(self) -> None:
+        self.p.stop()
+
+    def stage(self, name: str) -> None:
+        self.name = name
+        if name == "verify" and self.p.tasks[0].total:  # the plan already set the count
+            self.p.update(self.task, description=name)
+            return
+        self.p.remove_task(self.task)  # rich keeps an old total on update(total=None)
+        self.task = self.p.add_task(name, total=None, extra="")
+
+    def count(self, done: int, total: int, label: str | None = None) -> None:
+        self.p.update(self.task, description=label or self.name, total=total, completed=done)
+
+    def plan(self, queued: int, reused: int) -> None:
+        self.cost = 0.0
+        self.p.update(self.task, total=queued or None, completed=0,
+                      extra=f"{reused} reused" if reused else "")  # fmt: skip
+
+    def result(self, cost: float) -> None:
+        self.cost += cost
+        self.p.update(self.task, advance=1, extra=f"${self.cost:.4f}")
 
 
 def _watch_loop(folder: Path, once, cap: float | None, spent: float) -> None:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
@@ -110,8 +111,13 @@ class Locator:
         self._pdf_index: list[tuple[Path, str]] | None = None
 
     # ---- public -----------------------------------------------------------------------
-    async def locate_all(self, entries: list[BibEntry]) -> dict[str, SourceResult]:
+    async def locate_all(
+        self, entries: list[BibEntry], on_each: Callable[[int, int], None] | None = None
+    ) -> dict[str, SourceResult]:
+        """`on_each(done, total)` after each work."""
         works: dict[str, OpenAlexWork | None] = {}
+        if on_each:
+            on_each(0, len(entries))
         if self.openalex and not self.offline:
             try:
                 works = await self.openalex.resolve_all(entries)
@@ -127,7 +133,11 @@ class Locator:
             self.asta is not None and not self.offline and "asta" in self.settings.sources.order
         )
         self._asta_ready = False  # first pass: every other provider
-        results = {e.key: await self.locate(e, works.get(e.key)) for e in entries}
+        results = {}
+        for i, e in enumerate(entries, 1):
+            results[e.key] = await self.locate(e, works.get(e.key))
+            if on_each:
+                on_each(i, len(entries))
         if use_asta:
             # Asta is slow: only works still without full text, in one batched lookup
             from texclaim.sources.asta_client import asta_refs

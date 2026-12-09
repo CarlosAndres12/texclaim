@@ -31,4 +31,8 @@ def setup_logging(folder: Path, verbose: bool) -> Path | None:
     root = logging.getLogger("texclaim")
     root.setLevel(logging.DEBUG)
     root.addHandler(handler)
+    pdf = logging.getLogger("pypdf")  # its warnings go to the log file only, never the terminal
+    pdf.setLevel(logging.WARNING)
+    pdf.propagate = False
+    pdf.addHandler(handler)
     return path

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -45,6 +46,7 @@ async def resolve_sources(
     validator: SourceValidator | None = None,
     budget: RunBudget | None = None,
     skip: set[str] | None = None,
+    on_each: Callable[[int, int], None] | None = None,
 ) -> tuple[dict[str, SourceResult], RunBudget]:
     """Locate sources for cited keys only (D5). Keys without a usable entry get no cascade.
     `skip`: keys resolved elsewhere (links and footnotes without a DOI, texclaim.sources.links)."""
@@ -77,7 +79,7 @@ async def resolve_sources(
         else:
             results[key] = SourceResult(key, "MISSING_BIB_ENTRY")
     try:
-        results.update(await locator.locate_all(entries))
+        results.update(await locator.locate_all(entries, on_each))
         if settings.sources.check_metadata:
             from texclaim.sources.metadata import attach_metadata
 
