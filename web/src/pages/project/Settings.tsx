@@ -500,6 +500,10 @@ export default function SettingsTab({ project }: { project: Project }) {
             <Input id="vision-model" className="font-mono md:w-96" placeholder={s.model || ""} value={s.vision_model ?? ""}
               onChange={(e) => set("vision_model", e.target.value.trim() || null)} />
           </Row>
+          <Row label={t("fixPlan.setting")} hint={t("fixPlan.settingHint")} htmlFor="fix-model-setting">
+            <Input id="fix-model-setting" className="font-mono md:w-96" placeholder="cli:claude/opus" value={s.fix_model ?? ""}
+              onChange={(e) => set("fix_model", e.target.value.trim() || null)} />
+          </Row>
           <Row label={t("cascade.setting")} hint={t("cascade.settingHint")}>
             <div className="w-72"><Select ariaLabel={t("cascade.setting")} value={s.cascade_recheck ?? "__default"}
               onValueChange={(v) => set("cascade_recheck", v === "__default" ? null : (v as "ask" | "auto" | "never"))}

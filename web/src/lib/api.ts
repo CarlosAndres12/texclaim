@@ -106,6 +106,7 @@ export interface WebSettings {
   cascade_recheck?: "ask" | "auto" | "never" | null;
   /** the model that reads figures; null = the main model when it can; "none" = off */
   vision_model?: string | null;
+  fix_model?: string | null;
   figures_enabled?: boolean | null;
   watch?: boolean;
   /** what kind of document (null = auto: decided once on the first check, then kept) */
@@ -896,6 +897,19 @@ export class ApiError extends Error {
   }
 }
 
+export interface FixPlan {
+  exists: boolean;
+  default_model: string;
+  plan?: string;
+  counts?: { problems: number; decisions: number; confirmations: number; high: number; medium: number; low: number };
+  generated_at?: string;
+  drafted_by?: string | null;
+  draft?: { model: string; cost_usd: number; error: string | null; missing: string[]; covered: number } | null;
+  folder?: string;
+  files?: { plan: string; problems: string };
+  outdated?: boolean;
+}
+
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, init);
   if (!res.ok) {
@@ -962,6 +976,9 @@ export const api = {
     req<JobSnapshot & { log?: RunEvent[] }>(`/api/projects/${id}/runs/current`),
   cancelRun: (id: string) => req<{ cancelled: boolean }>(`/api/projects/${id}/runs/cancel`, { method: "POST" }),
   report: (id: string) => req<Report>(`/api/projects/${id}/report`),
+  fixPlan: (id: string) => req<FixPlan>(`/api/projects/${id}/fixplan`),
+  makeFixPlan: (id: string, opts: { model?: string | null; no_model?: boolean } = {}) =>
+    req<FixPlan>(`/api/projects/${id}/fixplan`, json("POST", opts)),
   document: (id: string) => req<{ kind: string; files: DocFile[] }>(`/api/projects/${id}/document`),
   sources: (id: string) => req<SourceRow[]>(`/api/projects/${id}/sources`),
   uploadSourcePdf: (id: string, key: string, file: File) => {
@@ -1016,6 +1033,7 @@ export const urls = {
   corrections: (id: string) => `/api/projects/${id}/corrections.bib`,
   annotated: (id: string) => `/api/projects/${id}/annotated.pdf`,
   commentsDocx: (id: string) => `/api/projects/${id}/comments.docx`,
+  fixPlan: (id: string, fmt: "md" | "json") => `/api/projects/${id}/fixplan.${fmt}`,
   matrix: (id: string, fmt: "xlsx" | "csv") => `/api/projects/${id}/matrix.${fmt}`,
   /** a rendered figure from the image path in the report (.texclaim/figures/<sha>.png) */
   figure: (id: string, image: string) =>

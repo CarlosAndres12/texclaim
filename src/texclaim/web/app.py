@@ -618,6 +618,81 @@ def create_app(
             headers={"Content-Disposition": f'attachment; filename="{name}"'},
         )
 
+    # ---- fix plan ---------------------------------------------------------------------------
+    def _fixplan_state(p: Project) -> dict:
+        from texclaim.config import load_settings
+        from texclaim.reporting import fixplan
+
+        try:
+            settings = load_settings(p.path, cli=p.settings.overrides())
+            default = fixplan.resolve_fix_model(settings) or "none"
+        except Exception:  # noqa: BLE001 - a broken config.toml shows elsewhere
+            default = fixplan.DEFAULT_FIX_MODEL
+        plan, probs = p.path / fixplan.PLAN_MD, p.path / fixplan.PROBLEMS_JSON
+        if not plan.exists() or not probs.exists():
+            return {"exists": False, "default_model": default}
+        try:
+            doc = json.loads(probs.read_text(encoding="utf-8"))
+        except ValueError:
+            return {"exists": False, "default_model": default}
+        rep = p.path / "texclaim_report.json"
+        return {
+            "exists": True, "plan": plan.read_text(encoding="utf-8"),
+            "counts": doc.get("counts"), "generated_at": doc.get("generated_at"),
+            "drafted_by": doc.get("drafted_by"), "draft": doc.get("draft"),
+            "folder": doc.get("folder"),
+            "files": {"plan": str(plan), "problems": str(probs)},
+            "outdated": rep.exists() and rep.stat().st_mtime > probs.stat().st_mtime,
+            "default_model": default,
+        }  # fmt: skip
+
+    @app.get("/api/projects/{pid}/fixplan")
+    def get_fixplan(pid: str) -> dict:
+        """The last fix plan (texclaim_fix_plan.md) and its counts; `outdated` when a check ran
+        after it was written."""
+        return _fixplan_state(project(pid))
+
+    @app.post("/api/projects/{pid}/fixplan")
+    def post_fixplan(pid: str, body: Annotated[dict | None, Body()] = None) -> dict:
+        """Write texclaim_fix_plan.md (a prompt for an AI agent) and texclaim_fix_problems.json
+        into the project folder. `{"model": null}`: the fix model (project setting `fix_model`,
+        TEXCLAIM_FIX_MODEL, else a strong default) drafts the questions with one call;
+        `{"no_model": true}`: questions drafted in code only. The manuscript is not changed."""
+        from texclaim.config import load_settings
+        from texclaim.reporting import fixplan
+
+        body = body or {}
+        p = project(pid)
+        r = report(p)
+        if not r:
+            raise HTTPException(404, "no report yet; run a check first")
+        j = jobs.current(pid)
+        if j and j.state == "running":
+            raise HTTPException(409, "a run is in progress for this project")
+        settings = load_settings(p.path, cli=p.settings.overrides())
+        model = None if body.get("no_model") else fixplan.resolve_fix_model(
+            settings, body.get("model") or None)  # fmt: skip
+        fixplan.write(r, p.path, model=model, settings=settings)
+        return _fixplan_state(p)
+
+    @app.get("/api/projects/{pid}/fixplan.{fmt}")
+    def download_fixplan(pid: str, fmt: str) -> Response:
+        from texclaim.reporting import fixplan
+
+        p = project(pid)
+        names = {"md": (fixplan.PLAN_MD, "text/markdown; charset=utf-8"),
+                 "json": (fixplan.PROBLEMS_JSON, "application/json")}  # fmt: skip
+        if fmt not in names:
+            raise HTTPException(400, "format must be md or json")
+        name, media = names[fmt]
+        f = p.path / name
+        if not f.exists():
+            raise HTTPException(404, "no fix plan yet")
+        disposition = f'attachment; filename="{name}"'
+        return Response(
+            f.read_bytes(), media_type=media, headers={"Content-Disposition": disposition}
+        )
+
     @app.put("/api/projects/{pid}/review/{finding_id}")
     def put_review(pid: str, finding_id: str, body: Annotated[dict, Body()]) -> dict:
         """Mark a finding open, accepted, dismissed or fixed, with an optional note. Kept across

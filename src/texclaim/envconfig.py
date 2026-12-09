@@ -31,6 +31,7 @@ PLAIN = {
     "TEXCLAIM_MODEL": "Default model",
     "TEXCLAIM_VISION_MODEL": "Model that reads figures (default: the main model when it can; "
     "none = off)",
+    "TEXCLAIM_FIX_MODEL": "Model that writes fix plans (default cli:claude/opus; none = no model)",
     "TEXCLAIM_CONTACT_EMAIL": "Contact email for OpenAlex/arXiv",
     "TEXCLAIM_REPORT_LANGUAGE": "Default explanation language (auto|en|es)",
     "TEXCLAIM_CLAIM_SCOPE": "Default claim length (auto|sentence|two|paragraph)",

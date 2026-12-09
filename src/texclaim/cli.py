@@ -1688,6 +1688,64 @@ def sources_export(
     typer.echo(f"exported to {dest}")
 
 
+@app.command("fix-plan")
+def fix_plan(
+    folder: FolderArg = Path("."),
+    model: Annotated[
+        str | None,
+        typer.Option(
+            "--model",
+            help="Model that writes the work order and the questions (default "
+            "TEXCLAIM_FIX_MODEL, else cli:claude/opus).",
+        ),
+    ] = None,
+    no_model: Annotated[
+        bool,
+        typer.Option("--no-model", help="No model call: the questions drafted in code only."),
+    ] = False,
+    show_plan: Annotated[
+        bool, typer.Option("--print", help="Also print the plan (the prompt) to stdout.")
+    ] = False,
+) -> None:
+    """Write a plan to fix every open problem: texclaim_fix_plan.md (a prompt for an AI agent:
+    ask the author clear questions, fix, test with a blind agent, re-check with texclaim) and
+    texclaim_fix_problems.json (the problems). A strong model writes the work order and the
+    questions (one call); --no-model uses the questions drafted in code."""
+    import json
+
+    from texclaim.config import load_settings
+    from texclaim.reporting import fixplan, review
+    from texclaim.reporting.write import REPORT_JSON
+
+    folder = folder.resolve()
+    js = folder / REPORT_JSON
+    if not js.exists():
+        raise _fail(f"{js} not found; run `texclaim check` first")
+    rep = review.apply(json.loads(js.read_text(encoding="utf-8")), folder)
+    settings = load_settings(folder)
+    fix_model = None if no_model else fixplan.resolve_fix_model(settings, model)
+    plan_path, problems_path, doc = fixplan.write(
+        rep, folder, model=fix_model, settings=settings,
+        on_drafting=lambda m: typer.echo(f"{m} is writing the questions…", err=True),
+    )  # fmt: skip
+    c = doc["counts"]
+    draft = doc.get("draft") or {}
+    if draft.get("error"):
+        typer.echo(f"{draft['model']}: {draft['error']}; using the questions drafted in code",
+                   err=True)  # fmt: skip
+    if show_plan:
+        typer.echo(plan_path.read_text(encoding="utf-8"))
+    typer.echo(
+        f"{c['problems']} open problems ({c['high']} high, {c['medium']} medium, {c['low']} low;"
+        f" {c['decisions']} need a decision)",
+        err=show_plan,
+    )
+    typer.echo(f"plan:     {plan_path}", err=show_plan)
+    typer.echo(f"problems: {problems_path}", err=show_plan)
+    if not show_plan:
+        typer.echo('Give the plan to your agent, e.g. `claude "$(cat texclaim_fix_plan.md)"`.')
+
+
 @app.command("export")
 def export_report(
     folder: FolderArg = Path("."),

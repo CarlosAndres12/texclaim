@@ -15,6 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/misc";
 import { EmptyState, VerdictBadge, VerdictBar, VerdictLegend, VerdictMark } from "@/components/common";
+import { FixPlanPanel } from "@/components/FixPlan";
 import { useRun } from "../Project";
 import { isNotFound, useOutline, useReport } from "./hooks";
 
@@ -349,6 +350,7 @@ export default function OverviewTab({ project }: { project: Project }) {
               <li><a href={urls.sourcesZip(project.id)} download className="flex items-center gap-2.5 rounded-md py-1.5 text-ink-2 hover:text-foreground [&_svg]:size-4 [&_svg]:text-muted-foreground"><FileArchive />{t("overview.sourcesZip")}</a></li>
             </ul>
           </section>
+          <FixPlanPanel pid={project.id} />
           {report.run.notes.length > 0 && (
             <section className="space-y-1 border-t pt-6 text-xs text-muted-foreground">{report.run.notes.map((n, i) => <p key={i}>{translateNotice(n, t)}</p>)}</section>
           )}

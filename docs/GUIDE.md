@@ -407,6 +407,26 @@ the checks per document and the cost estimate. `examples/multi_en` has four page
 company's site with a contradiction, a page restating another's figure wrongly, and a tariff
 that rests on a wrong summary.
 
+### A plan to fix the problems
+
+**Overview → Fix plan** (or `texclaim fix-plan PAPER`) writes two files into the project folder:
+`texclaim_fix_problems.json`, every open problem (all the checks of one sentence together, with
+what is wrong, what the source says, the suggested rewrite, the source file and a drafted
+question for you), and `texclaim_fix_plan.md`, a prompt for an AI agent (Claude Code, Codex,
+pi…) to fix them all. The agent is told to ask you before every change, with one decision per
+question, the sentence quoted, lettered options showing the exact new wording and a
+recommendation; never to invent sources; to test each rewrite with a *blind* agent that sees
+only the new sentence and its source; to re-check with `texclaim check` (after a `--dry-run`
+estimate you approve); and to keep a log in `texclaim_fix_log.md`. Dismissed and fixed findings
+are left out.
+
+A strong model writes the work order and the questions (one call; default `cli:claude/opus`).
+Change it in the panel, in the project setting *Model that writes fix plans*, with
+`TEXCLAIM_FIX_MODEL`, or `texclaim fix-plan PAPER --model M`; `--no-model` (*Without a model*)
+uses the questions texclaim drafts from the report. Copy the prompt into your agent started in
+the project folder, or run `claude "$(cat texclaim_fix_plan.md)"`. Run `texclaim fix-plan` again
+after a check to list what is still open.
+
 ## 6. Verdicts
 
 | Verdict | Meaning |
@@ -438,6 +458,7 @@ can commit with the paper (the history goes to `verdicts.log.jsonl`, which is no
 texclaim config show | set NAME=VALUE | set SECRET_NAME | unset NAME | test [--model M] [--openalex] [--asta]
 texclaim check PAPER [--model M] [--claim-scope auto|sentence|two|paragraph] [--internal-section S] [--dry-run]
 texclaim export PAPER --format html|docx|pdf|docx-comments
+texclaim fix-plan PAPER [--model M | --no-model] [--print]       # agent prompt + problems file
 texclaim check PAPER --against contract.pdf [--fetch-links|--no-fetch-links]
 texclaim check PAPER --profile compliance [--claim-types number,obligation] [--main policy.pdf|https://...]
 texclaim profile PAPER [academic|report|compliance|contract|news|statistics]

@@ -444,6 +444,28 @@ muestra los documentos y `texclaim documents sitio/ --clear` vuelve a un solo ma
 tiene cuatro páginas del sitio de una empresa de aguas con una contradicción, una página que
 repite mal una cifra de otra y una tarifa que se apoya en un resumen falso.
 
+### Un plan para corregir los problemas
+
+**Resumen → Plan de corrección** (o `texclaim fix-plan ARTICULO`) escribe dos archivos en la
+carpeta del proyecto: `texclaim_fix_problems.json`, cada problema abierto (todas las
+comprobaciones de una oración juntas, con lo que está mal, lo que dice la fuente, la reescritura
+sugerida, el archivo de la fuente y una pregunta redactada para usted), y `texclaim_fix_plan.md`,
+un prompt para que un agente de IA (Claude Code, Codex, pi…) los corrija todos. Al agente se le
+indica que le pregunte antes de cada cambio, con una sola decisión por pregunta, la oración
+citada, opciones con letra que muestran la redacción nueva exacta y una recomendación; que nunca
+invente fuentes; que pruebe cada reescritura con un agente *ciego* que solo ve la oración nueva y
+su fuente; que vuelva a revisar con `texclaim check` (tras una estimación con `--dry-run` que
+usted aprueba); y que lleve un registro en `texclaim_fix_log.md`. Los hallazgos descartados o
+corregidos no se incluyen.
+
+Un modelo potente redacta el orden de trabajo y las preguntas (una llamada; por defecto
+`cli:claude/opus`). Cámbielo en el panel, en el ajuste del proyecto *Modelo que redacta los planes
+de corrección*, con `TEXCLAIM_FIX_MODEL` o con `texclaim fix-plan ARTICULO --model M`;
+`--no-model` (*Sin modelo*) usa las preguntas que texclaim redacta a partir del informe. Copie el
+prompt en su agente iniciado en la carpeta del proyecto, o ejecute
+`claude "$(cat texclaim_fix_plan.md)"`. Vuelva a ejecutar `texclaim fix-plan` después de una
+revisión para ver lo que sigue abierto.
+
 ## 6. Veredictos
 
 | Veredicto | Significado |
@@ -477,6 +499,7 @@ descartar un hallazgo no cambia ningún veredicto.
 texclaim config show | set NOMBRE=VALOR | set NOMBRE_SECRETO | unset NOMBRE | test [--model M] [--openalex] [--asta]
 texclaim check ARTICULO [--model M] [--claim-scope auto|sentence|two|paragraph] [--internal-section S] [--dry-run]
 texclaim export ARTICULO --format html|docx|pdf|docx-comments
+texclaim fix-plan ARTICULO [--model M | --no-model] [--print]    # prompt para el agente + problemas
 texclaim check ARTICULO --against contrato.pdf [--fetch-links|--no-fetch-links]
 texclaim check ARTICULO --profile compliance [--claim-types number,obligation] [--main politica.pdf|https://...]
 texclaim profile ARTICULO [academic|report|compliance|contract|news|statistics]

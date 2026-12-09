@@ -540,3 +540,35 @@ def test_links_api(client):
     rep = client.get(f"/api/projects/{pid}/report").json()
     assert any(x["status"] == "rejected" for x in rep["links"])  # a reject survives detection
     assert "links" in client.get(f"/api/projects/{pid}/report.json").json()
+
+
+def test_fix_plan_endpoints(client, monkeypatch):
+    from texclaim.reporting import fixplan
+
+    r = client.post("/api/projects", files={"files": ("p.zip", _zip(), "application/zip")})
+    pid = r.json()["id"]
+    assert client.post(f"/api/projects/{pid}/fixplan", json={}).status_code == 404  # no report
+    client.put(f"/api/projects/{pid}/settings", json={"model": "demo", "offline": True,
+                                                      "fix_model": "x/strong"})  # fmt: skip
+    client.post(f"/api/projects/{pid}/runs", json={})
+    _wait(client, pid)
+    st = client.get(f"/api/projects/{pid}/fixplan").json()
+    assert st == {"exists": False, "default_model": "x/strong"}
+    seen = {}
+
+    def fake(model, settings, doc):
+        seen["model"] = model
+        return "## Work order and questions\n" + " ".join(p["id"] for p in doc["problems"]), \
+            0.0, [], None
+
+    monkeypatch.setattr(fixplan, "run_draft", fake)
+    st = client.post(f"/api/projects/{pid}/fixplan", json={}).json()
+    assert seen["model"] == "x/strong" and st["exists"] and st["drafted_by"] == "x/strong"
+    assert st["counts"]["problems"] >= 1 and "blind agent" in st["plan"] and not st["outdated"]
+    st = client.post(f"/api/projects/{pid}/fixplan", json={"no_model": True}).json()
+    assert st["drafted_by"] is None
+    md = client.get(f"/api/projects/{pid}/fixplan.md")
+    assert md.status_code == 200 and "attachment" in md.headers["content-disposition"]
+    js = client.get(f"/api/projects/{pid}/fixplan.json").json()
+    assert js["problems"][0]["id"].startswith("P")
+    assert client.get(f"/api/projects/{pid}/fixplan.txt").status_code == 400
