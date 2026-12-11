@@ -417,6 +417,10 @@ const es: Messages = {
     subtitle: "Encontradas sin modelo: números de cláusula, importes, fechas, términos definidos, cálculos y enlaces.",
   },
   fixPlan: {
+    saveModel: "Guardar",
+    modelSaved: "Modelo guardado para este proyecto",
+    modelSavedHint: "Guardado para este proyecto: {{model}}. Déjelo vacío y guarde para volver al predeterminado.",
+    modelDefaultHint: "Predeterminado: {{model}}. Escriba otro modelo y guárdelo para este proyecto (también en Configuración).",
     cta: "Crear un plan para corregirlos",
     needsCheck: "Primero haga una verificación: el plan enumera lo que encontró.",
     problems_one: "{{count}} problema",

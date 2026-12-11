@@ -146,7 +146,21 @@ export default function FixPlanTab({ project }: { project: Project }) {
   const qc = useQueryClient();
   const copy = useCopy();
   const pid = project.id;
-  const [model, setModel] = React.useState("");
+  const saved = project.settings.fix_model ?? "";
+  const [model, setModel] = React.useState(saved);
+  React.useEffect(() => setModel(saved), [saved]);
+  const dirty = model.trim() !== saved;
+  const { data: cfg } = useQuery({ queryKey: ["config"], queryFn: api.config, staleTime: 60_000 });
+  const suggestions = [...new Set(["cli:claude/opus", "cli:claude", "cli:codex", ...(cfg?.suggested_models ?? [])])].filter((m) => m !== "demo");
+  const save = useMutation({
+    mutationFn: () => api.saveSettings(pid, { fix_model: model.trim() || null }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["project", pid] });
+      qc.invalidateQueries({ queryKey: ["fixplan", pid] });
+      toast.success(t("fixPlan.modelSaved"));
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
   const { data } = useQuery({ queryKey: ["fixplan", pid], queryFn: () => api.fixPlan(pid), enabled: !!project.summary });
   const { data: probs } = useQuery({
     queryKey: ["fixplan-problems", pid, data?.generated_at],
@@ -154,7 +168,10 @@ export default function FixPlanTab({ project }: { project: Project }) {
     enabled: !!data?.exists,
   });
   const make = useMutation({
-    mutationFn: (noModel: boolean) => api.makeFixPlan(pid, noModel ? { no_model: true } : { model: model.trim() || null }),
+    mutationFn: async (noModel: boolean) => {
+      if (!noModel && dirty) await save.mutateAsync();  // the model you typed is kept for next time
+      return api.makeFixPlan(pid, noModel ? { no_model: true } : { model: model.trim() || null });
+    },
     onSuccess: (d: FixPlanInfo) => {
       qc.setQueryData(["fixplan", pid], d);
       if (d.draft?.error) toast.warning(t("fixPlan.draftFailed", { model: d.draft.model, error: d.draft.error }), { duration: 10000 });
@@ -180,7 +197,13 @@ export default function FixPlanTab({ project }: { project: Project }) {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
               <div className="flex-1 space-y-1.5">
                 <label htmlFor="fix-model" className="text-xs text-muted-foreground">{t("fixPlan.model")}</label>
-                <Input id="fix-model" className="font-mono text-sm" placeholder={defaultModel} value={model} onChange={(e) => setModel(e.target.value)} disabled={make.isPending} />
+                <div className="flex gap-2">
+                  <Input id="fix-model" list="fix-model-list" className="font-mono text-sm" placeholder={defaultModel} value={model} onChange={(e) => setModel(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === "Enter" && dirty) save.mutate(); }} disabled={make.isPending} data-testid="fix-model" />
+                  <datalist id="fix-model-list">{suggestions.map((m) => <option key={m} value={m} />)}</datalist>
+                  {dirty && <Button variant="outline" onClick={() => save.mutate()} disabled={save.isPending || make.isPending} data-testid="fix-model-save">{t("fixPlan.saveModel")}</Button>}
+                </div>
+                <p className="text-[11px] text-muted-foreground">{saved ? t("fixPlan.modelSavedHint", { model: saved }) : t("fixPlan.modelDefaultHint", { model: defaultModel })}</p>
               </div>
               <div className="flex gap-2">
                 <Button onClick={() => make.mutate(false)} disabled={make.isPending} data-testid="fix-plan-make"><Wand2 />{data?.exists ? t("fixPlan.remake") : t("fixPlan.make")}</Button>

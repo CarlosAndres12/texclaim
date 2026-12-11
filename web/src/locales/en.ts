@@ -415,6 +415,10 @@ const en = {
     subtitle: "Found without a model: clause numbers, amounts, dates, defined terms, arithmetic and links.",
   },
   fixPlan: {
+    saveModel: "Save",
+    modelSaved: "Model saved for this project",
+    modelSavedHint: "Saved for this project: {{model}}. Empty it and save to go back to the default.",
+    modelDefaultHint: "Default: {{model}}. Type another model and save it for this project (also in Settings).",
     cta: "Make a plan to fix them",
     needsCheck: "Run a check first: the plan lists what the check found.",
     problems_one: "{{count}} problem",
