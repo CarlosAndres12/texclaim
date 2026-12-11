@@ -409,7 +409,7 @@ that rests on a wrong summary.
 
 ### A plan to fix the problems
 
-**Overview → Fix plan** (or `texclaim fix-plan PAPER`) writes two files into the project folder:
+The **Fix plan** tab (also *Make a plan to fix them* on the Overview, or `texclaim fix-plan PAPER`) writes two files into the project folder:
 `texclaim_fix_problems.json`, every open problem (all the checks of one sentence together, with
 what is wrong, what the source says, the suggested rewrite, the source file and a drafted
 question for you), and `texclaim_fix_plan.md`, a prompt for an AI agent (Claude Code, Codex,
@@ -423,8 +423,10 @@ are left out.
 A strong model writes the work order and the questions (one call; default `cli:claude/opus`).
 Change it in the panel, in the project setting *Model that writes fix plans*, with
 `TEXCLAIM_FIX_MODEL`, or `texclaim fix-plan PAPER --model M`; `--no-model` (*Without a model*)
-uses the questions texclaim drafts from the report. Copy the prompt into your agent started in
-the project folder, or run `claude "$(cat texclaim_fix_plan.md)"`. Run `texclaim fix-plan` again
+uses the questions texclaim drafts from the report. The tab lists the problems with their
+questions, shows the prompt (*Copy prompt*) and the commands to run, each with a copy button: go
+to the folder, make the plan, start your agent with it (`claude "$(cat texclaim_fix_plan.md)"`,
+`codex ...`, `pi ...`), re-check, read the results, and undo a review or a verdict. Run `texclaim fix-plan` again
 after a check to list what is still open.
 
 ## 6. Verdicts
@@ -450,7 +452,9 @@ the body, and a body sentence that disagrees with another part is still Contradi
 Your verdicts are kept in `.texclaim/verdicts.json`, which `texclaim clean` keeps and which you
 can commit with the paper (the history goes to `verdicts.log.jsonl`, which is not committed). Set
 `TEXCLAIM_REVIEWER` (in Settings or with `texclaim config set`) to sign them. Your review
-(*Accepted*, *Dismissed*…) is separate: dismissing a finding does not change any verdict.
+(*Accepted*, *Dismissed*…) is separate: dismissing a finding does not change any verdict. To find
+what you reviewed, turn on **Reviewed by you** in Findings (set one back to *Open* to undo it);
+the Claims tab's **Your verdicts** filter lists your verdicts (*Clear* removes one).
 
 ## 7. Command line equivalents
 

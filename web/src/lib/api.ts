@@ -897,6 +897,21 @@ export class ApiError extends Error {
   }
 }
 
+export interface FixProblem {
+  id: string;
+  kind: "statement" | "contradiction" | "bibliography" | "document_check";
+  severity: "high" | "medium" | "low";
+  file?: string | null;
+  line?: number | null;
+  label?: string | null;
+  bib_key?: string | null;
+  text?: string | null;
+  needs_decision: boolean;
+  issues: { finding?: string; type?: string; verdict?: string; against?: string; against_name?: string; code?: string; what_is_wrong?: string | null }[];
+  question: { type: "decision" | "confirm"; ask: string; options: { id: string; label: string; text?: string }[]; recommended: string | null };
+}
+export interface FixProblems { folder: string; problems: FixProblem[]; counts: NonNullable<FixPlan["counts"]> }
+
 export interface FixPlan {
   exists: boolean;
   default_model: string;
@@ -977,6 +992,7 @@ export const api = {
   cancelRun: (id: string) => req<{ cancelled: boolean }>(`/api/projects/${id}/runs/cancel`, { method: "POST" }),
   report: (id: string) => req<Report>(`/api/projects/${id}/report`),
   fixPlan: (id: string) => req<FixPlan>(`/api/projects/${id}/fixplan`),
+  fixPlanProblems: (id: string) => req<FixProblems>(`/api/projects/${id}/fixplan.json`),
   makeFixPlan: (id: string, opts: { model?: string | null; no_model?: boolean } = {}) =>
     req<FixPlan>(`/api/projects/${id}/fixplan`, json("POST", opts)),
   document: (id: string) => req<{ kind: string; files: DocFile[] }>(`/api/projects/${id}/document`),

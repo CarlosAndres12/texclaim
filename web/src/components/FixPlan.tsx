@@ -1,17 +1,19 @@
 import * as React from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ClipboardList, Copy, Download, Loader2, Wand2 } from "lucide-react";
-import { api, urls, type FixPlan as FixPlanInfo } from "@/lib/api";
-import { formatDate } from "@/lib/utils";
+import { api, urls, type FixPlan as FixPlanInfo, type FixProblem, type Project } from "@/lib/api";
+import { cn, formatDate } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Alert, Progress } from "@/components/ui/misc";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { EmptyState } from "@/components/common";
 
 /** Copy text, also on plain http (no navigator.clipboard outside secure contexts). */
-async function copyText(text: string): Promise<boolean> {
+export async function copyText(text: string): Promise<boolean> {
   try {
     if (navigator.clipboard && window.isSecureContext) {
       await navigator.clipboard.writeText(text);
@@ -31,80 +33,218 @@ async function copyText(text: string): Promise<boolean> {
   return ok;
 }
 
-/** The fix plan: a prompt for an AI agent to fix every open problem (asking the author first,
- * testing rewrites with a blind agent, re-checking with texclaim), written with the problems
- * file into the project folder. */
-export function FixPlanPanel({ pid }: { pid: string }) {
+function useCopy() {
+  const { t } = useTranslation();
+  return async (text: string, done?: string) => {
+    if (await copyText(text)) toast.success(done ?? t("fixPlan.copied"));
+    else toast.error(t("fixPlan.copyFailed"));
+  };
+}
+
+const quote = (path: string) => (/^[\w@%+=:,./-]+$/.test(path) ? path : `"${path.replace(/(["\\$`])/g, "\\$1")}"`);
+
+/** A shell command with a copy button. */
+function Cmd({ cmd, note }: { cmd: string; note?: string }) {
+  const { t } = useTranslation();
+  const copy = useCopy();
+  return (
+    <div className="space-y-0.5">
+      <div className="flex items-start gap-1 rounded-md bg-well py-1 pr-1 pl-3">
+        <code className="min-w-0 flex-1 py-0.5 font-mono text-xs leading-relaxed break-all text-ink-2">{cmd}</code>
+        <Button variant="ghost" size="icon-sm" className="shrink-0" onClick={() => copy(cmd, t("fixPlan.cmdCopied"))} aria-label={t("fixPlan.copyCmd")}><Copy /></Button>
+      </div>
+      {note && <p className="pl-1 text-[11px] text-muted-foreground">{note}</p>}
+    </div>
+  );
+}
+
+function Commands({ folder, model }: { folder: string; model: string }) {
+  const { t } = useTranslation();
+  const plan = '"$(cat texclaim_fix_plan.md)"';
+  const steps: { title: string; cmds: { cmd: string; note?: string }[] }[] = [
+    { title: t("fixPlan.cmd.open"), cmds: [{ cmd: `cd ${quote(folder)}` }] },
+    { title: t("fixPlan.cmd.make"), cmds: [
+      { cmd: model ? `texclaim fix-plan . --model ${model}` : "texclaim fix-plan .", note: t("fixPlan.cmd.makeNote") },
+      { cmd: "texclaim fix-plan . --no-model", note: t("fixPlan.cmd.noModelNote") },
+    ] },
+    { title: t("fixPlan.cmd.agent"), cmds: [
+      { cmd: `claude ${plan}`, note: "Claude Code" },
+      { cmd: `codex ${plan}`, note: "Codex" },
+      { cmd: `pi ${plan}`, note: "pi" },
+    ] },
+    { title: t("fixPlan.cmd.recheck"), cmds: [
+      { cmd: "texclaim check . --dry-run", note: t("fixPlan.cmd.dryNote") },
+      { cmd: "texclaim check .", note: t("fixPlan.cmd.checkNote") },
+    ] },
+    { title: t("fixPlan.cmd.results"), cmds: [
+      { cmd: "texclaim show . --finding F-xxxxxxxx", note: t("fixPlan.cmd.showNote") },
+      { cmd: "texclaim claims . --flagged", note: t("fixPlan.cmd.claimsNote") },
+      { cmd: "texclaim fix-plan .", note: t("fixPlan.cmd.againNote") },
+    ] },
+    { title: t("fixPlan.cmd.undo"), cmds: [
+      { cmd: "texclaim review F-xxxxxxxx open .", note: t("fixPlan.cmd.reviewNote") },
+      { cmd: "texclaim verdict K-xxxxxxxx clear .", note: t("fixPlan.cmd.verdictNote") },
+    ] },
+  ];
+  return (
+    <Card data-testid="fix-plan-commands">
+      <CardHeader><CardTitle>{t("fixPlan.cmd.title")}</CardTitle></CardHeader>
+      <CardContent className="space-y-5">
+        <p className="text-xs leading-relaxed text-muted-foreground">{t("fixPlan.cmd.hint")}</p>
+        <ol className="space-y-4">
+          {steps.map((s, i) => (
+            <li key={s.title} className="space-y-1.5">
+              <h4 className="flex items-baseline gap-2 text-[13px] font-semibold"><span className="font-serif text-pencil tabular-nums">{i + 1}</span>{s.title}</h4>
+              {s.cmds.map((c) => <Cmd key={c.cmd} {...c} />)}
+            </li>
+          ))}
+        </ol>
+      </CardContent>
+    </Card>
+  );
+}
+
+const SEVERITY_TONE: Record<FixProblem["severity"], string> = {
+  high: "bg-destructive/10 text-destructive",
+  medium: "bg-amber-500/10 text-amber-700",
+  low: "bg-well text-muted-foreground",
+};
+
+function ProblemRow({ p }: { p: FixProblem }) {
+  const { t } = useTranslation();
+  const where = p.kind === "bibliography" ? `[${p.bib_key}]` : `${p.file ?? ""}${p.line ? `:${p.line}` : ""}${p.label ? ` · ${p.label}` : ""}`;
+  return (
+    <li className="py-2.5">
+      <details>
+        <summary className="flex cursor-pointer list-none items-baseline gap-2.5 text-sm">
+          <span className="w-9 shrink-0 font-mono text-xs text-muted-foreground">{p.id}</span>
+          <span className={cn("shrink-0 rounded-sm px-1.5 text-[11px]", SEVERITY_TONE[p.severity])}>{t(`fixPlan.severity.${p.severity}`)}</span>
+          <span className="min-w-0 flex-1 truncate font-serif text-ink-2">{p.text ? p.text.replace(/\s+/g, " ") : where}</span>
+          <span className="shrink-0 text-[11px] text-muted-foreground">{p.needs_decision ? t("fixPlan.decide") : t("fixPlan.confirm")}</span>
+        </summary>
+        <div className="mt-2 space-y-2 pl-11 text-[13px] leading-relaxed text-ink-2">
+          <p className="font-mono text-[11px] text-muted-foreground">{where}</p>
+          <p>{p.question.ask}</p>
+          <ul className="space-y-1">
+            {p.question.options.map((o) => (
+              <li key={o.id}>
+                <span className="font-semibold">{o.id})</span> {o.label}
+                {p.question.recommended === o.id && <span className="ml-1.5 text-[11px] text-supported">{t("fixPlan.recommended")}</span>}
+                {o.text && <span className="mt-0.5 block rounded bg-well px-2 py-1 font-mono text-[11px]">{o.text}</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </details>
+    </li>
+  );
+}
+
+/** The Fix plan tab: make the plan, read the problems and the prompt, and the commands. */
+export default function FixPlanTab({ project }: { project: Project }) {
   const { t, i18n } = useTranslation();
   const qc = useQueryClient();
-  const [open, setOpen] = React.useState(false);
+  const copy = useCopy();
+  const pid = project.id;
   const [model, setModel] = React.useState("");
-  const { data } = useQuery({ queryKey: ["fixplan", pid], queryFn: () => api.fixPlan(pid) });
+  const { data } = useQuery({ queryKey: ["fixplan", pid], queryFn: () => api.fixPlan(pid), enabled: !!project.summary });
+  const { data: probs } = useQuery({
+    queryKey: ["fixplan-problems", pid, data?.generated_at],
+    queryFn: () => api.fixPlanProblems(pid),
+    enabled: !!data?.exists,
+  });
   const make = useMutation({
     mutationFn: (noModel: boolean) => api.makeFixPlan(pid, noModel ? { no_model: true } : { model: model.trim() || null }),
     onSuccess: (d: FixPlanInfo) => {
       qc.setQueryData(["fixplan", pid], d);
       if (d.draft?.error) toast.warning(t("fixPlan.draftFailed", { model: d.draft.model, error: d.draft.error }), { duration: 10000 });
       else toast.success(t("fixPlan.written", { count: d.counts?.problems ?? 0 }));
-      setOpen(true);
     },
     onError: (e: Error) => toast.error(e.message, { duration: 8000 }),
   });
-  const copy = async () => {
-    if (data?.plan && (await copyText(data.plan))) toast.success(t("fixPlan.copied"));
-    else toast.error(t("fixPlan.copyFailed"));
-  };
   const defaultModel = data?.default_model || "cli:claude/opus";
+  const folder = data?.folder || project.folder;
   const c = data?.counts;
 
+  if (!project.summary) return <EmptyState icon={<ClipboardList />} title={t("project.notChecked")} body={t("fixPlan.needsCheck")} />;
+
   return (
-    <section className="space-y-3 border-t pt-6" data-testid="fix-plan">
-      <h3 className="flex items-center gap-2 font-serif text-[17px] font-semibold"><ClipboardList className="size-4 text-muted-foreground" />{t("fixPlan.title")}</h3>
-      <p className="text-xs leading-relaxed text-muted-foreground">{t("fixPlan.hint")}</p>
-      <div className="space-y-1.5">
-        <label htmlFor="fix-model" className="text-xs text-muted-foreground">{t("fixPlan.model")}</label>
-        <Input id="fix-model" className="h-8 font-mono text-xs" placeholder={defaultModel} value={model} onChange={(e) => setModel(e.target.value)} disabled={make.isPending} />
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_420px]" data-testid="fix-plan">
+      <div className="min-w-0 space-y-6">
+        <Card>
+          <CardContent className="space-y-4 pt-6">
+            <div className="space-y-1.5">
+              <h2 className="flex items-center gap-2 font-serif text-xl font-semibold"><ClipboardList className="size-5 text-muted-foreground" />{t("fixPlan.title")}</h2>
+              <p className="text-sm leading-relaxed text-ink-2">{t("fixPlan.hint")}</p>
+            </div>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+              <div className="flex-1 space-y-1.5">
+                <label htmlFor="fix-model" className="text-xs text-muted-foreground">{t("fixPlan.model")}</label>
+                <Input id="fix-model" className="font-mono text-sm" placeholder={defaultModel} value={model} onChange={(e) => setModel(e.target.value)} disabled={make.isPending} />
+              </div>
+              <div className="flex gap-2">
+                <Button onClick={() => make.mutate(false)} disabled={make.isPending} data-testid="fix-plan-make"><Wand2 />{data?.exists ? t("fixPlan.remake") : t("fixPlan.make")}</Button>
+                <Button variant="outline" onClick={() => make.mutate(true)} disabled={make.isPending} title={t("fixPlan.noModelHint")} data-testid="fix-plan-no-model">{t("fixPlan.noModel")}</Button>
+              </div>
+            </div>
+            {make.isPending && (
+              <div className="space-y-1.5" data-testid="fix-plan-busy">
+                <Progress indeterminate />
+                <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Loader2 className="size-3 animate-spin" />{make.variables ? t("fixPlan.writingNoModel") : t("fixPlan.writing", { model: model.trim() || defaultModel })}</p>
+              </div>
+            )}
+            {data?.exists && c && (
+              <div className="space-y-3 border-t pt-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <p className="text-sm text-ink-2" data-testid="fix-plan-counts">{t("fixPlan.counts", { count: c.problems, high: c.high, medium: c.medium, low: c.low, decisions: c.decisions })}</p>
+                  <p className="text-xs text-muted-foreground">{data.drafted_by ? t("fixPlan.draftedBy", { model: data.drafted_by }) : t("fixPlan.draftedByCode")}{data.generated_at && ` · ${formatDate(data.generated_at, i18n.language)}`}</p>
+                </div>
+                {data.outdated && <Alert variant="warning"><p>{t("fixPlan.outdated")}</p></Alert>}
+                <div className="flex flex-wrap gap-2">
+                  <Button onClick={() => data.plan && copy(data.plan)} data-testid="fix-plan-copy"><Copy />{t("fixPlan.copy")}</Button>
+                  <Button variant="outline" asChild><a href={urls.fixPlan(pid, "md")} download><Download />{t("fixPlan.planFile")}</a></Button>
+                  <Button variant="outline" asChild><a href={urls.fixPlan(pid, "json")} download><Download />{t("fixPlan.problemsFile")}</a></Button>
+                </div>
+                {folder && <p className="text-xs break-all text-muted-foreground">{t("fixPlan.savedIn")} <span className="font-mono">{folder}</span></p>}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {probs && probs.problems.length > 0 && (
+          <Card>
+            <CardHeader><CardTitle>{t("fixPlan.problems", { count: probs.problems.length })}</CardTitle></CardHeader>
+            <CardContent>
+              <ul className="divide-y" data-testid="fix-plan-problems">{probs.problems.map((p) => <ProblemRow key={p.id} p={p} />)}</ul>
+            </CardContent>
+          </Card>
+        )}
+
+        {data?.exists && data.plan && (
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle>{t("fixPlan.prompt")}</CardTitle>
+              <Button variant="ghost" size="sm" onClick={() => copy(data.plan!)}><Copy />{t("fixPlan.copy")}</Button>
+            </CardHeader>
+            <CardContent>
+              <pre className="max-h-[70vh] overflow-auto rounded-md bg-well p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap" data-testid="fix-plan-text">{data.plan}</pre>
+            </CardContent>
+          </Card>
+        )}
       </div>
-      <div className="flex flex-wrap gap-2">
-        <Button size="sm" onClick={() => make.mutate(false)} disabled={make.isPending} data-testid="fix-plan-make"><Wand2 />{data?.exists ? t("fixPlan.remake") : t("fixPlan.make")}</Button>
-        <Button size="sm" variant="outline" onClick={() => make.mutate(true)} disabled={make.isPending} title={t("fixPlan.noModelHint")} data-testid="fix-plan-no-model">{t("fixPlan.noModel")}</Button>
+      <div className="space-y-6 lg:sticky lg:top-4 lg:self-start">
+        <Commands folder={folder} model={model.trim()} />
       </div>
-      {make.isPending && (
-        <div className="space-y-1.5" data-testid="fix-plan-busy">
-          <Progress indeterminate />
-          <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Loader2 className="size-3 animate-spin" />{make.variables ? t("fixPlan.writingNoModel") : t("fixPlan.writing", { model: model.trim() || defaultModel })}</p>
-        </div>
-      )}
-      {data?.exists && c && !make.isPending && (
-        <div className="space-y-2 text-xs text-ink-2">
-          <p data-testid="fix-plan-counts">{t("fixPlan.counts", { count: c.problems, high: c.high, medium: c.medium, low: c.low, decisions: c.decisions })}</p>
-          <p className="text-muted-foreground">{data.drafted_by ? t("fixPlan.draftedBy", { model: data.drafted_by }) : t("fixPlan.draftedByCode")}{data.generated_at && ` · ${formatDate(data.generated_at, i18n.language)}`}</p>
-          {data.outdated && <Alert variant="warning"><p>{t("fixPlan.outdated")}</p></Alert>}
-          <div className="flex flex-wrap gap-2">
-            <Button size="sm" variant="outline" onClick={() => setOpen(true)} data-testid="fix-plan-open">{t("fixPlan.view")}</Button>
-            <Button size="sm" variant="outline" onClick={copy} data-testid="fix-plan-copy"><Copy />{t("fixPlan.copy")}</Button>
-          </div>
-          <ul>
-            <li><a href={urls.fixPlan(pid, "md")} download className="flex items-center gap-2 py-1 hover:text-foreground"><Download className="size-3.5 text-muted-foreground" />texclaim_fix_plan.md</a></li>
-            <li><a href={urls.fixPlan(pid, "json")} download className="flex items-center gap-2 py-1 hover:text-foreground"><Download className="size-3.5 text-muted-foreground" />texclaim_fix_problems.json</a></li>
-          </ul>
-          {data.folder && <p className="break-all text-muted-foreground">{t("fixPlan.savedIn")} <span className="font-mono">{data.folder}</span></p>}
-        </div>
-      )}
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-4xl" closeLabel={t("app.close")}>
-          <DialogHeader>
-            <DialogTitle>{t("fixPlan.title")}</DialogTitle>
-            <DialogDescription>{t("fixPlan.dialogHint")}</DialogDescription>
-          </DialogHeader>
-          <pre className="max-h-[60vh] overflow-auto rounded-md bg-well p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap" data-testid="fix-plan-text">{data?.plan}</pre>
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button variant="outline" asChild><a href={urls.fixPlan(pid, "json")} download><Download />{t("fixPlan.problemsFile")}</a></Button>
-            <Button variant="outline" asChild><a href={urls.fixPlan(pid, "md")} download><Download />{t("fixPlan.planFile")}</a></Button>
-            <Button onClick={copy}><Copy />{t("fixPlan.copy")}</Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-    </section>
+    </div>
+  );
+}
+
+/** A visible way into the Fix plan tab from the Overview. */
+export function FixPlanLink({ project }: { project: Project }) {
+  const { t } = useTranslation();
+  return (
+    <Button variant="outline" asChild data-testid="overview-fix-plan">
+      <Link to={`/projects/${project.id}/fixplan`}><ClipboardList />{t("fixPlan.cta")}</Link>
+    </Button>
   );
 }

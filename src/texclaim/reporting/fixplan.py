@@ -631,9 +631,22 @@ async def draft_questions(verifier, doc: dict) -> tuple[str | None, float, list[
     return text.rstrip() + "\n", cost, missing
 
 
+def run_sync(coro):
+    """Run a coroutine to the end, also when the calling thread already runs an event loop."""
+    import asyncio
+
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return asyncio.run(coro)
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(1) as ex:
+        return ex.submit(asyncio.run, coro).result()
+
+
 def run_draft(model: str, settings, doc: dict) -> tuple[str | None, float, list[str], str | None]:
     """Call the fix model once; (markdown, cost, missing ids, error)."""
-    import asyncio
 
     from texclaim.check import make_verifier
 
@@ -644,7 +657,7 @@ def run_draft(model: str, settings, doc: dict) -> tuple[str | None, float, list[
     if model == "demo":
         return None, 0.0, [], "the demo model does not write plans"
     try:
-        text, cost, missing = asyncio.run(draft_questions(verifier, doc))
+        text, cost, missing = run_sync(draft_questions(verifier, doc))
     except Exception as e:  # noqa: BLE001
         return None, 0.0, [], str(e)
     if text is None:

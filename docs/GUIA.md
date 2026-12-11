@@ -446,7 +446,7 @@ repite mal una cifra de otra y una tarifa que se apoya en un resumen falso.
 
 ### Un plan para corregir los problemas
 
-**Resumen → Plan de corrección** (o `texclaim fix-plan ARTICULO`) escribe dos archivos en la
+La pestaña **Plan de corrección** (también *Crear un plan para corregirlos* en el Resumen, o `texclaim fix-plan ARTICULO`) escribe dos archivos en la
 carpeta del proyecto: `texclaim_fix_problems.json`, cada problema abierto (todas las
 comprobaciones de una oración juntas, con lo que está mal, lo que dice la fuente, la reescritura
 sugerida, el archivo de la fuente y una pregunta redactada para usted), y `texclaim_fix_plan.md`,
@@ -461,9 +461,11 @@ corregidos no se incluyen.
 Un modelo potente redacta el orden de trabajo y las preguntas (una llamada; por defecto
 `cli:claude/opus`). Cámbielo en el panel, en el ajuste del proyecto *Modelo que redacta los planes
 de corrección*, con `TEXCLAIM_FIX_MODEL` o con `texclaim fix-plan ARTICULO --model M`;
-`--no-model` (*Sin modelo*) usa las preguntas que texclaim redacta a partir del informe. Copie el
-prompt en su agente iniciado en la carpeta del proyecto, o ejecute
-`claude "$(cat texclaim_fix_plan.md)"`. Vuelva a ejecutar `texclaim fix-plan` después de una
+`--no-model` (*Sin modelo*) usa las preguntas que texclaim redacta a partir del informe. La pestaña muestra los problemas con
+sus preguntas, el prompt (*Copiar prompt*) y los comandos, cada uno con un botón para copiarlo: ir
+a la carpeta, crear el plan, iniciar su agente con él (`claude "$(cat texclaim_fix_plan.md)"`,
+`codex ...`, `pi ...`), volver a verificar, leer los resultados y deshacer una revisión o un
+veredicto. Vuelva a ejecutar `texclaim fix-plan` después de una
 revisión para ver lo que sigue abierto.
 
 ## 6. Veredictos
@@ -491,7 +493,9 @@ Sus veredictos se guardan en `.texclaim/verdicts.json`, que `texclaim clean` con
 puede incluir en el control de versiones con el artículo (el historial va a
 `verdicts.log.jsonl`, que no se incluye). Configure `TEXCLAIM_REVIEWER` (en Configuración o con
 `texclaim config set`) para firmarlos. Su revisión (*Aceptado*, *Descartado*…) es aparte:
-descartar un hallazgo no cambia ningún veredicto.
+descartar un hallazgo no cambia ningún veredicto. Para encontrar lo que revisó, active **Revisadas
+por usted** en Hallazgos (vuelva a ponerla en *Abierta* para deshacerlo); el filtro **Sus
+veredictos** de Afirmaciones lista sus veredictos (*Quitar* quita uno).
 
 ## 7. Equivalentes en línea de comandos
 

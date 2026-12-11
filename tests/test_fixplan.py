@@ -1,6 +1,5 @@
 """The fix plan: problems file + agent prompt (texclaim fix-plan, POST .../fixplan)."""
 
-import asyncio
 import json
 
 from typer.testing import CliRunner
@@ -35,16 +34,44 @@ def _report():
         "run": {"run_id": "r1", "report_language": "es", "models": ["cli:claude"]},
         "findings": units,
         "claims": [{"key": "K-10", "label": "L10", "role": None, "origin": "cited"}],
-        "sources": [{"bib_key": "smith", "title": "Smith", "status": "FULL_TEXT",
-                     "link": "file:///cache/a%20b.pdf"}],  # fmt: skip
-        "integrity": [
-            {"id": "I-1", "code": "METADATA_MISMATCH", "severity": "warning", "bib_key": "lee",
-             "file": "refs.bib", "line": 5, "detail": "first author", "suppressed": False},
-            {"id": "I-2", "code": "PREPRINT_EVIDENCE", "severity": "info", "bib_key": "x",
-             "file": "main.tex", "line": 1, "detail": "preprint", "suppressed": False},
+        "sources": [
+            {
+                "bib_key": "smith",
+                "title": "Smith",
+                "status": "FULL_TEXT",
+                "link": "file:///cache/a%20b.pdf",
+            }
         ],  # fmt: skip
-        "bib_corrections": [{"bib_key": "lee", "bib_file": "refs.bib", "line": 5,
-                             "fields": {"author": ["Lee, A", "Li, A"]}}],  # fmt: skip
+        "integrity": [
+            {
+                "id": "I-1",
+                "code": "METADATA_MISMATCH",
+                "severity": "warning",
+                "bib_key": "lee",
+                "file": "refs.bib",
+                "line": 5,
+                "detail": "first author",
+                "suppressed": False,
+            },
+            {
+                "id": "I-2",
+                "code": "PREPRINT_EVIDENCE",
+                "severity": "info",
+                "bib_key": "x",
+                "file": "main.tex",
+                "line": 1,
+                "detail": "preprint",
+                "suppressed": False,
+            },
+        ],  # fmt: skip
+        "bib_corrections": [
+            {
+                "bib_key": "lee",
+                "bib_file": "refs.bib",
+                "line": 5,
+                "fields": {"author": ["Lee, A", "Li, A"]},
+            }
+        ],  # fmt: skip
     }
 
 
@@ -92,7 +119,7 @@ class _Asker:
 def test_model_drafts_questions_and_missing_ids_are_listed(tmp_path):
     _, _, doc = fixplan.write(_report(), tmp_path)
     asker = _Asker("```markdown\n## Work order and questions\n\n### Round 1\nP01 … P02\n```")
-    text, cost, missing = asyncio.run(fixplan.draft_questions(asker, doc))
+    text, cost, missing = fixplan.run_sync(fixplan.draft_questions(asker, doc))
     assert text.startswith(fixplan.DRAFT_HEADING) and cost == 0.12 and missing == ["P03"]
     assert "Spanish" in asker.seen[0]["content"] and '"P01"' in asker.seen[1]["content"]
     doc["draft"] = {"model": "m", "missing": missing}

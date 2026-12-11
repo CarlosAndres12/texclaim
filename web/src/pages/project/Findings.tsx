@@ -134,6 +134,7 @@ function QuoteCheckCard({ qs, attribution }: { qs?: QuoteCheck[] | null; attribu
 }
 
 const STATUSES: ReviewStatus[] = ["open", "accepted", "dismissed", "fixed"];
+const isReviewed = (u: Unit) => !!u.review && u.review.status !== "open";
 
 function ReviewBox({ u, project }: { u: Unit; project: Project }) {
   const { t } = useTranslation();
@@ -343,6 +344,7 @@ export default function FindingsTab({ project }: { project: Project }) {
   const [origin, setOrigin] = React.useState<Origin>((params.get("origin") as Origin) || "all");
   const [flaggedOnly, setFlaggedOnly] = React.useState(params.get("all") !== "1");
   const [showDismissed, setShowDismissed] = React.useState(false);
+  const [reviewedOnly, setReviewedOnly] = React.useState(params.get("reviewed") === "1");
   const [doc, setDoc] = useDocumentParam();
   const docs = reportDocuments(report);
 
@@ -353,13 +355,15 @@ export default function FindingsTab({ project }: { project: Project }) {
   const scoped = React.useMemo(() => {
     if (!report) return [];
     const q = query.trim().toLowerCase();
+    // "Reviewed by you": every finding with a review (dismissed ones too), flagged or not
     return report.units
-      .filter((u) => !u.suppressed || (showDismissed && u.review?.status === "dismissed"))
-      .filter((u) => !flaggedOnly || flaggedIds.has(u.id))
+      .filter((u) => reviewedOnly ? isReviewed(u) : !u.suppressed || (showDismissed && u.review?.status === "dismissed"))
+      .filter((u) => reviewedOnly || !flaggedOnly || flaggedIds.has(u.id))
       .filter((u) => !doc || u.document === doc)
       .filter((u) => origin === "all" || (origin === "figures" ? !!u.figure : origin === "cited" ? u.claim_origin !== "internal" && !u.figure : origin === "internal" ? u.claim_origin === "internal" && !u.role && !u.figure : u.claim_origin === "internal" && !!u.role && !u.figure))
       .filter((u) => !q || `${u.claim_text} ${u.bib_key} ${u.file} ${u.section ?? ""}`.toLowerCase().includes(q));
-  }, [report, query, origin, flaggedOnly, flaggedIds, showDismissed, doc]);
+  }, [report, query, origin, flaggedOnly, flaggedIds, showDismissed, reviewedOnly, doc]);
+  const reviewedCount = React.useMemo(() => (report?.units ?? []).filter(isReviewed).length, [report]);
   const list = React.useMemo(() => {
     const order = (v: Verdict) => VERDICTS.indexOf(v);
     return scoped
@@ -424,8 +428,9 @@ export default function FindingsTab({ project }: { project: Project }) {
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-              <Label className="text-xs font-normal text-muted-foreground"><Switch checked={flaggedOnly} onCheckedChange={setFlaggedOnly} data-testid="flagged-only" />{t("findings.flagged")}</Label>
-              <Label className="text-xs font-normal text-muted-foreground"><Switch checked={showDismissed} onCheckedChange={setShowDismissed} data-testid="show-dismissed" />{t("findings.showDismissed")}</Label>
+              <Label className="text-xs font-normal text-muted-foreground"><Switch checked={flaggedOnly && !reviewedOnly} onCheckedChange={setFlaggedOnly} disabled={reviewedOnly} data-testid="flagged-only" />{t("findings.flagged")}</Label>
+              <Label className="text-xs font-normal text-muted-foreground"><Switch checked={showDismissed || reviewedOnly} onCheckedChange={setShowDismissed} disabled={reviewedOnly} data-testid="show-dismissed" />{t("findings.showDismissed")}</Label>
+              <Label className="text-xs font-normal text-muted-foreground" title={t("findings.reviewedHint")}><Switch checked={reviewedOnly} onCheckedChange={(v) => { setReviewedOnly(v); setParams((p) => { if (v) p.set("reviewed", "1"); else p.delete("reviewed"); return p; }, { replace: true }); }} data-testid="reviewed-only" />{t("findings.reviewed")}<span className="tabular-nums">{reviewedCount}</span></Label>
             </div>
             <span className="text-xs text-muted-foreground tabular-nums">{t("findings.count", { count: list.length })}</span>
           </div>

@@ -558,8 +558,12 @@ def test_fix_plan_endpoints(client, monkeypatch):
 
     def fake(model, settings, doc):
         seen["model"] = model
-        return "## Work order and questions\n" + " ".join(p["id"] for p in doc["problems"]), \
-            0.0, [], None
+        return (
+            "## Work order and questions\n" + " ".join(p["id"] for p in doc["problems"]),
+            0.0,
+            [],
+            None,
+        )
 
     monkeypatch.setattr(fixplan, "run_draft", fake)
     st = client.post(f"/api/projects/{pid}/fixplan", json={}).json()
