@@ -107,6 +107,7 @@ export interface WebSettings {
   /** the model that reads figures; null = the main model when it can; "none" = off */
   vision_model?: string | null;
   fix_model?: string | null;
+  fix_effort?: "low" | "medium" | "high" | "xhigh" | "max" | null;
   figures_enabled?: boolean | null;
   watch?: boolean;
   /** what kind of document (null = auto: decided once on the first check, then kept) */
@@ -915,11 +916,12 @@ export interface FixProblems { folder: string; problems: FixProblem[]; counts: N
 export interface FixPlan {
   exists: boolean;
   default_model: string;
+  default_effort?: string;
   plan?: string;
   counts?: { problems: number; decisions: number; confirmations: number; high: number; medium: number; low: number };
   generated_at?: string;
   drafted_by?: string | null;
-  draft?: { model: string; cost_usd: number; error: string | null; missing: string[]; covered: number } | null;
+  draft?: { model: string; effort?: string | null; cost_usd: number; error: string | null; missing: string[]; covered: number } | null;
   folder?: string;
   files?: { plan: string; problems: string };
   outdated?: boolean;
@@ -993,7 +995,7 @@ export const api = {
   report: (id: string) => req<Report>(`/api/projects/${id}/report`),
   fixPlan: (id: string) => req<FixPlan>(`/api/projects/${id}/fixplan`),
   fixPlanProblems: (id: string) => req<FixProblems>(`/api/projects/${id}/fixplan.json`),
-  makeFixPlan: (id: string, opts: { model?: string | null; no_model?: boolean } = {}) =>
+  makeFixPlan: (id: string, opts: { model?: string | null; effort?: string | null; no_model?: boolean } = {}) =>
     req<FixPlan>(`/api/projects/${id}/fixplan`, json("POST", opts)),
   document: (id: string) => req<{ kind: string; files: DocFile[] }>(`/api/projects/${id}/document`),
   sources: (id: string) => req<SourceRow[]>(`/api/projects/${id}/sources`),

@@ -77,6 +77,8 @@ class CliAgentVerifier:
     model: str
     timeout: float = 600.0
     keep_keys: bool = field(default_factory=lambda: bool(os.environ.get("TEXCLAIM_CLI_KEEP_KEYS")))
+    # thinking effort (low|medium|high|xhigh|max), passed in each CLI's own way; None = its default
+    effort: str | None = None
     supports_schema = False  # the JSON schema goes into the prompt
     is_anthropic = False
 
@@ -93,6 +95,16 @@ class CliAgentVerifier:
         return 0.0
 
     # ---- one CLI call -------------------------------------------------------------------
+    def _effort_args(self) -> list[str]:
+        e = self.effort
+        if not e:
+            return []
+        if self.agent == "codex":  # codex: minimal|low|medium|high|xhigh
+            return ["-c", f'model_reasoning_effort="{"xhigh" if e == "max" else e}"']
+        if self.agent == "pi":
+            return ["--thinking", e]
+        return ["--effort", e]  # claude and agy: low|medium|high|xhigh|max
+
     def _command(
         self, system: str, prompt: str, workdir: Path, images: list[Path] | None = None
     ) -> tuple[list[str], bytes | None]:
@@ -111,6 +123,7 @@ class CliAgentVerifier:
                        "--system-prompt", system]  # fmt: skip
                 if self.sub_model:
                     cmd += ["--model", self.sub_model]
+                cmd += self._effort_args()
                 content = [{"type": "text", "text": prompt}] + [
                     {"type": "image", "source": {"type": "base64", "media_type": "image/png",
                                                  "data": base64.b64encode(p.read_bytes()).decode()}}
@@ -122,7 +135,7 @@ class CliAgentVerifier:
                    "--no-session-persistence", "--system-prompt", system]  # fmt: skip
             if self.sub_model:
                 cmd += ["--model", self.sub_model]
-            return cmd, prompt.encode()
+            return cmd + self._effort_args(), prompt.encode()
         if self.agent == "codex":
             # no system-prompt flag that keeps Codex's harness intact: both parts go via stdin
             cmd = [exe, "exec", "--json", "--ephemeral", "--skip-git-repo-check",
@@ -131,7 +144,7 @@ class CliAgentVerifier:
                    "--color", "never"]  # fmt: skip
             if self.sub_model:
                 cmd += ["--model", self.sub_model]
-            cmd += [f"--image={p}" for p in images]
+            cmd += [f"--image={p}" for p in images] + self._effort_args()
             cmd.append("-")
             return cmd, f"{NO_TOOLS_NOTE}\n\n{system}\n\n{prompt}".encode()
         if self.agent == "pi":
@@ -140,7 +153,7 @@ class CliAgentVerifier:
                    "--system-prompt", system]  # fmt: skip
             if self.sub_model:
                 cmd += ["--model", self.sub_model]
-            cmd += [f"@{p}" for p in images]
+            cmd += self._effort_args() + [f"@{p}" for p in images]
             return cmd, prompt.encode()
         # agy: no stdin prompt and no way to disable tools; long prompts go through a file
         full = f"{system}\n\n{prompt}"
@@ -155,7 +168,7 @@ class CliAgentVerifier:
                "--print-timeout", f"{int(self.timeout)}s"]  # fmt: skip
         if self.sub_model:
             cmd += ["--model", self.sub_model]
-        cmd += ["-p", full]
+        cmd += self._effort_args() + ["-p", full]
         return cmd, None
 
     def _env(self) -> dict[str, str]:

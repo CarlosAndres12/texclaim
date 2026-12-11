@@ -1,15 +1,16 @@
 import * as React from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ClipboardList, Copy, Download, Loader2, Wand2 } from "lucide-react";
 import { api, urls, type FixPlan as FixPlanInfo, type FixProblem, type Project } from "@/lib/api";
 import { cn, formatDate } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { Combobox, type ComboOption } from "@/components/ui/combobox";
 import { Alert, Progress } from "@/components/ui/misc";
+import { Select } from "@/components/ui/select";
 import { EmptyState } from "@/components/common";
 
 /** Copy text, also on plain http (no navigator.clipboard outside secure contexts). */
@@ -41,6 +42,8 @@ function useCopy() {
   };
 }
 
+const AGENT_NAMES: Record<string, string> = { claude: "Claude Code", codex: "Codex", pi: "pi", agy: "Antigravity" };
+
 const quote = (path: string) => (/^[\w@%+=:,./-]+$/.test(path) ? path : `"${path.replace(/(["\\$`])/g, "\\$1")}"`);
 
 /** A shell command with a copy button. */
@@ -58,13 +61,15 @@ function Cmd({ cmd, note }: { cmd: string; note?: string }) {
   );
 }
 
-function Commands({ folder, model }: { folder: string; model: string }) {
+const EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
+
+function Commands({ folder, model, effort }: { folder: string; model: string; effort: string }) {
   const { t } = useTranslation();
   const plan = '"$(cat texclaim_fix_plan.md)"';
   const steps: { title: string; cmds: { cmd: string; note?: string }[] }[] = [
     { title: t("fixPlan.cmd.open"), cmds: [{ cmd: `cd ${quote(folder)}` }] },
     { title: t("fixPlan.cmd.make"), cmds: [
-      { cmd: model ? `texclaim fix-plan . --model ${model}` : "texclaim fix-plan .", note: t("fixPlan.cmd.makeNote") },
+      { cmd: `texclaim fix-plan .${model ? ` --model ${model}` : ""}${effort ? ` --effort ${effort}` : ""}`, note: t("fixPlan.cmd.makeNote") },
       { cmd: "texclaim fix-plan . --no-model", note: t("fixPlan.cmd.noModelNote") },
     ] },
     { title: t("fixPlan.cmd.agent"), cmds: [
@@ -149,11 +154,31 @@ export default function FixPlanTab({ project }: { project: Project }) {
   const saved = project.settings.fix_model ?? "";
   const [model, setModel] = React.useState(saved);
   React.useEffect(() => setModel(saved), [saved]);
-  const dirty = model.trim() !== saved;
+  const savedEffort = project.settings.fix_effort ?? "";
+  const [effort, setEffort] = React.useState<string>(savedEffort);
+  React.useEffect(() => setEffort(savedEffort), [savedEffort]);
+  const dirty = model.trim() !== saved || effort !== savedEffort;
   const { data: cfg } = useQuery({ queryKey: ["config"], queryFn: api.config, staleTime: 60_000 });
-  const suggestions = [...new Set(["cli:claude/opus", "cli:claude", "cli:codex", ...(cfg?.suggested_models ?? [])])].filter((m) => m !== "demo");
+  // every model of each installed agent CLI (cli:codex/gpt-6.2-astra…), then the API models
+  const agents = (cfg?.cli_agents ?? []).filter((a) => a.installed).map((a) => a.name);
+  const agentModels = useQueries({
+    queries: agents.map((name) => ({ queryKey: ["agent-models", name], queryFn: () => api.agentModels(name), staleTime: 5 * 60_000 })),
+  });
+  const options: ComboOption[] = React.useMemo(() => {
+    const out: ComboOption[] = [];
+    agents.forEach((name, i) => {
+      const group = AGENT_NAMES[name] ?? name;
+      out.push({ value: `cli:${name}`, hint: t("fixPlan.agentDefault"), group });
+      for (const m of agentModels[i]?.data?.models ?? []) out.push({ value: `cli:${name}/${m.id}`, hint: m.label, group });
+    });
+    for (const m of cfg?.suggested_models ?? []) {
+      if (m !== "demo" && !m.startsWith("cli:")) out.push({ value: m, group: t("fixPlan.apiModels") });
+    }
+    return out;
+  }, [agents.join(","), agentModels.map((q) => q.dataUpdatedAt).join(","), cfg, t]);
+  const loadingModels = agentModels.some((q) => q.isLoading);
   const save = useMutation({
-    mutationFn: () => api.saveSettings(pid, { fix_model: model.trim() || null }),
+    mutationFn: () => api.saveSettings(pid, { fix_model: model.trim() || null, fix_effort: (effort || null) as typeof project.settings.fix_effort }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["project", pid] });
       qc.invalidateQueries({ queryKey: ["fixplan", pid] });
@@ -170,7 +195,7 @@ export default function FixPlanTab({ project }: { project: Project }) {
   const make = useMutation({
     mutationFn: async (noModel: boolean) => {
       if (!noModel && dirty) await save.mutateAsync();  // the model you typed is kept for next time
-      return api.makeFixPlan(pid, noModel ? { no_model: true } : { model: model.trim() || null });
+      return api.makeFixPlan(pid, noModel ? { no_model: true } : { model: model.trim() || null, effort: effort || null });
     },
     onSuccess: (d: FixPlanInfo) => {
       qc.setQueryData(["fixplan", pid], d);
@@ -196,11 +221,15 @@ export default function FixPlanTab({ project }: { project: Project }) {
             </div>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
               <div className="flex-1 space-y-1.5">
-                <label htmlFor="fix-model" className="text-xs text-muted-foreground">{t("fixPlan.model")}</label>
+                <label className="text-xs text-muted-foreground">{t("fixPlan.model")} · {t("fixPlan.effort")}</label>
                 <div className="flex gap-2">
-                  <Input id="fix-model" list="fix-model-list" className="font-mono text-sm" placeholder={defaultModel} value={model} onChange={(e) => setModel(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === "Enter" && dirty) save.mutate(); }} disabled={make.isPending} data-testid="fix-model" />
-                  <datalist id="fix-model-list">{suggestions.map((m) => <option key={m} value={m} />)}</datalist>
+                  <Combobox value={model} onChange={setModel} options={options} placeholder={defaultModel} ariaLabel={t("fixPlan.model")}
+                    className="flex-1" loading={loadingModels} emptyText={t("fixPlan.noModelMatch")} testId="fix-model" />
+                  <div className="w-44 shrink-0" data-testid="fix-effort">
+                    <Select ariaLabel={t("fixPlan.effort")} value={effort || "__default"} onValueChange={(v) => setEffort(v === "__default" ? "" : v)}
+                      options={[{ value: "__default", label: t("fixPlan.effortDefault", { level: t(`fixPlan.efforts.${data?.default_effort ?? "high"}`) }) },
+                        ...EFFORTS.map((e) => ({ value: e, label: t(`fixPlan.efforts.${e}`) }))]} />
+                  </div>
                   {dirty && <Button variant="outline" onClick={() => save.mutate()} disabled={save.isPending || make.isPending} data-testid="fix-model-save">{t("fixPlan.saveModel")}</Button>}
                 </div>
                 <p className="text-[11px] text-muted-foreground">{saved ? t("fixPlan.modelSavedHint", { model: saved }) : t("fixPlan.modelDefaultHint", { model: defaultModel })}</p>
@@ -213,14 +242,14 @@ export default function FixPlanTab({ project }: { project: Project }) {
             {make.isPending && (
               <div className="space-y-1.5" data-testid="fix-plan-busy">
                 <Progress indeterminate />
-                <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Loader2 className="size-3 animate-spin" />{make.variables ? t("fixPlan.writingNoModel") : t("fixPlan.writing", { model: model.trim() || defaultModel })}</p>
+                <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Loader2 className="size-3 animate-spin" />{make.variables ? t("fixPlan.writingNoModel") : t("fixPlan.writing", { model: `${model.trim() || defaultModel} · ${t(`fixPlan.efforts.${effort || data?.default_effort || "high"}`)}` })}</p>
               </div>
             )}
             {data?.exists && c && (
               <div className="space-y-3 border-t pt-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <p className="text-sm text-ink-2" data-testid="fix-plan-counts">{t("fixPlan.counts", { count: c.problems, high: c.high, medium: c.medium, low: c.low, decisions: c.decisions })}</p>
-                  <p className="text-xs text-muted-foreground">{data.drafted_by ? t("fixPlan.draftedBy", { model: data.drafted_by }) : t("fixPlan.draftedByCode")}{data.generated_at && ` · ${formatDate(data.generated_at, i18n.language)}`}</p>
+                  <p className="text-xs text-muted-foreground">{data.drafted_by ? t("fixPlan.draftedBy", { model: data.draft?.effort ? `${data.drafted_by} · ${t(`fixPlan.efforts.${data.draft.effort}`)}` : data.drafted_by }) : t("fixPlan.draftedByCode")}{data.generated_at && ` · ${formatDate(data.generated_at, i18n.language)}`}</p>
                 </div>
                 {data.outdated && <Alert variant="warning"><p>{t("fixPlan.outdated")}</p></Alert>}
                 <div className="flex flex-wrap gap-2">
@@ -256,7 +285,7 @@ export default function FixPlanTab({ project }: { project: Project }) {
         )}
       </div>
       <div className="space-y-6 lg:sticky lg:top-4 lg:self-start">
-        <Commands folder={folder} model={model.trim()} />
+        <Commands folder={folder} model={model.trim()} effort={effort} />
       </div>
     </div>
   );

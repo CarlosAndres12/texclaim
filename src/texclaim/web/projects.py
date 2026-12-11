@@ -79,6 +79,7 @@ class WebSettings:
     cascade_recheck: str | None = None  # ask | auto | never
     vision_model: str | None = None  # the model that reads figures; "none" = off
     fix_model: str | None = None  # the model that writes fix plans; "none" = no model
+    fix_effort: str | None = None  # its thinking effort: low|medium|high|xhigh|max (None = high)
     figures_enabled: bool | None = None  # check statements about figures (default on)
     watch: bool = False  # re-check when files change (local-folder projects only)
     # what kind of document (texclaim.profiles); None = auto (decided once, then kept)
@@ -132,6 +133,7 @@ class WebSettings:
             "cascade.recheck": self.cascade_recheck,
             "vision_model": self.vision_model or None,
             "fix_model": self.fix_model or None,
+            "fix_effort": self.fix_effort or None,
             "figures.enabled": self.figures_enabled,
             "profile": self.profile or None,
             "claim_types": self.claim_types or None,

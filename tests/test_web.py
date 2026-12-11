@@ -553,11 +553,11 @@ def test_fix_plan_endpoints(client, monkeypatch):
     client.post(f"/api/projects/{pid}/runs", json={})
     _wait(client, pid)
     st = client.get(f"/api/projects/{pid}/fixplan").json()
-    assert st == {"exists": False, "default_model": "x/strong"}
+    assert st == {"exists": False, "default_model": "x/strong", "default_effort": "high"}
     seen = {}
 
-    def fake(model, settings, doc):
-        seen["model"] = model
+    def fake(model, settings, doc, effort=None):
+        seen["model"], seen["effort"] = model, effort
         return (
             "## Work order and questions\n" + " ".join(p["id"] for p in doc["problems"]),
             0.0,
@@ -567,8 +567,16 @@ def test_fix_plan_endpoints(client, monkeypatch):
 
     monkeypatch.setattr(fixplan, "run_draft", fake)
     st = client.post(f"/api/projects/{pid}/fixplan", json={}).json()
-    assert seen["model"] == "x/strong" and st["exists"] and st["drafted_by"] == "x/strong"
+    assert (
+        seen["model"] == "x/strong"
+        and seen["effort"] == "high"
+        and st["exists"]
+        and st["drafted_by"] == "x/strong"
+    )
     assert st["counts"]["problems"] >= 1 and "blind agent" in st["plan"] and not st["outdated"]
+    client.post(f"/api/projects/{pid}/fixplan", json={"effort": "max"})
+    assert seen["effort"] == "max"
+    assert client.post(f"/api/projects/{pid}/fixplan", json={"effort": "huge"}).status_code == 400
     st = client.post(f"/api/projects/{pid}/fixplan", json={"no_model": True}).json()
     assert st["drafted_by"] is None
     md = client.get(f"/api/projects/{pid}/fixplan.md")

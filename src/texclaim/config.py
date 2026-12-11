@@ -200,6 +200,8 @@ class Settings(BaseModel):
     vision_model: str | None = None
     # the model that writes the fix plan's questions (texclaim fix-plan); None = a strong default
     fix_model: str | None = None
+    # thinking effort of the fix model; None = high
+    fix_effort: Literal["low", "medium", "high", "xhigh", "max"] | None = None
     report_language: Literal["auto", "en", "es"] = "auto"
     # How much text one citation is checked against: auto lets the model decide from context
     claim_scope: Literal["auto", "sentence", "two", "paragraph"] = "auto"
@@ -237,6 +239,7 @@ ENV_SETTINGS = {
     "TEXCLAIM_MODEL": "model",
     "TEXCLAIM_VISION_MODEL": "vision_model",
     "TEXCLAIM_FIX_MODEL": "fix_model",
+    "TEXCLAIM_FIX_EFFORT": "fix_effort",
     "TEXCLAIM_CONTACT_EMAIL": "contact_email",
     "TEXCLAIM_REPORT_LANGUAGE": "report_language",
     "TEXCLAIM_CLAIM_SCOPE": "claim_scope",

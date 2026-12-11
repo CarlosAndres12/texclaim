@@ -460,7 +460,9 @@ corregidos no se incluyen.
 
 Un modelo potente redacta el orden de trabajo y las preguntas (una llamada; por defecto
 `cli:claude/opus`). Cámbielo en el panel, en el ajuste del proyecto *Modelo que redacta los planes
-de corrección*, con `TEXCLAIM_FIX_MODEL` o con `texclaim fix-plan ARTICULO --model M`;
+de corrección*, con `TEXCLAIM_FIX_MODEL` o con `texclaim fix-plan ARTICULO --model M` (la lista incluye cada
+modelo de sus herramientas de agente, p. ej. `cli:codex/gpt-6.2-astra`; al lado, el esfuerzo de
+razonamiento, de bajo a máximo, alto por defecto: `--effort`, `TEXCLAIM_FIX_EFFORT`);
 `--no-model` (*Sin modelo*) usa las preguntas que texclaim redacta a partir del informe. La pestaña muestra los problemas con
 sus preguntas, el prompt (*Copiar prompt*) y los comandos, cada uno con un botón para copiarlo: ir
 a la carpeta, crear el plan, iniciar su agente con él (`claude "$(cat texclaim_fix_plan.md)"`,
@@ -503,7 +505,7 @@ veredictos** de Afirmaciones lista sus veredictos (*Quitar* quita uno).
 texclaim config show | set NOMBRE=VALOR | set NOMBRE_SECRETO | unset NOMBRE | test [--model M] [--openalex] [--asta]
 texclaim check ARTICULO [--model M] [--claim-scope auto|sentence|two|paragraph] [--internal-section S] [--dry-run]
 texclaim export ARTICULO --format html|docx|pdf|docx-comments
-texclaim fix-plan ARTICULO [--model M | --no-model] [--print]    # prompt para el agente + problemas
+texclaim fix-plan ARTICULO [--model M] [--effort high] [--no-model]  # prompt + problemas
 texclaim check ARTICULO --against contrato.pdf [--fetch-links|--no-fetch-links]
 texclaim check ARTICULO --profile compliance [--claim-types number,obligation] [--main politica.pdf|https://...]
 texclaim profile ARTICULO [academic|report|compliance|contract|news|statistics]

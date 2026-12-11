@@ -39,6 +39,9 @@ BIB_SEVERITIES = ("error", "warning")
 CLOSED_REVIEW = ("dismissed", "fixed")
 # a strong model writes the work order and the questions; TEXCLAIM_FIX_MODEL / --model change it
 DEFAULT_FIX_MODEL = "cli:claude/opus"
+EFFORTS = ("low", "medium", "high", "xhigh", "max")
+DEFAULT_FIX_EFFORT = "high"
+FIX_TIMEOUT = 1800  # seconds: a strong model thinking hard over many problems
 DRAFT_HEADING = "## Work order and questions"
 MAX_DRAFTED = 80  # problems sent to the model; the rest keep the questions drafted in code
 
@@ -578,6 +581,13 @@ def resolve_fix_model(settings, override: str | None = None) -> str | None:
     return None if m.lower() in ("none", "off", "") else m
 
 
+def resolve_fix_effort(settings, override: str | None = None) -> str:
+    e = (override or getattr(settings, "fix_effort", None) or DEFAULT_FIX_EFFORT).strip().lower()
+    if e not in EFFORTS:
+        raise ValueError(f"effort must be one of {', '.join(EFFORTS)}")
+    return e
+
+
 def _for_model(p: dict) -> dict:
     keep = {k: v for k, v in p.items() if k not in ("recheck",)}
     keep["issues"] = [
@@ -631,6 +641,17 @@ async def draft_questions(verifier, doc: dict) -> tuple[str | None, float, list[
     return text.rstrip() + "\n", cost, missing
 
 
+def _set_effort(verifier, effort: str | None) -> None:
+    """CLI agents take the level as their own flag; API models as reasoning_effort (dropped
+    where unsupported). Both get a long timeout."""
+    if hasattr(verifier, "effort"):
+        verifier.effort = effort
+    if isinstance(getattr(verifier, "timeout", None), (int, float)):
+        verifier.timeout = max(verifier.timeout, FIX_TIMEOUT)
+    if effort and isinstance(getattr(verifier, "extra", None), dict):
+        verifier.extra["reasoning_effort"] = {"xhigh": "high", "max": "high"}.get(effort, effort)
+
+
 def run_sync(coro):
     """Run a coroutine to the end, also when the calling thread already runs an event loop."""
     import asyncio
@@ -645,15 +666,17 @@ def run_sync(coro):
         return ex.submit(asyncio.run, coro).result()
 
 
-def run_draft(model: str, settings, doc: dict) -> tuple[str | None, float, list[str], str | None]:
-    """Call the fix model once; (markdown, cost, missing ids, error)."""
-
+def run_draft(
+    model: str, settings, doc: dict, effort: str | None = None
+) -> tuple[str | None, float, list[str], str | None]:
+    """Call the fix model once at the given thinking effort; (markdown, cost, missing, error)."""
     from texclaim.check import make_verifier
 
     try:
         verifier = make_verifier(settings.model_copy(update={"model": model}))
     except Exception as e:  # noqa: BLE001 - the plan is still written, with code questions
         return None, 0.0, [], str(e)
+    _set_effort(verifier, effort)
     if model == "demo":
         return None, 0.0, [], "the demo model does not write plans"
     try:
@@ -716,6 +739,7 @@ def write(
     model: str | None = None,
     settings=None,
     on_drafting=None,
+    effort: str | None = None,
 ) -> tuple[Path, Path, dict]:
     """Write both files. With `model`, that model drafts the work order and the questions (one
     call); without it, or when the call fails, the questions drafted in code are used."""
@@ -724,9 +748,10 @@ def write(
     if model and doc["problems"]:
         if on_drafting:
             on_drafting(model)
-        text, cost, missing, error = run_draft(model, settings, doc)
+        text, cost, missing, error = run_draft(model, settings, doc, effort)
         doc["draft"] = {
             "model": model,
+            "effort": effort,
             "cost_usd": round(cost, 4),
             "error": error,
             "missing": missing,

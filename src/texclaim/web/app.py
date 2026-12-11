@@ -626,15 +626,16 @@ def create_app(
         try:
             settings = load_settings(p.path, cli=p.settings.overrides())
             default = fixplan.resolve_fix_model(settings) or "none"
+            default_effort = fixplan.resolve_fix_effort(settings)
         except Exception:  # noqa: BLE001 - a broken config.toml shows elsewhere
-            default = fixplan.DEFAULT_FIX_MODEL
+            default, default_effort = fixplan.DEFAULT_FIX_MODEL, fixplan.DEFAULT_FIX_EFFORT
         plan, probs = p.path / fixplan.PLAN_MD, p.path / fixplan.PROBLEMS_JSON
         if not plan.exists() or not probs.exists():
-            return {"exists": False, "default_model": default}
+            return {"exists": False, "default_model": default, "default_effort": default_effort}
         try:
             doc = json.loads(probs.read_text(encoding="utf-8"))
         except ValueError:
-            return {"exists": False, "default_model": default}
+            return {"exists": False, "default_model": default, "default_effort": default_effort}
         rep = p.path / "texclaim_report.json"
         return {
             "exists": True, "plan": plan.read_text(encoding="utf-8"),
@@ -644,6 +645,7 @@ def create_app(
             "files": {"plan": str(plan), "problems": str(probs)},
             "outdated": rep.exists() and rep.stat().st_mtime > probs.stat().st_mtime,
             "default_model": default,
+            "default_effort": default_effort,
         }  # fmt: skip
 
     @app.get("/api/projects/{pid}/fixplan")
@@ -672,7 +674,11 @@ def create_app(
         settings = load_settings(p.path, cli=p.settings.overrides())
         model = None if body.get("no_model") else fixplan.resolve_fix_model(
             settings, body.get("model") or None)  # fmt: skip
-        fixplan.write(r, p.path, model=model, settings=settings)
+        try:
+            effort = fixplan.resolve_fix_effort(settings, body.get("effort") or None)
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from e
+        fixplan.write(r, p.path, model=model, settings=settings, effort=effort)
         return _fixplan_state(p)
 
     @app.get("/api/projects/{pid}/fixplan.{fmt}")

@@ -417,6 +417,12 @@ const es: Messages = {
     subtitle: "Encontradas sin modelo: números de cláusula, importes, fechas, términos definidos, cálculos y enlaces.",
   },
   fixPlan: {
+    effort: "esfuerzo de razonamiento",
+    effortDefault: "Predeterminado ({{level}})",
+    efforts: { low: "Esfuerzo bajo", medium: "Esfuerzo medio", high: "Esfuerzo alto", xhigh: "Esfuerzo muy alto", max: "Esfuerzo máximo" },
+    agentDefault: "el modelo predeterminado de la herramienta",
+    apiModels: "Modelos por API (requieren clave)",
+    noModelMatch: "Ningún modelo de la lista coincide; se usa el nombre escrito tal cual",
     saveModel: "Guardar",
     modelSaved: "Modelo guardado para este proyecto",
     modelSavedHint: "Guardado para este proyecto: {{model}}. Déjelo vacío y guarde para volver al predeterminado.",

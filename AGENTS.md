@@ -255,7 +255,8 @@ Settable names: `TEXCLAIM_MODEL`, `TEXCLAIM_CONTACT_EMAIL`, `TEXCLAIM_REPORT_LAN
 `TEXCLAIM_REVIEWER` (name recorded on the user's verdicts), `TEXCLAIM_ALLOWED_PROVIDERS`
 (comma-separated models that may read confidential folders), `TEXCLAIM_VISION_MODEL` (the model
 that reads figures; default the main model when it reads images; `none` turns figure checks off), `TEXCLAIM_FIX_MODEL` (the model that writes fix plans; default
-`cli:claude/opus`; `none` = no model),
+`cli:claude/opus`; `none` = no model), `TEXCLAIM_FIX_EFFORT` (its thinking effort: low, medium,
+high, xhigh, max; default high),
 `AZURE_API_BASE`, `AZURE_API_VERSION`, `OLLAMA_API_BASE`, `LLAMACPP_API_BASE`, `LLAMACPP_PARALLEL`,
 `LLAMACPP_CONTEXT`, `LLAMACPP_MAX_OUTPUT`, `LLAMACPP_VISION` (auto|yes|no),
 and the secrets `ANTHROPIC_API_KEY`,
@@ -303,7 +304,8 @@ checks, a split of "rests on it" and "no link" is decided by a third check), `ca
 `against` (a file of the project every statement is checked against; null = off), `web_fetch`
 (auto|on|off: fetch linked web pages), `link_folders` (`{"https://intranet/docs/": "/abs/folder"}`),
 `documents` (`["all"]` or a list: a multi-document project; null = one manuscript),
-`fix_model` (the model that writes fix plans; `none` = no model).
+`fix_model` (the model that writes fix plans; `none` = no model), `fix_effort` (its thinking
+effort, low|medium|high|xhigh|max; null = high).
 `null` means the default.
 
 Other endpoints: `POST /api/projects` (multipart `files`, `name`; a lone PDF becomes the
@@ -314,7 +316,7 @@ manuscript), `POST /api/projects/local` (`{"path": "/abs/folder"}`), `POST /api/
 `GET /api/config/agents/{agent}/models` (models an agent CLI offers), `GET /api/projects/{id}/report.{md,json,html,docx}`, `GET /api/projects/{id}/graph`,
 `GET /api/projects/{id}/annotated.pdf`, `GET /api/projects/{id}/comments.docx` (a Word copy of
 the manuscript with a comment at each open finding), `GET /api/projects/{id}/fixplan` (the last fix plan: `plan`, `counts`, `drafted_by`, `outdated`),
-`POST /api/projects/{id}/fixplan` (`{"model": null}` or `{"no_model": true}`: writes
+`POST /api/projects/{id}/fixplan` (`{"model": null, "effort": null}` or `{"no_model": true}`: writes
 `texclaim_fix_plan.md` and `texclaim_fix_problems.json` into the project folder; with a model it
 makes one call to the fix model), `GET /api/projects/{id}/fixplan.{md,json}`,
 `GET /api/projects/{id}/figures` (the manuscript's
@@ -386,7 +388,7 @@ texclaim documents site/ [all|FILE...] [--clear]   # show or set the documents o
 texclaim check paper/ --model cli:claude --claim-scope two --internal-section Results
 texclaim export paper/ --format docx       # or html; pdf = compiled PDF copy with margin notes
 texclaim export memo/ --format docx-comments   # Word copy of the manuscript with a comment per finding
-texclaim fix-plan paper/ [--model M | --no-model] [--print]   # texclaim_fix_plan.md (agent prompt) + texclaim_fix_problems.json
+texclaim fix-plan paper/ [--model M] [--effort high] [--no-model] [--print]   # texclaim_fix_plan.md (agent prompt) + texclaim_fix_problems.json
 texclaim check memo/ --against contract.pdf    # every statement against one reference document
 texclaim check paper_v2/ --since paper_v1/ # only claims new or rewritten since that report
 texclaim review F-1a2b3c4d dismissed --note "the source says so on p. 4"   # open|accepted|dismissed|fixed
@@ -449,7 +451,9 @@ given that plan: **ask the author before every change** (the questions in the pl
 sources, test each rewrite with a blind agent that sees only the new sentence and its source,
 re-check with `texclaim check` only after the author approves the `--dry-run` estimate, log
 everything in `texclaim_fix_log.md`, and record reviews or verdicts only when the author says so.
-Writing the plan calls the fix model once (`TEXCLAIM_FIX_MODEL`, default `cli:claude/opus`);
+Writing the plan calls the fix model once (`TEXCLAIM_FIX_MODEL`, default `cli:claude/opus`, at
+`TEXCLAIM_FIX_EFFORT`, default high: `--effort` for Claude Code and Antigravity, `--thinking` for
+pi, `model_reasoning_effort` for Codex, `reasoning_effort` for API models);
 `--no-model` makes no call.
 
 ## 6. Troubleshooting

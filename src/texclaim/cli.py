@@ -1703,6 +1703,14 @@ def fix_plan(
         bool,
         typer.Option("--no-model", help="No model call: the questions drafted in code only."),
     ] = False,
+    effort: Annotated[
+        str | None,
+        typer.Option(
+            "--effort",
+            help="Thinking effort of that model: low, medium, high, xhigh, max (default "
+            "TEXCLAIM_FIX_EFFORT, else high).",
+        ),
+    ] = None,
     show_plan: Annotated[
         bool, typer.Option("--print", help="Also print the plan (the prompt) to stdout.")
     ] = False,
@@ -1724,9 +1732,15 @@ def fix_plan(
     rep = review.apply(json.loads(js.read_text(encoding="utf-8")), folder)
     settings = load_settings(folder)
     fix_model = None if no_model else fixplan.resolve_fix_model(settings, model)
+    try:
+        fix_effort = fixplan.resolve_fix_effort(settings, effort)
+    except ValueError as e:
+        raise _fail(str(e)) from e
     plan_path, problems_path, doc = fixplan.write(
         rep, folder, model=fix_model, settings=settings,
-        on_drafting=lambda m: typer.echo(f"{m} is writing the questions…", err=True),
+        effort=fix_effort,
+        on_drafting=lambda m: typer.echo(f"{m} ({fix_effort} effort) is writing the questions…",
+                                         err=True),
     )  # fmt: skip
     c = doc["counts"]
     draft = doc.get("draft") or {}

@@ -117,6 +117,28 @@ def test_commands_and_env(monkeypatch, tmp_path):
     assert "prompt.md" in cmd[-1] and (tmp_path / "prompt.md").stat().st_size > cli_agent.ARG_LIMIT
 
 
+def test_effort_flags(monkeypatch, tmp_path):
+    """Each CLI gets the thinking effort its own way; none by default."""
+    want = {
+        "claude": ["--effort", "xhigh"],
+        "agy": ["--effort", "xhigh"],
+        "pi": ["--thinking", "xhigh"],
+        "codex": ["-c", 'model_reasoning_effort="xhigh"'],
+    }
+    for agent, flags in want.items():
+        v = _fake(monkeypatch, agent)
+        cmd, _ = v._command("SYS", "P", tmp_path)
+        assert not any("effort" in x or x == "--thinking" for x in cmd), agent
+        v.effort = "xhigh"
+        cmd, _ = v._command("SYS", "P", tmp_path)
+        pairs = [cmd[i : i + 2] for i in range(len(cmd) - 1)]
+        assert flags in pairs, agent
+    v = _fake(monkeypatch, "codex")
+    v.effort = "max"  # codex has no max: its highest level
+    cmd, _ = v._command("SYS", "P", tmp_path)
+    assert 'model_reasoning_effort="xhigh"' in cmd and cmd[-1] == "-"
+
+
 def test_missing_cli(monkeypatch):
     monkeypatch.setattr(shutil, "which", lambda name: None)
     with pytest.raises(ProviderError, match="not installed"):

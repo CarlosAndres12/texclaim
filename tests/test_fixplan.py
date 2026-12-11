@@ -129,12 +129,13 @@ def test_model_drafts_questions_and_missing_ids_are_listed(tmp_path):
 
 
 def test_write_with_a_model_and_fallback(tmp_path, monkeypatch):
-    monkeypatch.setattr(fixplan, "run_draft",
-                        lambda m, s, d: ("## Work order and questions\nP01 P02 P03\n", 0.0, [],
-                                         None))  # fmt: skip
+    drafted = "## Work order and questions\nP01 P02 P03\n"
+    monkeypatch.setattr(fixplan, "run_draft", lambda m, s, d, e=None: (drafted, 0.0, [], None))
     plan_path, _, doc = fixplan.write(_report(), tmp_path, model="x/y", settings=Settings())
     assert doc["drafted_by"] == "x/y" and "Work order and questions" in plan_path.read_text()
-    monkeypatch.setattr(fixplan, "run_draft", lambda m, s, d: (None, 0.0, [], "not installed"))
+    monkeypatch.setattr(
+        fixplan, "run_draft", lambda m, s, d, e=None: (None, 0.0, [], "not installed")
+    )
     _, _, doc = fixplan.write(_report(), tmp_path, model="x/y", settings=Settings())
     assert doc["drafted_by"] is None and doc["draft"]["error"] == "not installed"
 
@@ -146,6 +147,24 @@ def test_resolve_fix_model():
     assert fixplan.resolve_fix_model(Settings(fix_model="none")) is None
 
 
+def test_fix_effort():
+    import pytest
+
+    assert fixplan.resolve_fix_effort(Settings()) == "high"
+    assert fixplan.resolve_fix_effort(Settings(fix_effort="max")) == "max"
+    assert fixplan.resolve_fix_effort(Settings(fix_effort="low"), "xhigh") == "xhigh"
+    with pytest.raises(ValueError):
+        fixplan.resolve_fix_effort(Settings(), "huge")
+
+    class V:
+        effort, timeout, extra = None, 120, {}
+
+    v = V()
+    fixplan._set_effort(v, "max")
+    assert v.effort == "max" and v.timeout == fixplan.FIX_TIMEOUT
+    assert v.extra["reasoning_effort"] == "high"  # API models: low|medium|high
+
+
 def test_cli_fix_plan(tmp_path):
     (tmp_path / "texclaim_report.json").write_text(json.dumps(_report()))
     r = CliRunner().invoke(app, ["fix-plan", str(tmp_path), "--no-model"])
@@ -154,3 +173,5 @@ def test_cli_fix_plan(tmp_path):
     assert (tmp_path / fixplan.PLAN_MD).exists() and (tmp_path / fixplan.PROBLEMS_JSON).exists()
     r = CliRunner().invoke(app, ["fix-plan", str(tmp_path / "missing")])
     assert r.exit_code == 2
+    r = CliRunner().invoke(app, ["fix-plan", str(tmp_path), "--effort", "huge"])
+    assert r.exit_code == 2 and "effort must be one of" in r.output

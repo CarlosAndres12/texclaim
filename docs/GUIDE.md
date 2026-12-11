@@ -422,7 +422,9 @@ are left out.
 
 A strong model writes the work order and the questions (one call; default `cli:claude/opus`).
 Change it in the panel, in the project setting *Model that writes fix plans*, with
-`TEXCLAIM_FIX_MODEL`, or `texclaim fix-plan PAPER --model M`; `--no-model` (*Without a model*)
+`TEXCLAIM_FIX_MODEL`, or `texclaim fix-plan PAPER --model M` (the box lists every model of
+your agent tools, e.g. `cli:codex/gpt-6.2-astra`; next to it the thinking effort, low to max,
+default high: `--effort`, `TEXCLAIM_FIX_EFFORT`); `--no-model` (*Without a model*)
 uses the questions texclaim drafts from the report. The tab lists the problems with their
 questions, shows the prompt (*Copy prompt*) and the commands to run, each with a copy button: go
 to the folder, make the plan, start your agent with it (`claude "$(cat texclaim_fix_plan.md)"`,
@@ -462,7 +464,7 @@ the Claims tab's **Your verdicts** filter lists your verdicts (*Clear* removes o
 texclaim config show | set NAME=VALUE | set SECRET_NAME | unset NAME | test [--model M] [--openalex] [--asta]
 texclaim check PAPER [--model M] [--claim-scope auto|sentence|two|paragraph] [--internal-section S] [--dry-run]
 texclaim export PAPER --format html|docx|pdf|docx-comments
-texclaim fix-plan PAPER [--model M | --no-model] [--print]       # agent prompt + problems file
+texclaim fix-plan PAPER [--model M] [--effort high] [--no-model]  # agent prompt + problems file
 texclaim check PAPER --against contract.pdf [--fetch-links|--no-fetch-links]
 texclaim check PAPER --profile compliance [--claim-types number,obligation] [--main policy.pdf|https://...]
 texclaim profile PAPER [academic|report|compliance|contract|news|statistics]
