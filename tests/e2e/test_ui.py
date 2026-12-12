@@ -1360,3 +1360,59 @@ def test_multi_document_project_filter_and_contradiction(server, page: Page, tmp
     edges = page.locator('[data-testid="dep-edge"]')
     expect(edges.first).to_be_attached()
     assert edges.count() == page.locator('[data-testid="dep-edge"][data-cross="1"]').count()
+
+
+def test_copy_buttons_over_plain_http(server, page: Page):
+    """Opened as http://machine:8765 there is no navigator.clipboard: the copy buttons must still
+    copy, also inside the plan history dialog (which keeps the focus to itself)."""
+    import httpx
+
+    pid = _create_latex_project(server)
+    httpx.put(f"{server}/api/projects/{pid}/settings", json={"model": "demo", "offline": True})
+    httpx.post(f"{server}/api/projects/{pid}/runs", json={})
+    for _ in range(150):
+        if httpx.get(f"{server}/api/projects/{pid}/runs/current").json()["state"] != "running":
+            break
+        time.sleep(0.2)
+    r = httpx.post(f"{server}/api/projects/{pid}/fixplan", json={"no_model": True})
+    r.raise_for_status()
+    plan = r.json()["plan"]
+    page.add_init_script(
+        "Object.defineProperty(window, 'isSecureContext', {value: false});"
+        "Object.defineProperty(navigator, 'clipboard', {value: undefined});"
+    )
+
+    def pasted() -> str:
+        page.evaluate(
+            "() => { const a = document.createElement('textarea'); a.id = 'paste-here';"
+            " document.body.appendChild(a); a.focus(); }"
+        )
+        page.keyboard.press("ControlOrMeta+v")
+        return page.evaluate(
+            "() => { const a = document.getElementById('paste-here'); const v = a.value;"
+            " a.remove(); return v; }"
+        )
+
+    page.goto(f"{server}/projects/{pid}/fixplan?lang=en")
+    page.get_by_role("button", name="Copy command").first.click()
+    expect(page.get_by_text("Command copied")).to_be_visible()
+    assert pasted().startswith("cd ")
+    page.get_by_test_id("fix-past-row").first.click()
+    page.get_by_test_id("fix-past-copy").click()
+    expect(page.get_by_text("Prompt copied")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(page.get_by_test_id("fix-past-dialog")).to_have_count(0)
+    assert pasted() == plan
+
+    page.goto(f"{server}/projects/{pid}/findings?lang=en&all=1")
+    items = page.get_by_test_id("findings-list").locator("li button")
+    expect(items.first).to_be_visible()
+    copy_fix = page.get_by_role("button", name="Copy fix")
+    for i in range(items.count()):
+        items.nth(i).click()
+        page.wait_for_timeout(100)
+        if copy_fix.count():
+            break
+    copy_fix.first.click()
+    expect(page.get_by_text("Copied", exact=True)).to_be_visible()
+    assert pasted().strip()

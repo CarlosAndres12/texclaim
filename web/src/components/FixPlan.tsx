@@ -5,7 +5,7 @@ import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/rea
 import { toast } from "sonner";
 import { CheckCircle2, ClipboardList, Copy, Download, History, Loader2, Trash2, Wand2 } from "lucide-react";
 import { api, urls, type FixPlan as FixPlanInfo, type FixProblem, type Project } from "@/lib/api";
-import { cn, formatDate } from "@/lib/utils";
+import { cn, copyText, formatDate } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Combobox, type ComboOption } from "@/components/ui/combobox";
@@ -13,27 +13,6 @@ import { Alert, Progress } from "@/components/ui/misc";
 import { Select } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/common";
-
-/** Copy text, also on plain http (no navigator.clipboard outside secure contexts). */
-export async function copyText(text: string): Promise<boolean> {
-  try {
-    if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch { /* fall through */ }
-  const ta = document.createElement("textarea");
-  ta.value = text;
-  ta.setAttribute("readonly", "");
-  ta.style.position = "fixed";
-  ta.style.opacity = "0";
-  document.body.appendChild(ta);
-  ta.select();
-  let ok = false;
-  try { ok = document.execCommand("copy"); } catch { ok = false; }
-  document.body.removeChild(ta);
-  return ok;
-}
 
 function useCopy() {
   const { t } = useTranslation();

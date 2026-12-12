@@ -1,5 +1,6 @@
 const en = {
   app: {
+    copyFailed: "Could not copy; select the text and copy it yourself",
     tagline: "Check every claim in your manuscript against its sources",
     projects: "Projects",
     settings: "Settings",

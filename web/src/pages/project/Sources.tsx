@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { AlertCircle, AlertTriangle, BookMarked, Copy, Download, ExternalLink, Eye, FileArchive, Globe, Info, ListChecks, Search, Upload } from "lucide-react";
 import { api, urls, type BibCorrection, type IntegrityIssue, type Project, type SourceRow, type Verdict } from "@/lib/api";
-import { cn, displayKey, VERDICTS } from "@/lib/utils";
+import { cn, copyText, displayKey, VERDICTS } from "@/lib/utils";
 import { friendlyError } from "@/lib/errors";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -120,7 +120,7 @@ function IntegrityPanel({ issues, onKey, offline }: { issues: IntegrityIssue[] |
 
 function CorrectionsPanel({ project, items, onKey }: { project: Project; items: BibCorrection[]; onKey: (key: string) => void }) {
   const { t } = useTranslation();
-  const copy = async (text: string) => { await navigator.clipboard.writeText(text); toast.success(t("sources.checks.corrections.copied")); };
+  const copy = async (text: string) => { if (await copyText(text)) toast.success(t("sources.checks.corrections.copied")); else toast.error(t("app.copyFailed")); };
   return (
     <Card className="p-4" data-testid="corrections-panel">
       <div className="flex flex-wrap items-start justify-between gap-3">

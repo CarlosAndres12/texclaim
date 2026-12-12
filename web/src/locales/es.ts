@@ -2,6 +2,7 @@ import type { Messages } from "./en";
 
 const es: Messages = {
   app: {
+    copyFailed: "No se pudo copiar; seleccione el texto y cópielo",
     tagline: "Verifique cada afirmación de su manuscrito frente a sus fuentes",
     projects: "Proyectos",
     settings: "Configuración",

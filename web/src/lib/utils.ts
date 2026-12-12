@@ -87,3 +87,27 @@ export function cleanQuote(text: string) {
     .replace(/\s+/g, " ")
     .trim();
 }
+
+/** Copy text, also on plain http (no navigator.clipboard outside secure contexts). */
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch { /* fall through */ }
+  const before = document.activeElement as HTMLElement | null;
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.setAttribute("readonly", "");
+  ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+  // an open dialog takes the focus back from anything outside it, and then nothing is copied
+  (before?.closest("[role=dialog]") ?? document.querySelector("[role=dialog]") ?? document.body).appendChild(ta);
+  ta.focus({ preventScroll: true });
+  ta.select();
+  let ok = false;
+  try { ok = document.activeElement === ta && document.execCommand("copy"); } catch { ok = false; }
+  ta.remove();
+  before?.focus({ preventScroll: true });
+  return ok;
+}

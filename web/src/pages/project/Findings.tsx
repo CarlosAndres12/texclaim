@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ChevronLeft, ChevronRight, Copy, ExternalLink, FileSearch, MapPin, Search, SearchX, Sparkles } from "lucide-react";
 import { api, shownVerdict, urls, type Project, type Quote, type Report, type ReviewStatus, type QuoteCheck, type TableLookup, type Unit, type Verdict } from "@/lib/api";
-import { cleanClaim, cleanQuote, cn, displayKey, VERDICT_COLOR, VERDICTS } from "@/lib/utils";
+import { cleanClaim, cleanQuote, cn, copyText, displayKey, VERDICT_COLOR, VERDICTS } from "@/lib/utils";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -213,7 +213,7 @@ function Detail({ u, project, fileKind, index, total, onPrev, onNext }: {
     setQuoteIdx(i);
     requestAnimationFrame(() => document.querySelector('[data-testid="pdf-viewer"]')?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
   };
-  const copy = async (text: string) => { await navigator.clipboard.writeText(text); toast.success(t("findings.copied")); };
+  const copy = async (text: string) => { if (await copyText(text)) toast.success(t("findings.copied")); else toast.error(t("app.copyFailed")); };
 
   return (
     <div className="grid min-h-0 min-w-0 gap-4 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" data-testid="finding-detail">
