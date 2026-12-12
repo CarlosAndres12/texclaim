@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ClipboardList, Copy, Download, Loader2, Wand2 } from "lucide-react";
+import { CheckCircle2, ClipboardList, Copy, Download, History, Loader2, Trash2, Wand2 } from "lucide-react";
 import { api, urls, type FixPlan as FixPlanInfo, type FixProblem, type Project } from "@/lib/api";
 import { cn, formatDate } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Combobox, type ComboOption } from "@/components/ui/combobox";
 import { Alert, Progress } from "@/components/ui/misc";
 import { Select } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/common";
 
 /** Copy text, also on plain http (no navigator.clipboard outside secure contexts). */
@@ -115,9 +116,9 @@ const SEVERITY_TONE: Record<FixProblem["severity"], string> = {
   low: "bg-well text-muted-foreground",
 };
 
-function ProblemRow({ p }: { p: FixProblem }) {
+function ProblemRow({ p, open }: { p: FixProblem; open?: boolean | null }) {
   const { t } = useTranslation();
-  const where = p.kind === "bibliography" ? `[${p.bib_key}]` : `${p.file ?? ""}${p.line ? `:${p.line}` : ""}${p.label ? ` · ${p.label}` : ""}`;
+  const where = p.kind === "bibliography" && p.bib_key ? `[${p.bib_key}]` : `${p.file ?? ""}${p.line ? `:${p.line}` : ""}${p.label ? ` · ${p.label}` : ""}`;
   return (
     <li className="py-2.5">
       <details>
@@ -125,7 +126,9 @@ function ProblemRow({ p }: { p: FixProblem }) {
           <span className="w-9 shrink-0 font-mono text-xs text-muted-foreground">{p.id}</span>
           <span className={cn("shrink-0 rounded-sm px-1.5 text-[11px]", SEVERITY_TONE[p.severity])}>{t(`fixPlan.severity.${p.severity}`)}</span>
           <span className="min-w-0 flex-1 truncate font-serif text-ink-2">{p.text ? p.text.replace(/\s+/g, " ") : where}</span>
-          <span className="shrink-0 text-[11px] text-muted-foreground">{p.needs_decision ? t("fixPlan.decide") : t("fixPlan.confirm")}</span>
+          {open === false
+            ? <span className="flex shrink-0 items-center gap-1 text-[11px] text-supported" data-testid="fix-past-resolved"><CheckCircle2 className="size-3" />{t("fixPlan.history.resolved")}</span>
+            : <span className="shrink-0 text-[11px] text-muted-foreground">{p.needs_decision ? t("fixPlan.decide") : t("fixPlan.confirm")}</span>}
         </summary>
         <div className="mt-2 space-y-2 pl-11 text-[13px] leading-relaxed text-ink-2">
           <p className="font-mono text-[11px] text-muted-foreground">{where}</p>
@@ -142,6 +145,101 @@ function ProblemRow({ p }: { p: FixProblem }) {
         </div>
       </details>
     </li>
+  );
+}
+
+function planWho(t: (k: string, o?: Record<string, unknown>) => string, model: string | null | undefined, effort: string | null | undefined) {
+  if (!model) return t("fixPlan.draftedByCode");
+  return t("fixPlan.draftedBy", { model: effort ? `${model} · ${t(`fixPlan.efforts.${effort}`)}` : model });
+}
+
+/** Past fix plans (kept in .texclaim/fixplans/): when, how many problems, how many are resolved now. */
+function FixPlanHistory({ pid, currentId }: { pid: string; currentId?: string | null }) {
+  const { t, i18n } = useTranslation();
+  const qc = useQueryClient();
+  const copy = useCopy();
+  const [viewing, setViewing] = React.useState<string | null>(null);
+  const { data } = useQuery({ queryKey: ["fixplan-history", pid, currentId], queryFn: () => api.fixPlanHistory(pid) });
+  const { data: past, isLoading } = useQuery({
+    queryKey: ["fixplan-past", pid, viewing],
+    queryFn: () => api.fixPlanPast(pid, viewing!),
+    enabled: !!viewing,
+  });
+  const del = useMutation({
+    mutationFn: (hid: string) => api.deleteFixPlanPast(pid, hid),
+    onSuccess: () => {
+      setViewing(null);
+      qc.invalidateQueries({ queryKey: ["fixplan-history", pid] });
+      toast.success(t("fixPlan.history.deleted"));
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const plans = data?.plans ?? [];
+  if (!plans.length) return null;
+  return (
+    <Card data-testid="fix-plan-history">
+      <CardHeader><CardTitle className="flex items-center gap-2"><History className="size-4 text-muted-foreground" />{t("fixPlan.history.title", { count: plans.length })}</CardTitle></CardHeader>
+      <CardContent>
+        <p className="mb-3 text-xs leading-relaxed text-muted-foreground">{t("fixPlan.history.hint")}</p>
+        <ul className="divide-y">
+          {plans.map((h) => {
+            const pr = h.progress;
+            return (
+              <li key={h.id}>
+                <button type="button" onClick={() => setViewing(h.id)} className="w-full cursor-pointer space-y-1.5 rounded-sm py-2.5 text-left hover:bg-well/60" data-testid="fix-past-row">
+                  <div className="flex items-baseline justify-between gap-2 text-sm">
+                    <span className="font-medium">{h.generated_at ? formatDate(h.generated_at, i18n.language) : h.id}</span>
+                    {h.current && <span className="rounded-sm bg-primary/10 px-1.5 text-[11px] text-primary">{t("fixPlan.history.current")}</span>}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {t("fixPlan.history.problems", { count: h.counts?.problems ?? 0 })} · {planWho(t, h.drafted_by, h.effort)}
+                  </p>
+                  {pr && pr.total > 0 && (
+                    <div className="flex items-center gap-2">
+                      <Progress value={(100 * pr.resolved) / pr.total} className="h-1.5 flex-1" />
+                      <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums" data-testid="fix-past-progress">{t("fixPlan.history.progress", { resolved: pr.resolved, total: pr.total })}</span>
+                    </div>
+                  )}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </CardContent>
+      <Dialog open={!!viewing} onOpenChange={(o) => !o && setViewing(null)}>
+        <DialogContent closeLabel={t("app.close")} className="max-h-[90vh] max-w-3xl grid-rows-[auto_minmax(0,1fr)_auto]" data-testid="fix-past-dialog">
+          <DialogHeader>
+            <DialogTitle>{t("fixPlan.history.planOf", { date: past?.generated_at ? formatDate(past.generated_at, i18n.language) : viewing })}</DialogTitle>
+            <DialogDescription>
+              {past ? <>{t("fixPlan.history.problems", { count: past.counts?.problems ?? 0 })} · {planWho(t, past.drafted_by, past.draft?.effort)}
+                {past.progress && <> · {t("fixPlan.history.progress", { resolved: past.progress.resolved, total: past.progress.total })}</>}</> : " "}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="min-h-0 space-y-4 overflow-auto">
+            {isLoading && <Loader2 className="size-4 animate-spin text-muted-foreground" />}
+            {past && past.problems.length > 0 && (
+              <ul className="divide-y" data-testid="fix-past-problems">{past.problems.map((p) => <ProblemRow key={p.id} p={p} open={p.open} />)}</ul>
+            )}
+            {past && (
+              <details>
+                <summary className="cursor-pointer text-sm font-medium">{t("fixPlan.prompt")}</summary>
+                <pre className="mt-2 max-h-[50vh] overflow-auto rounded-md bg-well p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap" data-testid="fix-past-text">{past.plan}</pre>
+              </details>
+            )}
+          </div>
+          {past && (
+            <DialogFooter className="flex-wrap gap-2">
+              {!past.current && (
+                <Button variant="ghost" className="mr-auto text-destructive" onClick={() => window.confirm(t("fixPlan.history.confirmDelete")) && del.mutate(past.id)} disabled={del.isPending} data-testid="fix-past-delete"><Trash2 />{t("fixPlan.history.delete")}</Button>
+              )}
+              <Button variant="outline" asChild><a href={urls.fixPlanPast(pid, past.id, "md")} download><Download />{t("fixPlan.planFile")}</a></Button>
+              <Button variant="outline" asChild><a href={urls.fixPlanPast(pid, past.id, "json")} download><Download />{t("fixPlan.problemsFile")}</a></Button>
+              <Button onClick={() => copy(past.plan)} data-testid="fix-past-copy"><Copy />{t("fixPlan.copy")}</Button>
+            </DialogFooter>
+          )}
+        </DialogContent>
+      </Dialog>
+    </Card>
   );
 }
 
@@ -199,6 +297,7 @@ export default function FixPlanTab({ project }: { project: Project }) {
     },
     onSuccess: (d: FixPlanInfo) => {
       qc.setQueryData(["fixplan", pid], d);
+      qc.invalidateQueries({ queryKey: ["fixplan-history", pid] });
       if (d.draft?.error) toast.warning(t("fixPlan.draftFailed", { model: d.draft.model, error: d.draft.error }), { duration: 10000 });
       else toast.success(t("fixPlan.written", { count: d.counts?.problems ?? 0 }));
     },
@@ -285,6 +384,7 @@ export default function FixPlanTab({ project }: { project: Project }) {
         )}
       </div>
       <div className="space-y-6 lg:sticky lg:top-4 lg:self-start">
+        <FixPlanHistory pid={pid} currentId={data?.id} />
         <Commands folder={folder} model={model.trim()} effort={effort} />
       </div>
     </div>

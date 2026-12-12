@@ -319,6 +319,9 @@ the manuscript with a comment at each open finding), `GET /api/projects/{id}/fix
 `POST /api/projects/{id}/fixplan` (`{"model": null, "effort": null}` or `{"no_model": true}`: writes
 `texclaim_fix_plan.md` and `texclaim_fix_problems.json` into the project folder; with a model it
 makes one call to the fix model), `GET /api/projects/{id}/fixplan.{md,json}`,
+`GET /api/projects/{id}/fixplan/history` (every plan, newest first, with `progress`: `total`, `open`,
+`resolved` in the current report), `GET .../fixplan/history/{hid}` (one plan; each problem has `open`),
+`GET .../fixplan/history/{hid}/download.{md,json}`, `DELETE .../fixplan/history/{hid}` (not the current one),
 `GET /api/projects/{id}/figures` (the manuscript's
 figures: number, caption, render status, `image`), `GET /api/projects/{id}/figures/{sha}.png`
 (a rendered figure), `PUT /api/projects/{id}/review/{finding_id}`
@@ -389,6 +392,7 @@ texclaim check paper/ --model cli:claude --claim-scope two --internal-section Re
 texclaim export paper/ --format docx       # or html; pdf = compiled PDF copy with margin notes
 texclaim export memo/ --format docx-comments   # Word copy of the manuscript with a comment per finding
 texclaim fix-plan paper/ [--model M] [--effort high] [--no-model] [--print]   # texclaim_fix_plan.md (agent prompt) + texclaim_fix_problems.json
+texclaim fix-plan paper/ --history | --show ID   # earlier plans (.texclaim/fixplans/), how many of their problems are resolved now
 texclaim check memo/ --against contract.pdf    # every statement against one reference document
 texclaim check paper_v2/ --since paper_v1/ # only claims new or rewritten since that report
 texclaim review F-1a2b3c4d dismissed --note "the source says so on p. 4"   # open|accepted|dismissed|fixed
@@ -454,7 +458,9 @@ everything in `texclaim_fix_log.md`, and record reviews or verdicts only when th
 Writing the plan calls the fix model once (`TEXCLAIM_FIX_MODEL`, default `cli:claude/opus`, at
 `TEXCLAIM_FIX_EFFORT`, default high: `--effort` for Claude Code and Antigravity, `--thinking` for
 pi, `model_reasoning_effort` for Codex, `reasoning_effort` for API models);
-`--no-model` makes no call.
+`--no-model` makes no call. Each plan is also kept in `.texclaim/fixplans/<id>/` (`plan.md`,
+`problems.json`; `texclaim clean` keeps them); `--history` lists them with how many of their
+problems are resolved in the current report (by finding id), `--show ID` prints one.
 
 ## 6. Troubleshooting
 

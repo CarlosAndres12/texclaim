@@ -431,6 +431,12 @@ to the folder, make the plan, start your agent with it (`claude "$(cat texclaim_
 `codex ...`, `pi ...`), re-check, read the results, and undo a review or a verdict. Run `texclaim fix-plan` again
 after a check to list what is still open.
 
+Every plan is also kept in `.texclaim/fixplans/`. The **Plan history** card lists them with the
+date, the model and a bar of how many of that plan's problems are resolved now (by a later check
+or by your reviews). Click one to see its problems, each marked *Resolved* or still open, its
+prompt, and to download or delete it. On the command line: `texclaim fix-plan PAPER --history`
+and `texclaim fix-plan PAPER --show ID`.
+
 ## 6. Verdicts
 
 | Verdict | Meaning |
@@ -465,6 +471,7 @@ texclaim config show | set NAME=VALUE | set SECRET_NAME | unset NAME | test [--m
 texclaim check PAPER [--model M] [--claim-scope auto|sentence|two|paragraph] [--internal-section S] [--dry-run]
 texclaim export PAPER --format html|docx|pdf|docx-comments
 texclaim fix-plan PAPER [--model M] [--effort high] [--no-model]  # agent prompt + problems file
+texclaim fix-plan PAPER --history | --show ID   # earlier plans and how much of each is resolved
 texclaim check PAPER --against contract.pdf [--fetch-links|--no-fetch-links]
 texclaim check PAPER --profile compliance [--claim-types number,obligation] [--main policy.pdf|https://...]
 texclaim profile PAPER [academic|report|compliance|contract|news|statistics]

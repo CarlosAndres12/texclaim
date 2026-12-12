@@ -583,4 +583,15 @@ def test_fix_plan_endpoints(client, monkeypatch):
     assert md.status_code == 200 and "attachment" in md.headers["content-disposition"]
     js = client.get(f"/api/projects/{pid}/fixplan.json").json()
     assert js["problems"][0]["id"].startswith("P")
+    hist = client.get(f"/api/projects/{pid}/fixplan/history").json()["plans"]
+    assert len(hist) == 3 and hist[0]["current"] and hist[0]["id"] == st["id"]
+    assert hist[0]["progress"]["open"] == hist[0]["counts"]["problems"]
+    old = hist[-1]["id"]
+    past = client.get(f"/api/projects/{pid}/fixplan/history/{old}").json()
+    assert not past["current"] and past["drafted_by"] == "x/strong" and past["problems"][0]["open"]
+    dl = client.get(f"/api/projects/{pid}/fixplan/history/{old}/download.md")
+    assert dl.status_code == 200 and "blind agent" in dl.text
+    assert client.delete(f"/api/projects/{pid}/fixplan/history/{st['id']}").status_code == 409
+    assert client.delete(f"/api/projects/{pid}/fixplan/history/{old}").status_code == 200
+    assert client.get(f"/api/projects/{pid}/fixplan/history/{old}").status_code == 404
     assert client.get(f"/api/projects/{pid}/fixplan.txt").status_code == 400

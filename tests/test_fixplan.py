@@ -175,3 +175,36 @@ def test_cli_fix_plan(tmp_path):
     assert r.exit_code == 2
     r = CliRunner().invoke(app, ["fix-plan", str(tmp_path), "--effort", "huge"])
     assert r.exit_code == 2 and "effort must be one of" in r.output
+
+
+def test_history_keeps_every_plan_and_tracks_progress(tmp_path):
+    rep = _report()
+    # a plan written before the history existed is archived on the next write
+    plan, doc = fixplan.build(rep, tmp_path)
+    (tmp_path / fixplan.PLAN_MD).write_text(plan)
+    (tmp_path / fixplan.PROBLEMS_JSON).write_text(json.dumps(doc))
+    fixplan.write(rep, tmp_path)
+    fixplan.write(rep, tmp_path)  # same second: a distinct id
+    plans = fixplan.history(tmp_path, rep)
+    assert len(plans) == 3 and len({p["id"] for p in plans}) == 3
+    assert sum(p["current"] for p in plans) == 1 and plans[0]["current"]
+    assert plans[0]["progress"] == {"total": 3, "open": 3, "resolved": 0,
+                                    "open_ids": ["P01", "P02", "P03"]}  # fmt: skip
+    # F-1 and F-2 (P01) reviewed as fixed: resolved now
+    for f in rep["findings"]:
+        if f.get("id") in ("F-1", "F-2"):
+            f["review"] = {"status": "fixed"}
+    pr = fixplan.history(tmp_path, rep)[1]["progress"]
+    assert pr["resolved"] == 1 and pr["open_ids"] == ["P02", "P03"]
+    old = plans[-1]["id"]
+    text, d = fixplan.load(tmp_path, old)
+    assert "blind agent" in text and d["counts"]["problems"] == 3
+    assert fixplan.load(tmp_path, "../x") is None and fixplan.load(tmp_path, "nope") is None
+    assert fixplan.delete(tmp_path, old) and len(fixplan.history(tmp_path)) == 2
+    # the CLI lists and prints them
+    (tmp_path / "texclaim_report.json").write_text(json.dumps(rep))
+    r = CliRunner().invoke(app, ["fix-plan", str(tmp_path), "--history"])
+    assert r.exit_code == 0 and "*current" in r.output and "resolved now" in r.output
+    r = CliRunner().invoke(app, ["fix-plan", str(tmp_path), "--show", plans[0]["id"]])
+    assert r.exit_code == 0 and "blind agent" in r.output
+    assert CliRunner().invoke(app, ["fix-plan", str(tmp_path), "--show", "nope"]).exit_code == 2

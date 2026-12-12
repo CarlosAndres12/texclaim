@@ -470,6 +470,12 @@ a la carpeta, crear el plan, iniciar su agente con él (`claude "$(cat texclaim_
 veredicto. Vuelva a ejecutar `texclaim fix-plan` después de una
 revisión para ver lo que sigue abierto.
 
+Cada plan se guarda también en `.texclaim/fixplans/`. La tarjeta **Historial de planes** los
+muestra con la fecha, el modelo y una barra de cuántos problemas de ese plan están resueltos ahora
+(por una verificación posterior o por sus revisiones). Haga clic en uno para ver sus problemas,
+cada uno marcado *Resuelto* o aún abierto, su prompt, y para descargarlo o borrarlo. En la línea
+de comandos: `texclaim fix-plan ARTICULO --history` y `texclaim fix-plan ARTICULO --show ID`.
+
 ## 6. Veredictos
 
 | Veredicto | Significado |
@@ -506,6 +512,7 @@ texclaim config show | set NOMBRE=VALOR | set NOMBRE_SECRETO | unset NOMBRE | te
 texclaim check ARTICULO [--model M] [--claim-scope auto|sentence|two|paragraph] [--internal-section S] [--dry-run]
 texclaim export ARTICULO --format html|docx|pdf|docx-comments
 texclaim fix-plan ARTICULO [--model M] [--effort high] [--no-model]  # prompt + problemas
+texclaim fix-plan ARTICULO --history | --show ID   # planes anteriores y cuánto está resuelto
 texclaim check ARTICULO --against contrato.pdf [--fetch-links|--no-fetch-links]
 texclaim check ARTICULO --profile compliance [--claim-types number,obligation] [--main politica.pdf|https://...]
 texclaim profile ARTICULO [academic|report|compliance|contract|news|statistics]

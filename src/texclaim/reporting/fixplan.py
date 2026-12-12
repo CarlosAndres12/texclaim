@@ -761,9 +761,148 @@ def write(
             doc["drafted_by"] = model
             plan = render_plan(doc, drafted=text)
     plan_path, problems_path = folder / PLAN_MD, folder / PROBLEMS_JSON
+    archive_current(folder)  # a plan written before the history existed
+    doc["plan_id"] = _new_id(folder, doc.get("generated_at"))
     problems_path.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     plan_path.write_text(plan, encoding="utf-8")
+    _archive(folder, plan, doc)
     return plan_path, problems_path, doc
+
+
+# ---- history ----------------------------------------------------------------------------------
+HISTORY_DIR = "fixplans"
+
+
+def history_dir(folder: Path) -> Path:
+    return folder / ".texclaim" / HISTORY_DIR
+
+
+def _plan_id(generated_at: str | None) -> str | None:
+    """`2026-12-11T14:30:05+00:00` -> `20261211-143005`."""
+    if not generated_at:
+        return None
+    digits = "".join(ch for ch in generated_at[:19] if ch.isdigit())
+    return f"{digits[:8]}-{digits[8:14]}" if len(digits) >= 14 else None
+
+
+def _new_id(folder: Path, generated_at: str | None) -> str | None:
+    base = _plan_id(generated_at)
+    if not base:
+        return None
+    pid, n = base, 1
+    while (history_dir(folder) / pid).exists():
+        n += 1
+        pid = f"{base}-{n}"
+    return pid
+
+
+def _doc_id(doc: dict) -> str | None:
+    return doc.get("plan_id") or _plan_id(doc.get("generated_at"))
+
+
+def _archive(folder: Path, plan: str, doc: dict) -> str | None:
+    pid = _doc_id(doc)
+    if not pid:
+        return None
+    d = history_dir(folder) / pid
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "problems.json").write_text(
+        json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    (d / "plan.md").write_text(plan, encoding="utf-8")
+    return pid
+
+
+def archive_current(folder: Path) -> str | None:
+    """Copy the plan in the project folder into the history, if it is not there yet."""
+    plan, probs = folder / PLAN_MD, folder / PROBLEMS_JSON
+    if not plan.exists() or not probs.exists():
+        return None
+    try:
+        doc = json.loads(probs.read_text(encoding="utf-8"))
+    except ValueError:
+        return None
+    pid = _doc_id(doc)
+    if not pid or (history_dir(folder) / pid / "problems.json").exists():
+        return pid
+    return _archive(folder, plan.read_text(encoding="utf-8"), doc)
+
+
+def finding_ids(p: dict) -> set[str]:
+    ids = {p.get("finding")} | {i.get("finding") for i in p.get("issues") or []}
+    return {i for i in ids if i}
+
+
+def open_finding_ids(report: dict) -> set[str]:
+    """Ids of the findings and bibliography checks still open in `report` (reviews applied)."""
+    ids = {f.get("id") for f in report.get("findings") or [] if not _closed(f)}
+    ids |= {
+        i.get("id")
+        for i in report.get("integrity") or []
+        if not i.get("suppressed") and i.get("severity") in BIB_SEVERITIES
+    }
+    return {i for i in ids if i}
+
+
+def progress(doc: dict, report: dict | None) -> dict | None:
+    """How many of a plan's problems are still open in the current report (by finding id)."""
+    if report is None:
+        return None
+    open_ids = open_finding_ids(report)
+    still = [p["id"] for p in doc.get("problems") or [] if finding_ids(p) & open_ids]
+    total = len(doc.get("problems") or [])
+    return {"total": total, "open": len(still), "resolved": total - len(still), "open_ids": still}
+
+
+def _summary(pid: str, doc: dict, report: dict | None, current: str | None) -> dict:
+    draft = doc.get("draft") or {}
+    return {
+        "id": pid,
+        "generated_at": doc.get("generated_at"),
+        "counts": doc.get("counts"),
+        "drafted_by": doc.get("drafted_by"),
+        "effort": draft.get("effort"),
+        "draft_error": draft.get("error"),
+        "report_run": doc.get("report_run"),
+        "current": pid == current,
+        "progress": progress(doc, report),
+    }
+
+
+def history(folder: Path, report: dict | None = None) -> list[dict]:
+    """Every plan written for this project, newest first."""
+    current = archive_current(folder)
+    out = []
+    d = history_dir(folder)
+    for sub in sorted(d.iterdir(), reverse=True) if d.exists() else []:
+        try:
+            doc = json.loads((sub / "problems.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        out.append(_summary(sub.name, doc, report, current))
+    return out
+
+
+def load(folder: Path, pid: str) -> tuple[str, dict] | None:
+    """The plan and problems document of one past plan."""
+    if not pid or "/" in pid or "\\" in pid or pid.startswith("."):
+        return None
+    d = history_dir(folder) / pid
+    try:
+        doc = json.loads((d / "problems.json").read_text(encoding="utf-8"))
+        return (d / "plan.md").read_text(encoding="utf-8"), doc
+    except (OSError, ValueError):
+        return None
+
+
+def delete(folder: Path, pid: str) -> bool:
+    if load(folder, pid) is None:
+        return False
+    d = history_dir(folder) / pid
+    for f in d.iterdir():
+        f.unlink()
+    d.rmdir()
+    return True
 
 
 def _index_what(p: dict) -> str:

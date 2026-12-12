@@ -925,6 +925,25 @@ export interface FixPlan {
   folder?: string;
   files?: { plan: string; problems: string };
   outdated?: boolean;
+  id?: string | null;
+}
+
+export interface FixPlanProgress { total: number; open: number; resolved: number; open_ids: string[] }
+export interface FixPlanPast {
+  id: string;
+  generated_at: string | null;
+  counts: NonNullable<FixPlan["counts"]> | null;
+  drafted_by: string | null;
+  effort?: string | null;
+  draft_error?: string | null;
+  current: boolean;
+  progress: FixPlanProgress | null;
+}
+export interface FixPlanPastDetail extends Omit<FixPlanPast, "effort" | "draft_error"> {
+  plan: string;
+  draft?: FixPlan["draft"];
+  folder?: string;
+  problems: (FixProblem & { open: boolean | null })[];
 }
 
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
@@ -995,6 +1014,10 @@ export const api = {
   report: (id: string) => req<Report>(`/api/projects/${id}/report`),
   fixPlan: (id: string) => req<FixPlan>(`/api/projects/${id}/fixplan`),
   fixPlanProblems: (id: string) => req<FixProblems>(`/api/projects/${id}/fixplan.json`),
+  fixPlanHistory: (id: string) => req<{ plans: FixPlanPast[] }>(`/api/projects/${id}/fixplan/history`),
+  fixPlanPast: (id: string, hid: string) => req<FixPlanPastDetail>(`/api/projects/${id}/fixplan/history/${encodeURIComponent(hid)}`),
+  deleteFixPlanPast: (id: string, hid: string) =>
+    req<{ deleted: string }>(`/api/projects/${id}/fixplan/history/${encodeURIComponent(hid)}`, { method: "DELETE" }),
   makeFixPlan: (id: string, opts: { model?: string | null; effort?: string | null; no_model?: boolean } = {}) =>
     req<FixPlan>(`/api/projects/${id}/fixplan`, json("POST", opts)),
   document: (id: string) => req<{ kind: string; files: DocFile[] }>(`/api/projects/${id}/document`),
@@ -1052,6 +1075,7 @@ export const urls = {
   annotated: (id: string) => `/api/projects/${id}/annotated.pdf`,
   commentsDocx: (id: string) => `/api/projects/${id}/comments.docx`,
   fixPlan: (id: string, fmt: "md" | "json") => `/api/projects/${id}/fixplan.${fmt}`,
+  fixPlanPast: (id: string, hid: string, fmt: "md" | "json") => `/api/projects/${id}/fixplan/history/${encodeURIComponent(hid)}/download.${fmt}`,
   matrix: (id: string, fmt: "xlsx" | "csv") => `/api/projects/${id}/matrix.${fmt}`,
   /** a rendered figure from the image path in the report (.texclaim/figures/<sha>.png) */
   figure: (id: string, image: string) =>

@@ -1714,6 +1714,18 @@ def fix_plan(
     show_plan: Annotated[
         bool, typer.Option("--print", help="Also print the plan (the prompt) to stdout.")
     ] = False,
+    list_history: Annotated[
+        bool,
+        typer.Option(
+            "--history",
+            help="List the plans written before (kept in .texclaim/fixplans/) and how many of "
+            "their problems are still open; writes nothing.",
+        ),
+    ] = False,
+    show_id: Annotated[
+        str | None,
+        typer.Option("--show", help="Print a past plan (an id from --history); writes nothing."),
+    ] = None,
 ) -> None:
     """Write a plan to fix every open problem: texclaim_fix_plan.md (a prompt for an AI agent:
     ask the author clear questions, fix, test with a blind agent, re-check with texclaim) and
@@ -1727,6 +1739,32 @@ def fix_plan(
 
     folder = folder.resolve()
     js = folder / REPORT_JSON
+    if show_id:
+        got = fixplan.load(folder, show_id)
+        if got is None:
+            raise _fail(f"no fix plan {show_id}; see `texclaim fix-plan --history`")
+        typer.echo(got[0])
+        return
+    if list_history:
+        cur = (
+            review.apply(json.loads(js.read_text(encoding="utf-8")), folder)
+            if js.exists()
+            else None
+        )
+        plans = fixplan.history(folder, cur)
+        if not plans:
+            typer.echo("no fix plans yet")
+        for h in plans:
+            c, pr = h.get("counts") or {}, h.get("progress")
+            done = f"{pr['resolved']}/{pr['total']} resolved now" if pr else ""
+            who = h.get("drafted_by") or "no model"
+            eff = f" ({h['effort']})" if h.get("drafted_by") and h.get("effort") else ""
+            mark = " *current" if h.get("current") else ""
+            typer.echo(
+                f"{h['id']}  {h.get('generated_at') or ''}  {c.get('problems', 0)} problems  "
+                f"{done}  {who}{eff}{mark}"
+            )
+        return
     if not js.exists():
         raise _fail(f"{js} not found; run `texclaim check` first")
     rep = review.apply(json.loads(js.read_text(encoding="utf-8")), folder)

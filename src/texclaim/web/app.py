@@ -644,6 +644,7 @@ def create_app(
             "folder": doc.get("folder"),
             "files": {"plan": str(plan), "problems": str(probs)},
             "outdated": rep.exists() and rep.stat().st_mtime > probs.stat().st_mtime,
+            "id": fixplan.archive_current(p.path),
             "default_model": default,
             "default_effort": default_effort,
         }  # fmt: skip
@@ -680,6 +681,71 @@ def create_app(
             raise HTTPException(400, str(e)) from e
         fixplan.write(r, p.path, model=model, settings=settings, effort=effort)
         return _fixplan_state(p)
+
+    @app.get("/api/projects/{pid}/fixplan/history")
+    def fixplan_history(pid: str) -> dict:
+        """Every fix plan written for the project, newest first, with how many of its problems
+        are still open in the current report (`progress`)."""
+        from texclaim.reporting import fixplan
+
+        p = project(pid)
+        return {"plans": fixplan.history(p.path, report(p))}
+
+    @app.get("/api/projects/{pid}/fixplan/history/{hid}")
+    def fixplan_past(pid: str, hid: str) -> dict:
+        """One past fix plan: the prompt, the problems (each with `open`: still open now)."""
+        from texclaim.reporting import fixplan
+
+        p = project(pid)
+        got = fixplan.load(p.path, hid)
+        if got is None:
+            raise HTTPException(404, "no such fix plan")
+        plan, doc = got
+        r = report(p)
+        open_ids = fixplan.open_finding_ids(r) if r else None
+        problems = [
+            {**q, "open": None if open_ids is None else bool(fixplan.finding_ids(q) & open_ids)}
+            for q in doc.get("problems") or []
+        ]
+        current = fixplan.archive_current(p.path)
+        return {
+            "id": hid, "plan": plan, "counts": doc.get("counts"),
+            "generated_at": doc.get("generated_at"), "drafted_by": doc.get("drafted_by"),
+            "draft": doc.get("draft"), "folder": doc.get("folder"), "current": hid == current,
+            "progress": fixplan.progress(doc, r), "problems": problems,
+        }  # fmt: skip
+
+    @app.get("/api/projects/{pid}/fixplan/history/{hid}/download.{fmt}")
+    def fixplan_past_download(pid: str, hid: str, fmt: str) -> Response:
+        from texclaim.reporting import fixplan
+
+        p = project(pid)
+        got = fixplan.load(p.path, hid)
+        if got is None:
+            raise HTTPException(404, "no such fix plan")
+        if fmt == "md":
+            data, media, name = got[0], "text/markdown; charset=utf-8", f"fix_plan_{hid}.md"
+        elif fmt == "json":
+            data = json.dumps(got[1], indent=2, ensure_ascii=False) + "\n"
+            media, name = "application/json", f"fix_problems_{hid}.json"
+        else:
+            raise HTTPException(400, "format must be md or json")
+        return Response(
+            data.encode("utf-8"), media_type=media,
+            headers={"Content-Disposition": f'attachment; filename="{name}"'},
+        )  # fmt: skip
+
+    @app.delete("/api/projects/{pid}/fixplan/history/{hid}")
+    def fixplan_past_delete(pid: str, hid: str) -> dict:
+        """Delete a past plan from the history (not the current one in the project folder)."""
+        from texclaim.reporting import fixplan
+
+        p = project(pid)
+        if hid == fixplan.archive_current(p.path):
+            raise HTTPException(409, "this is the current plan; make a new one first")
+        if not fixplan.delete(p.path, hid):
+            raise HTTPException(404, "no such fix plan")
+        return {"deleted": hid}
 
     @app.get("/api/projects/{pid}/fixplan.{fmt}")
     def download_fixplan(pid: str, fmt: str) -> Response:
